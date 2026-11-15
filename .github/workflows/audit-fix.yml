@@ -22,6 +22,8 @@ jobs:
   audit-fix:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      BOT_APP_ID: ${{ secrets.BOT_APP_ID }}
 
     steps:
       - uses: actions/checkout@v5
@@ -64,7 +66,7 @@ jobs:
       # (same app as daily-posts PR mode); otherwise fall back to GITHUB_TOKEN
       # and note the close/reopen workaround in the PR body.
       - name: Mint bot token
-        if: ${{ steps.diff.outputs.changed == 'true' && secrets.BOT_APP_ID != '' }}
+        if: ${{ steps.diff.outputs.changed == 'true' && env.BOT_APP_ID != '' }}
         id: bot
         uses: actions/create-github-app-token@v2
         with:
@@ -81,14 +83,16 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "$BRANCH"
           git add package.json package-lock.json
-          git commit -m "fix(deps): weekly npm audit fix
-
-- Automated by .github/workflows/audit-fix.yml
-- Verified in-workflow: lockfile sync, audit clean, test suite"
+          git commit -m "fix(deps): weekly npm audit fix" \
+            -m "- Automated by .github/workflows/audit-fix.yml
+          - Verified in-workflow: lockfile sync, audit clean, test suite"
           git push -f origin "$BRANCH"
+          cat > "$RUNNER_TEMP/audit-pr-body.md" <<'EOF'
+          Automated weekly `npm audit fix`. Verified before opening: `check-lockfile-sync.sh`, `npm audit --audit-level=moderate` clean, test suite green.
+
+          If the required **Security & Build Check** never starts (PR opened with `GITHUB_TOKEN`), close and reopen this PR to trigger it.
+          EOF
           gh pr create \
             --title "fix(deps): weekly npm audit fix $(date -u +%Y-%m-%d)" \
-            --body "Automated weekly \`npm audit fix\`. Verified before opening: \`check-lockfile-sync.sh\`, \`npm audit --audit-level=moderate\` clean, test suite green.
-
-If the required **Security & Build Check** never starts (PR opened with \`GITHUB_TOKEN\`), close and reopen this PR to trigger it." \
+            --body-file "$RUNNER_TEMP/audit-pr-body.md" \
             || echo "PR may already exist for $BRANCH — skipping."
