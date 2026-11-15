@@ -208,11 +208,9 @@ function filterIT(jobs: AdzunaJob[]): AdzunaJob[] {
   return jobs.filter(j => IT_TITLE_RE.test(j.title) && !NON_IT_RE.test(j.title));
 }
 
-// ─── JSearch (used only for Remote + Freelance tabs) ─────────────────────────
-// JSearch aggregates from LinkedIn/Glassdoor/Indeed — too broad/noisy for AU.
-// Kept for Remote/Freelance where broad aggregation is a feature, not a bug.
+// JSearch supplements all tabs; keep the existing two-page request budget.
 
-async function fetchJSearch(keywords: string, location: string): Promise<AdzunaJob[]> {
+async function fetchJSearch(keywords: string, location: string, page: number): Promise<AdzunaJob[]> {
   if (!RAPIDAPI_KEY) {
     console.warn('[jobs] JSearch: RAPIDAPI_KEY not configured — skipping');
     return [];
@@ -220,9 +218,9 @@ async function fetchJSearch(keywords: string, location: string): Promise<AdzunaJ
   try {
     const params = new URLSearchParams({
       query:       `${keywords} in ${location}, Australia`,
-      page:        '1',
+      page:        String(2 * page - 1),
       num_pages:   '2', // 2 pages × 10 = 20 results — boosts remote/freelance volume
-      date_posted: 'week',
+      date_posted: 'month',
       country:     'au',
     });
     const res = await fetch(`https://jsearch.p.rapidapi.com/search?${params}`, {
@@ -230,7 +228,7 @@ async function fetchJSearch(keywords: string, location: string): Promise<AdzunaJ
         'X-RapidAPI-Key':  RAPIDAPI_KEY,
         'X-RapidAPI-Host': 'jsearch.p.rapidapi.com',
       },
-      next: { revalidate: 300 },
+      next: { revalidate: 3600 },
     });
     if (!res.ok) {
       console.warn('[jobs] JSearch HTTP error:', res.status, res.statusText);
@@ -269,7 +267,7 @@ async function fetchJSearch(keywords: string, location: string): Promise<AdzunaJ
 
 // ─── Google Jobs via ScraperAPI ───────────────────────────────────────────────
 // Aggregates Seek, LinkedIn, Indeed, Glassdoor via Google's job index.
-// Legal: no direct ToS violation — Google exposes this via public search.
+// Display and retention remain subject to provider terms.
 // Cost: 25 credits/request on ScraperAPI Hobby ($49/mo = 100K credits ≈ 4K searches).
 
 function googleDateToISO(posted: string | undefined): string {
@@ -314,7 +312,7 @@ async function fetchGoogleJobs(
 
     const res = await fetch(
       `https://api.scraperapi.com/structured/google/jobs?${params}`,
-      { next: { revalidate: 300 } },
+      { next: { revalidate: 3600 } },
     );
     if (!res.ok) {
       console.warn('[jobs] GoogleJobs HTTP error:', res.status, res.statusText);
@@ -353,7 +351,7 @@ async function fetchJobicy(keywords: string): Promise<AdzunaJob[]> {
     const tag = encodeURIComponent(keywords.replace(/\bremote\b/gi, '').trim() || 'developer');
     const res = await fetch(
       `https://jobicy.com/api/v2/remote-jobs?count=50&tag=${tag}`,
-      { next: { revalidate: 300 } },
+      { next: { revalidate: 3600 } },
     );
     if (!res.ok) { console.warn('[jobs] Jobicy HTTP error:', res.status); return []; }
     const json = await res.json();
@@ -397,7 +395,7 @@ const CITY_STATE: Record<string, string> = {
   darwin:    'NT',
 };
 
-async function fetchScrapedJobs(location: string): Promise<AdzunaJob[]> {
+async function fetchScrapedJobs(location: string, keywords: string, page: number): Promise<AdzunaJob[]> {
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) {
     console.warn('[jobs] Scraped: Supabase env vars not set — skipping');
     return [];
@@ -417,7 +415,7 @@ async function fetchScrapedJobs(location: string): Promise<AdzunaJob[]> {
       `location.ilike.%australia%`,
     ].filter(Boolean).join(',');
 
-    const { data, error } = await sb
+    let query = sb
       .from('scraped_jobs')
       .select('id, source, primary_source, sources, sponsor_signal, title, company, location, description, salary, salary_min, salary_max, url, category, contract_type, created')
       .or(locationClauses)
@@ -425,7 +423,13 @@ async function fetchScrapedJobs(location: string): Promise<AdzunaJob[]> {
       .gte('created', '2026-01-01')
       .not('source', 'in', '("indeed","seek")')
       .order('created', { ascending: false })
-      .limit(60);
+      .order('id', { ascending: true });
+
+    // Match all search words before pagination, using parameterised filters.
+    for (const word of keywords.split(/\s+/).filter(Boolean).slice(0, 12)) {
+      query = query.ilike('title', `%${escapeOrSegment(word)}%`);
+    }
+    const { data, error } = await query.limit(60).range((page - 1) * 60, page * 60 - 1);
 
     if (error || !data) {
       console.warn('[jobs] Scraped query error:', error?.message ?? 'no data');
@@ -497,7 +501,7 @@ async function fetchAdzuna(
 
     const res = await fetch(
       `https://api.adzuna.com/v1/api/jobs/au/search/${page}?${params}`,
-      { next: { revalidate: 300 } },
+      { next: { revalidate: 3600 } },
     );
     if (!res.ok) {
       console.warn('[jobs] Adzuna HTTP error:', res.status, res.statusText);
@@ -536,7 +540,7 @@ async function fetchRemotive(keywords: string): Promise<AdzunaJob[]> {
     const search = keywords.replace(/\bremote\b/gi, '').trim() || 'developer';
     const res = await fetch(
       `https://remotive.com/api/remote-jobs?limit=50&search=${encodeURIComponent(search)}`,
-      { next: { revalidate: 300 } },
+      { next: { revalidate: 3600 } },
     );
     if (!res.ok) { console.warn('[jobs] Remotive HTTP error:', res.status); return []; }
     const json = await res.json();
@@ -588,8 +592,8 @@ function sanitizeJobs(jobs: AdzunaJob[]): AdzunaJob[] {
 
 // ─── Deduplication ────────────────────────────────────────────────────────────
 
-function dedupKey(title: string, company: string): string {
-  return `${title}|${company}`.toLowerCase().replace(/\s+/g, ' ').trim();
+function dedupKey(title: string, company: string, location: string): string {
+  return `${title}|${company}|${location}`.toLowerCase().replace(/\s+/g, ' ').trim();
 }
 
 // ─── Route ────────────────────────────────────────────────────────────────────
@@ -601,8 +605,8 @@ export async function GET(req: NextRequest) {
   }
 
   const sp = req.nextUrl.searchParams;
-  const keywords  = sp.get('keywords') || 'software developer';
-  const location  = sp.get('location') || 'Brisbane';
+  const keywords  = sp.get('keywords')?.trim().slice(0, 200) || 'software developer';
+  const location  = sp.get('location')?.trim().slice(0, 80) || 'Brisbane';
   const fullTime  = sp.get('full_time');
   const salaryMin = sp.get('salary_min');
   const salaryMax = sp.get('salary_max');
@@ -619,7 +623,7 @@ export async function GET(req: NextRequest) {
   const seen = new Set<string>();
   function addUnique(list: AdzunaJob[]): AdzunaJob[] {
     return list.filter(j => {
-      const key = dedupKey(j.title, j.company);
+      const key = dedupKey(j.title, j.company, j.location);
       if (seen.has(key)) return false;
       seen.add(key);
       return true;
@@ -632,7 +636,7 @@ export async function GET(req: NextRequest) {
     const [remotiveRes, jobicyRes, jsearchRes, az1Res, az2Res, gjRes] = await Promise.allSettled([
       fetchRemotive(kw),
       fetchJobicy(kw),
-      fetchJSearch(`${kw} remote`, 'Remote'),
+      fetchJSearch(`${kw} remote`, 'Remote', page),
       fetchAdzuna(`${kw} remote`, 'Australia', sortBy, fullTime, salaryMin, salaryMax, 2 * page - 1),
       fetchAdzuna(`${kw} remote`, 'Australia', sortBy, fullTime, salaryMin, salaryMax, 2 * page),
       fetchGoogleJobs(`${kw} remote`, 'Australia', page),
@@ -672,7 +676,7 @@ export async function GET(req: NextRequest) {
       jobs:    merged,
       total:   merged.length,
       count:   merged.length,
-      hasMore: rawAdzuna.length >= 90,
+      hasMore: page < 10 && (rawAdzuna.length >= 100 || rawJSearch.length >= 20 || rawGJobs.length >= 10),
       sources: { remotive: remotiveJobs.length, jobicy: jobicyJobs.length, google: gjobsJobs.length, jsearch: jsearchJobs.length, adzuna: adzunaJobs.length },
     });
   }
@@ -681,7 +685,7 @@ export async function GET(req: NextRequest) {
   if (tab === 'freelance') {
     const kw = `${keywords} contract freelance`;
     const [jsearchRes, az1Res, az2Res] = await Promise.allSettled([
-      fetchJSearch(kw, location),
+      fetchJSearch(kw, location, page),
       fetchAdzuna(kw, location, sortBy, '0', salaryMin, salaryMax, 2 * page - 1),
       fetchAdzuna(kw, location, sortBy, '0', salaryMin, salaryMax, 2 * page),
     ]);
@@ -708,7 +712,7 @@ export async function GET(req: NextRequest) {
       jobs:    merged,
       total:   merged.length,
       count:   merged.length,
-      hasMore: rawAdzuna.length >= 90,
+      hasMore: page < 10 && (rawAdzuna.length >= 100 || rawJSearch.length >= 20),
       sources: { jsearch: jsearchJobs.length, adzuna: adzunaJobs.length },
     });
   }
@@ -717,12 +721,12 @@ export async function GET(req: NextRequest) {
   // JSearch added (May 2026): aggregates LinkedIn/Indeed/Glassdoor — fills the
   // SEEK/LinkedIn gap that Google Jobs only partially covers.
   const [scrapedRes, gj1Res, gj2Res, az1Res, az2Res, jsRes] = await Promise.allSettled([
-    fetchScrapedJobs(location),
+    fetchScrapedJobs(location, keywords, page),
     fetchGoogleJobs(keywords, location, 2 * page - 1),
     fetchGoogleJobs(keywords, location, 2 * page),
     fetchAdzuna(keywords, location, sortBy, fullTime, salaryMin, salaryMax, 2 * page - 1),
     fetchAdzuna(keywords, location, sortBy, fullTime, salaryMin, salaryMax, 2 * page),
-    fetchJSearch(keywords, location),
+    fetchJSearch(keywords, location, page),
   ]);
 
   const rawScraped = scrapedRes.status === 'fulfilled' ? scrapedRes.value : [];
@@ -762,7 +766,7 @@ export async function GET(req: NextRequest) {
     jsearchCount: jsearchFinal.length,
     total:        allJobs.length,
     count:        allJobs.length,
-    hasMore:      rawAdzuna.length >= 90,
+    hasMore:      page < 10 && (rawScraped.length >= 60 || rawAdzuna.length >= 100 || rawJSearch.length >= 20 || rawGJobs.length >= 20),
     sources: {
       scraped: scrapedJobs.length,
       google:  googleFinal.length,

@@ -530,9 +530,11 @@ async function scrapeACS(): Promise<ScrapedJob[]> {
 function deduplicateJobs(jobs: ScrapedJob[]): ScrapedJob[] {
   const seen = new Map<string, ScrapedJob>();
   for (const job of jobs) {
-    const existing = seen.get(job.cluster_key);
+    // Preserve distinct city vacancies before writing the shared cache.
+    const key = `${job.cluster_key}|${job.location.toLowerCase().trim()}`;
+    const existing = seen.get(key);
     if (!existing) {
-      seen.set(job.cluster_key, job);
+      seen.set(key, job);
     } else {
       // Merge sources if same job from different ATS
       const seenNames = new Set(existing.sources.map(s => s.name));

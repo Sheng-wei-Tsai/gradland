@@ -3,7 +3,9 @@ import { NextRequest } from 'next/server';
 
 // ── Supabase mock (for fetchScrapedJobs via createSupabaseServer) ────────────
 // Chain: from().select().or().gt().gte().not().order().limit()
-const mockLimit  = vi.fn().mockResolvedValue({ data: [], error: null });
+const mockRange = vi.fn().mockResolvedValue({ data: [], error: null });
+const mockLimit = vi.fn().mockReturnValue({ range: mockRange });
+const mockIlike = vi.fn();
 const mockOrder  = vi.fn().mockReturnValue({ limit: mockLimit });
 const mockNot    = vi.fn().mockReturnValue({ order: mockOrder });
 const mockGte    = vi.fn().mockReturnValue({ not: mockNot });
@@ -28,8 +30,11 @@ function makeReq(params: Record<string, string> = {}): NextRequest {
 }
 
 function resetChain(data: unknown[] = [], error: null | { message: string } = null) {
-  mockLimit.mockResolvedValue({ data, error });
-  mockOrder.mockReturnValue({ limit: mockLimit });
+  mockRange.mockResolvedValue({ data, error });
+  mockLimit.mockReturnValue({ range: mockRange });
+  const query = { order: mockOrder, ilike: mockIlike, limit: mockLimit };
+  mockIlike.mockReturnValue(query);
+  mockOrder.mockReturnValue(query);
   mockNot.mockReturnValue({ order: mockOrder });
   mockGte.mockReturnValue({ not: mockNot });
   mockGt.mockReturnValue({ gte: mockGte });
@@ -183,5 +188,56 @@ describe('GET /api/jobs — AU tab', () => {
     const orArg: string = mockOr.mock.calls[0][0];
     expect(orArg).not.toContain('(or(');
     expect(orArg).toContain('Sydney');
+  });
+});
+
+ describe('jobs pagination regression', () => {
+  beforeEach(() => { vi.clearAllMocks(); resetChain(); });
+  it('filters keywords before requesting the next database page', async () => {
+    await GET(makeReq({ keywords: 'cloud engineer', page: '2' }));
+    expect(mockIlike).toHaveBeenCalledWith('title', '%cloud%');
+    expect(mockIlike).toHaveBeenCalledWith('title', '%engineer%');
+    expect(mockRange).toHaveBeenCalledWith(60, 119);
+  });
+  it('preserves vacancies in different cities', async () => {
+    resetChain([IT_ROW, { ...IT_ROW, id: 'brisbane', location: 'Brisbane QLD' }]);
+    const body = await (await GET(makeReq())).json();
+    expect(body.jobs).toHaveLength(2);
+  });
+  it('allows another database page without Adzuna results', async () => {
+    resetChain(Array.from({ length: 60 }, (_, i) => ({ ...IT_ROW, id: String(i), company: `Company ${i}` })));
+    expect((await (await GET(makeReq())).json()).hasMore).toBe(true);
+    expect((await (await GET(makeReq({ page: '10' }))).json()).hasMore).toBe(false);
+  });
+});
+
+describe('JSearch pagination', () => {
+  it('advances the existing two-page request and exposes further results', async () => {
+    vi.resetModules();
+    vi.stubEnv('RAPIDAPI_KEY', 'test-only');
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ data: Array.from({ length: 20 }, (_, i) => ({
+        job_id: String(i), job_title: 'Software Developer', employer_name: `Employer ${i}`,
+        job_city: 'Sydney', job_apply_link: `https://example.com/jobs/${i}`,
+      })) }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    resetChain();
+    try {
+      const { GET: withJSearch } = await import('@/app/api/jobs/route');
+      const body = await (await withJSearch(makeReq({ page: '2' }))).json();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const url = new URL(fetchMock.mock.calls[0][0]);
+      expect(url.searchParams.get('page')).toBe('3');
+      expect(url.searchParams.get('num_pages')).toBe('2');
+      expect(url.searchParams.get('date_posted')).toBe('month');
+      expect(fetchMock.mock.calls[0][1].next.revalidate).toBe(3600);
+      expect(body.hasMore).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
   });
 });
