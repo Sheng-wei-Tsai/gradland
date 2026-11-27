@@ -1,0 +1,61 @@
+---
+title: "Shift+Tab — Plan mode"
+date: "2026-11-27"
+excerpt: "You'll learn how to use Shift+Tab to enter plan mode and design your implementation strategy before writing code. Planning upfront with an AI partner prevents rework and ensures your solution aligns with project goals."
+tags: ["Claude Code", "AI Workflow", "shortcuts"]
+topics: ["Shift+Tab", "shortcuts"]
+coverEmoji: "🌳"
+category: "shortcuts"
+short_label: "Plan"
+tier: 2
+position:
+  x: 1320
+  y: 320
+prerequisites:
+  - help-command
+docs_url: "https://code.claude.com/docs/en/overview"
+xp_reward: 30
+video_ids:
+  - FoRIj5qcslg
+  - ntDIxaeo3Wg
+auto_generated: true
+ai_enriched: true
+terminal_scenario:
+  prompt: 'Try the command for: Shift+Tab — Plan mode'
+  hint: 'Need a nudge? The command starts with the symbol shown in the title.'
+  match: 'exact'
+  expectedInput: 'Shift+Tab'
+  successOutput: '✓ Recognised: Shift+Tab
+Good. Review the gotchas above before you use this in a real session.'
+quiz: [{"q":"What tools are blocked when you enter Plan mode (Shift+Tab) in Claude Code?","options":["Read and Bash tools only","Edit, Write, and NotebookEdit tools (code writing)","All tools are blocked entirely","No tools are blocked; Plan mode is UI-only"],"answer":1,"explanation":"Plan mode prevents you from writing or modifying code directly. It enforces architectural thinking before you begin implementation by blocking the tools that create or edit files."},{"q":"When should you invoke Plan mode in a typical workflow?","options":["After you've already implemented the feature to review it","When you need to quickly make a one-line bug fix","Before starting a non-trivial implementation task to design the approach","Only when the user explicitly asks for a plan"],"answer":2,"explanation":"Plan mode is the first phase of the PIV (Plan → Implement → Validate) workflow. Enter it at the start of significant features to align on strategy and identify critical files before writing code."},{"q":"What does calling ExitPlanMode do?","options":["Saves the plan to a file and locks it","Exits Plan mode and restores full tool access for implementation","Reverts all planning work and starts fresh","Automatically commits the plan to git"],"answer":1,"explanation":"ExitPlanMode transitions you from planning mode back to implementation mode, restoring access to code-writing tools like Edit and Write so you can build what was designed."}]
+---
+## What it does
+
+Pressing **Shift+Tab** enters Plan mode, a constrained interface where the agent can think, design, and propose implementation strategies — but cannot modify your codebase. File reads, design tools, and planning utilities work normally. File writes, edits, and bash commands that would change state are blocked.
+
+Plan mode is built into Claude Code's command palette and keyboard shortcuts. When you enter it, the agent operates under tighter constraints, preventing accidental changes while you're still figuring out what to build.
+
+## When to use it
+
+Enter Plan mode at the start of a complex feature or when you're unsure about the implementation strategy. It's especially valuable when:
+
+- A feature touches multiple files and you need to map dependencies first
+- You're refactoring and need to understand the current structure before changing it
+- Stakeholder alignment is pending — you want to propose an approach without committing code
+- You're onboarding to an unfamiliar codebase section and want to read-first before writing
+
+Plan mode keeps you in a "think-first" mindset. Once you've drafted the plan, reviewed it with teammates or stakeholders, and have confidence in the approach, exit Plan mode and implement.
+
+## Try it yourself
+
+Open Claude Code and press **Shift+Tab** (or find "Plan" in the command palette) to enter the mode. Notice the interface shifts to emphasize planning tools. Try asking the agent to design an approach to a pending task in your codebase — it will propose a step-by-step plan without touching your files. When you're satisfied with the design, use the `ExitPlanMode` command to return to full implementation capability.
+
+## Gotchas
+
+**Plan mode is not airtight.** Some read-only tools (file reads, searches) work freely; others (edits, writes, bash commands that modify state) are blocked. It's a soft guardrail for discipline, not a sandbox.
+
+**Plans live in the conversation.** When you exit Plan mode and begin implementing, the plan persists as context in the same conversation thread. Reference it by number ("step 3 says...") or ask the agent to re-summarize if the conversation grows long and the plan scrolls out of view.
+
+**ExitPlanMode is explicit.** You must actively exit Plan mode to begin writing code. There's no auto-exit when you try to call a blocked tool — the agent will remind you that you're in Plan mode and ask if you want to proceed. This keeps the barrier intentional and prevents accidental midstream switches.
+
+**Complex plans may need iteration.** A plan proposal is a starting point. Expect to refine it after talking through edge cases, security rules, or performance constraints. Reject a plan and ask for an alternative if the first draft doesn't fit the architecture.
