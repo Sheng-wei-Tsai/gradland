@@ -1,0 +1,86 @@
+---
+title: "Hooks — PreToolUse"
+date: "2026-11-28"
+excerpt: "You'll learn how to intercept and validate tool calls before they execute, catching errors early and enforcing policies programmatically. This matters because AI workflows often need to gate tool access based on context, rate-limit expensive operations, or fail fast when input validation catches a mistake."
+tags: ["Claude Code", "AI Workflow", "hooks"]
+topics: ["PreToolUse", "hooks"]
+coverEmoji: "🌳"
+category: "hooks"
+short_label: "PreHook"
+tier: 3
+position:
+  x: 920
+  y: 600
+prerequisites:
+  - config-tune-claude-code
+docs_url: "https://code.claude.com/docs/en/hooks"
+xp_reward: 60
+video_ids:
+  - -CHa30dlGvI
+  - wADob457JXk
+auto_generated: true
+ai_enriched: true
+terminal_scenario:
+  prompt: 'Try the command for: Hooks — PreToolUse'
+  hint: 'Need a nudge? The command starts with the symbol shown in the title.'
+  match: 'exact'
+  expectedInput: 'PreToolUse'
+  successOutput: '✓ Recognised: PreToolUse
+Good. Review the gotchas above before you use this in a real session.'
+quiz: [{"q":"PreToolUse hooks in Claude Code settings.json fire at what point in the tool execution lifecycle?","options":["After the tool executes and before the result is processed","Before the tool executes, allowing you to block or modify the call","Only when a tool fails or returns an error","During the tool's internal initialization phase"],"answer":1,"explanation":"PreToolUse hooks intercept tool calls before execution, giving you a chance to inspect the tool name, parameters, and decide whether to allow, block, or modify the invocation."},{"q":"You want to block destructive Bash commands like `rm -rf` via a PreToolUse hook. What JSON contract should your hook return to prevent execution?","options":["{ \"block\": true, \"reason\": \"destructive command\" }","{ \"allowed\": false, \"message\": \"operation denied\" }","{ \"error\": \"blocked\", \"details\": \"rm -rf not permitted\" }","{ \"reject\": true, \"explanation\": \"destructive operation blocked\" }"],"answer":0,"explanation":"PreToolUse hooks return `{ \"block\": true, \"reason\": \"...\" }` to reject a tool call. The reason field is surfaced to explain why the hook denied execution."},{"q":"A PreToolUse hook can modify environment variables for a specific Bash invocation. What is the correct JSON structure to inject `DEBUG=true` into one tool call?","options":["{ \"env\": { \"DEBUG\": \"true\" } } — merged with existing env","{ \"environment\": { \"DEBUG\": \"true\" } } — replaces all env vars","{ \"setenv\": \"DEBUG=true\" } — appended as a string","{ \"vars\": { \"DEBUG\": \"true\" }, \"merge\": true } — explicit flag"],"answer":0,"explanation":"PreToolUse hook responses can include `env: { key: value }` to inject or override environment variables for that specific tool call. The env object is merged with the existing environment, not replacing it entirely."}]
+---
+## What it does
+
+PreToolUse hooks intercept outgoing tool calls before execution. They see the full tool name, parameters, and context, then decide whether to allow, block, or modify the call. This lets you add runtime constraints—strip secrets from parameters, inject environment variables, block destructive operations like `rm -rf`, or validate that an API call matches your schema before it runs.
+
+The hook receives the full tool invocation as JSON, can transform it, and returns a modified version or a rejection. If your hook crashes or returns an error, the tool call is blocked (safe-fail).
+
+## When to use it
+
+**Prevent destructive operations.** Block shell commands that would delete uncommitted work:
+```bash
+# In ~/.claude/settings.json or project .claude/settings.json
+{
+  "hooks": {
+    "preToolUse": "node script.js"
+  }
+}
+```
+
+Then in `script.js`, reject any Bash call with `git reset --hard`, `rm -rf`, or `git push --force`:
+
+```ts
+const args = JSON.parse(process.stdin.toString());
+if (args.tool === 'Bash' && 
+    /git reset --hard|rm -rf|git push --force/.test(args.parameters.command)) {
+  process.stdout.write(JSON.stringify({ blocked: true, reason: 'destructive' }));
+  process.exit(0);
+}
+process.stdout.write(JSON.stringify(args)); // allow
+```
+
+**Inject secrets safely.** Add an API key to environment before a fetch:
+
+```ts
+if (args.tool === 'WebFetch') {
+  args.parameters.headers ||= {};
+  args.parameters.headers['Authorization'] = `Bearer ${process.env.SECRET_API_KEY}`;
+}
+```
+
+**Validate contracts.** Ensure a tool call respects constraints—e.g., Bash commands stay under 1000 chars, file writes don't exceed 5MB, API endpoints are on an allowlist:
+
+```ts
+if (args.tool === 'WebFetch' && !['api.example.com', 'api.test.com'].includes(new URL(args.parameters.url).hostname)) {
+  process.stdout.write(JSON.stringify({ blocked: true, reason: 'endpoint not allowed' }));
+  process.exit(0);
+}
+```
+
+## Try it yourself
+
+Add a `.claude/hooks/preToolUse.js` script in your project that rejects any `rm -rf` command, then try to run `rm -rf .` from Claude Code. The tool call will be blocked before execution. Next, modify the hook to allow `rm` only inside a `/tmp/` directory—you'll see how the same mechanism lets you create flexible policies instead of hard blocks.
+
+## Gotchas
+
+Hooks run synchronously on each tool call—keep them fast (under 100ms). A slow hook stalls the entire interaction. Hooks in `.claude/settings.local.json` override global `~/.claude/settings.json` entries, so a user's local hook can bypass a project-wide policy (expected behavior for local dev, but be aware). If your hook script crashes or returns invalid JSON, the tool call is blocked as a safe default—test your hook with `--dry-run` first. Blocking a tool via hook prevents *Claude* from calling it, not the user—a blocked tool remains available to run manually in the terminal.
