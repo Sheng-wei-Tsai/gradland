@@ -18,7 +18,7 @@ Format: `- [ ] [pillar] Title — pathway:485|482|186|190 — cross_link:/path`
 - [x] 2026-07-07 [eval-driven-projects] Building a public RAG eval suite in 4 hours — pathway:485 — cross_link:/learn
 - [x] 2026-07-09 [pr-pathway] Skills assessment with ACS — what they actually look for in 2026 — pathway:485 — cross_link:/au-insights
 - [x] 2026-11-27 [fluency-without-debt] How to use Claude Code in a live coding interview without looking like a fraud — pathway:485 — cross_link:/interview-prep
-- [ ] [tools-deep-dive] Comparing AU tech salaries by AI specialisation — Hays + Robert Half + Hudson 2026 data — pathway:485 — cross_link:/au-insights
+- [x] 2026-11-28 [tools-deep-dive] Comparing AU tech salaries by AI specialisation — Hays + Robert Half + Hudson 2026 data — pathway:485 — cross_link:/au-insights
 - [ ] [ai-screening] How to negotiate around AI screening when the company won't budge — pathway:485 — cross_link:/interview-prep
 - [ ] [interview-defence] The 90-minute "build a feature" exercise — what AU tech leads grade you on — pathway:485 — cross_link:/learn
 - [ ] [eval-driven-projects] LLM-as-judge: when it works, when it lies — pathway:485 — cross_link:/learn
