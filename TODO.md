@@ -2880,3 +2880,54 @@ Verifications done today:
 - 2026-06-16 streaming try/catch items at lines 2318/2319.
 - 2026-06-13 email try/catch items at lines 2294/2297.
 - 2026-06-15 SVG aria-label items at lines 182/183.
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-11-28
+
+> **First analysis in 140 days** (last entry 2026-07-10). Non-content code commits in the interval: just three — `4f45b17 security(deps): update vulnerable dependencies`, `b9213e8 fix(jobs): improve pagination and free employer coverage`, `e406d4d fix(ci): repair weekly audit workflow validation`. **None of the three address the 2026-07-10 reminder backlog.**
+>
+> Fresh scan — `tsc --noEmit` clean (exit 0), `npm audit --audit-level=moderate` clean (2 LOW-only katex findings via mermaid remain, both pre-existing and non-blocking). Deploy gate still green.
+>
+> Verifications today (every 2026-07-10 reminder re-grepped against current source):
+> - `app/api/jobs/route.ts` — still 5 unguarded `fetch()` calls at lines 226, 313, 352, 502, 541 (zero `AbortSignal.timeout` occurrences in the file). The 2026-11-15 `fix(jobs)` commit refactored pagination + added the Nylon feed but did NOT add the missing signals. **This is the single highest-priority backlog item; now 147 days open.**
+> - All 12 AI SDK call sites still lack `AbortSignal.timeout`: `resume-analyse:110`, `companies/research:125`, `resume-match:78`, `learn/diagram:57`, `interview/{questions:122,mentor:135,evaluate:80}`, `gap-analysis:157`, `diagrams/generate:80`, `learn/{roadmap-image:67,quiz:93}`, `analytics/ai-insights:83` (grep for `AbortSignal.timeout` returns 0 in each).
+> - `app/admin/users/page.tsx:52-53` — `banUser` still unconditional (no `if (res.ok)` guard); added companion finding today for `setRole` at :45 which has the same shape.
+> - `app/api/account/delete/route.ts` — CSRF `assertSameOrigin` still at line 11 AFTER `sb.auth.getUser()` at line 8.
+> - `app/api/resume-match/route.ts:5`, `app/api/learn/analyse/route.ts:4`, `app/api/visa/pathway/route.ts:3` — still import `rateLimitResponse` from `'@/lib/auth-server'` instead of the canonical `'@/lib/subscription'` re-export.
+> - `app/api/contact/route.ts:51-55` — still silently returns `{ ok: true, transport: 'none' }` when `RESEND_API_KEY` is unset (no Sentry capture).
+> - `app/api/learn/channel-videos/route.ts:32` — `pageToken` still passed to the YouTube URL without regex/length validation (while `channelId` at :38 is regex-hardened).
+> - `app/post-a-role/success/page.tsx:62,65` + `app/post-a-role/page.tsx:38` — still `hello@gradland.au` (3 occurrences, every other contact is `admin@gradland.au`).
+> - Terminal-lab contrast items at `app/learn/{ai-engineer,claude-lab}/page.tsx:41,51,70` + `*Shell.tsx:18` — 7 sub-AA text spans still unfixed.
+> - `app/api/interview/mentor/route.ts:147-152` + `app/api/interview/evaluate/route.ts` — `for await` streaming loops still unwrapped (exemplar at `cover-letter/route.ts:139-149` unchanged).
+> - `app/api/admin/job-listings/route.ts:84` + `app/api/stripe/webhook/route.ts:89` — email sends still un-try/catched.
+> - `components/PostHeatmap.tsx:234` + `app/au-insights/JobMarketCharts.tsx:134,214,277` — SVGs still missing `role="img"` + `aria-label`.
+> - Every Claude/OpenAI-calling AI route (16/16) still has `requireSubscription()` + `checkEndpointRateLimit()` + `recordUsage()` — rate-limit discipline unbroken.
+> - `.env.example` matches `process.env.*` usage across `app`/`lib` (24 vars used, all documented).
+> - No new raw `<img>` tags; no new `force-dynamic` regressions on static pages; no new leaked `console.log` in production code (the three in `app/api/jobs/route.ts:666,705,755` remain correctly gated behind `NODE_ENV !== 'production'`).
+> - `proxy.ts` still present (Next.js 16 middleware rename); CSP/HSTS headers still in `next.config.ts`; `headers()` config unchanged.
+>
+> One genuinely new small finding today (companion to the already-tracked `banUser` bug at TODO 2872, widened to cover `setRole` with the same fix shape); everything else is a re-roll of the existing backlog.
+
+### Tasks added to TODO.md
+- One new code-quality finding (admin users page — `setRole` + `banUser` error handling, bundling the 2026-07-08 item into a 10-line consolidated fix).
+
+### Code Quality (admin users page — setRole + banUser error handling)
+- [ ] Wrap both `setRole` at `app/admin/users/page.tsx:37-47` and `banUser` at `app/admin/users/page.tsx:49-55` in `try { ... } finally { setActing(null); }`, AND add an `if (!res.ok) { setError('Failed to update user'); return; }` guard right after each `await fetch(...)` — today both functions have two failure modes: (1) if `fetch` throws (network drop, timeout, offline), `setActing(null)` on lines 46/54 never runs and the row's action button stays stuck in the "acting…" state until the admin reloads; (2) if the server returns a non-2xx with no `{ user }` payload, the UI silently does nothing. `banUser` has a third mode already tracked at TODO line 2872 (unconditional `setUsers(prev => prev.map(... role: 'banned' ...))` even on 400/403/500 — self-ban attempt, session expired, or `post_comments.delete` failure). Fixing all three at once is a 10-line change and matches the correct pattern at `app/admin/comments/page.tsx:39-41` (`if (res.ok) setComments(...)`). Supersedes the 2026-07-08 banUser-only item at line 2872 [quality]
+
+### Reminders (still-open backlog items confirmed today — 15 unfixed, no change since 2026-07-10 because no fix work has landed on the backlog in 140 days; today's new item at line ~2932 widens the 2026-07-08 banUser item rather than adding a 16th slot)
+- 2026-07-10 AI SDK timeout sweep at lines 2864-2868 (4 sites: `resume-match`, `learn/diagram`, `companies/research`, `resume-analyse`) — STILL unfixed, 140 days old.
+- 2026-07-09 OpenAI SDK timeout sweep at lines 2823-2830 (8 sites) — STILL unfixed, 141 days old.
+- 2026-07-08 `banUser` unconditional state update at line 2794 — SUPERSEDED by today's wider setRole+banUser item above.
+- 2026-07-07 `hello@gradland.au` → `admin@gradland.au` consistency item at line 2764 — STILL unfixed, 143 days old; quiet revenue-adjacent bounce risk on the paid `/post-a-role` success page.
+- 2026-07-04 `/api/jobs` external-fetch timeout items at lines 2672-2676 — **HIGHEST PRIORITY** — 0 `AbortSignal.timeout` occurrences in `app/api/jobs/route.ts`; 147 days open.
+- 2026-07-03 external-fetch timeout + dead-import items at lines 2648-2649.
+- 2026-06-24 `rateLimitResponse` canonical-import item at line 2472 — STILL unfixed, 157 days old.
+- 2026-06-24 `account/delete` CSRF-ordering item at line 2475 — STILL unfixed, 157 days old; CSRF still after auth on the most destructive route.
+- 2026-06-19 contact-route Sentry-capture + channel-videos pageToken-validator items at lines 2384/2385.
+- 2026-06-19 contact-route Sentry test item at line 2388.
+- 2026-06-18 terminal-lab contrast items at lines 2366-2369.
+- 2026-06-16 streaming try/catch items at lines 2343/2344.
+- 2026-06-13 email try/catch items at lines 2319/2322.
+- 2026-06-17 undici override item at line 2404 — mostly RESOLVED by `security(deps): update vulnerable dependencies` (commit `4f45b17`, Nov 2026); re-verified `npm audit` moderate+ returns clean today — item can be struck through next cycle once confirmed stable for another week.
+- 2026-06-15 SVG aria-label items at lines 197/198.
