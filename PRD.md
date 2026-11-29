@@ -24,4 +24,4 @@ International students and 482/485/PR applicants in tech roles in Australia.
 
 ## How to evolve this file
 
-For substantial new features, run `.agents/ai-workflow/commands/create-prd.md` to draft the phase plan here before implementation, then track execution in `TODO.md`.
+For substantial new features, run `/grill-with-docs` then `/to-spec` (Matt Pocock skills) to draft the plan before implementation, then track execution in `TODO.md`.
