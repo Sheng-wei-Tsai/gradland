@@ -2930,4 +2930,53 @@ Verifications done today:
 - 2026-06-16 streaming try/catch items at lines 2343/2344.
 - 2026-06-13 email try/catch items at lines 2319/2322.
 - 2026-06-17 undici override item at line 2404 — mostly RESOLVED by `security(deps): update vulnerable dependencies` (commit `4f45b17`, Nov 2026); re-verified `npm audit` moderate+ returns clean today — item can be struck through next cycle once confirmed stable for another week.
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-11-29
+
+> **Second daily scan in the restarted cadence** (previous entry 2026-11-28, one day ago). The only commits in the last 24h are content pipeline commits (`e510f43` claude-skills, `890ce79` githot, `f85720d` career-edge, `46c2330` diagrams, `77b8558` digest) — zero source-code commits against the open backlog since yesterday's analyst entry, so every 2026-11-28 verification line still holds verbatim.
+>
+> Fresh scan — `tsc --noEmit` clean (exit 0), `npm audit --audit-level=moderate` returns the same 2 LOW-only katex findings via mermaid (pre-existing, non-blocking). Deploy gate still green on the audit step.
+>
+> Verifications today (every 2026-11-28 reminder re-grepped against current source, nothing moved):
+> - `app/api/jobs/route.ts` — still **0** `AbortSignal.timeout` occurrences, still 5 unguarded `fetch()` calls. **148 days open, the single highest-priority backlog item.**
+> - All 12 AI SDK call sites still lack `AbortSignal.timeout` (counted via `grep -rn 'AbortSignal.timeout' app/api` returns 8 hits, all in `interview/chat`, `cover-letter`, `learn/{video-meta,channel-videos,videos}` — none in the 12 paid-AI routes listed in the 2026-07-09/10 sweeps).
+> - `app/admin/users/page.tsx:37-55` — `setRole` + `banUser` still unconditional per yesterday's consolidated item at line 2916.
+> - `app/api/account/delete/route.ts` — CSRF `assertSameOrigin` still at line 11 AFTER `sb.auth.getUser()` at line 8 (re-read in current source).
+> - `app/api/resume-match/route.ts:5`, `app/api/learn/analyse/route.ts:4`, `app/api/visa/pathway/route.ts:3` — all three still import `rateLimitResponse` from `'@/lib/auth-server'` (re-grepped, unchanged).
+> - `app/post-a-role/success/page.tsx:62,65` + `app/post-a-role/page.tsx:38` — still 3 `hello@gradland.au` occurrences on the paid-listing success funnel.
+> - `app/api/learn/channel-videos/route.ts:33` — `pageToken` still unvalidated (though `URLSearchParams.set` encodes, leaving the practical risk limited to cache-bypass free-proxy abuse, not injection).
+> - Every Claude/OpenAI-calling AI route (16/16) still has `requireSubscription()` + `checkEndpointRateLimit()` + `recordUsage()`.
+> - No new raw `<img>` tags, no new `force-dynamic` regressions on static pages, no new unguarded `console.log` in production code.
+> - `.env.example` still matches `process.env.*` across `app`/`lib`/`sentry.*.config.ts` (`NEXT_PUBLIC_LOGO_DEV_TOKEN` used at `components/CompanyLogo.tsx:11`, `SENTRY_DSN` + `NEXT_PUBLIC_SENTRY_DSN` used in the three `sentry.*.config.ts` files — all documented).
+> - 44 Vitest files cover the 48 API routes by stem-name match (`__tests__/api/`); no new untested routes.
+>
+> Two genuinely new small defensive findings surfaced today, both one-to-three-line fixes. They are new finding **classes**, not reshaped versions of anything already in the backlog (grepped the file: no prior "CRLF"/"header injection"/"strip newline" mention for the contact route's subject field; no prior "empty message" / "captureMessage with empty string" mention for log-error).
+
+### Tasks added to TODO.md
+- Two new defensive findings — one security (contact email subject CRLF strip), one quality (log-error empty-message guard).
+
+### Security (contact route — email subject CRLF defence)
+- [ ] Strip `\r` / `\n` / `\t` from `name` before interpolating into the email `subject` at `app/api/contact/route.ts:67` — today `name` goes through `trim().slice(0, 80)` at :37 but `trim()` only removes leading/trailing whitespace, so a payload like `{name: "Alice\r\nBcc: evil@example.com", email: "a@b.co", message: "hi over 10 chars"}` lands a raw CRLF in the subject string that is then passed to the Resend REST API. Resend's own transport almost certainly strips CRLF before writing to the SMTP `Subject:` header (every mature transactional provider does), so this is defence-in-depth rather than a live exploit — but the codebase already strips `\n` from `message` at line 61 for HTML rendering, so the same discipline on the subject-field input is a consistent one-line change: insert `const safeName = name.replace(/[\r\n\t]+/g, ' ').slice(0, 80);` after line 37 and use `safeName` at line 67. No test change required — the existing `__tests__/api/contact.test.ts` already covers the 429 / validation paths; add one assertion that a POST with `name: "A\r\nBcc: x"` produces a 2xx and the `resend.emails.send` mock receives a subject with the CRLF replaced by a space [security]
+
+### Code Quality (log-error — empty-message guard)
+- [ ] Add an early-return 400 when `message` is empty after the string-coerce at `app/api/log-error/route.ts:18-22` — today if a client POSTs `{digest: 'x'}` with no `message` field, `message` becomes `''` (line 18 uses `typeof body.message === 'string' ? body.message.slice(0, 500) : ''`), and the route still calls `Sentry.captureMessage('')` at line 22 AND inserts an empty-message row into `error_logs` at line 25. Both are useless noise — Sentry groups empty messages under a single `<unknown>` issue that drowns genuine client errors, and the DB row carries no diagnostic signal. Insert `if (!message) return NextResponse.json({}, { status: 400 });` between lines 20 and 22 — 1-line change, matches the shape of the existing `if (!body)` 400 at line 16. Add one Vitest assertion to `__tests__/api/log-error.test.ts`: POST with no `message` field returns 400 and `Sentry.captureMessage` is not called [quality]
+
+### Reminders (still-open backlog items confirmed today — 15 unfixed, no change since 2026-11-28 because no backlog-related commits landed in the last 24h; today's two new items are additive, not supersessions)
+- 2026-07-10 AI SDK timeout sweep at lines 2864-2868 (4 sites: `resume-match`, `learn/diagram`, `companies/research`, `resume-analyse`) — STILL unfixed, 141 days old.
+- 2026-07-09 OpenAI SDK timeout sweep at lines 2823-2830 (8 sites) — STILL unfixed, 142 days old.
+- 2026-11-28 consolidated `setRole`+`banUser` error-handling item at line 2916 — STILL unfixed, 1 day old; supersedes the 2026-07-08 banUser-only item.
+- 2026-07-07 `hello@gradland.au` → `admin@gradland.au` consistency item at line 2764 — STILL unfixed, 144 days old; quiet revenue-adjacent bounce risk on the paid `/post-a-role` success page.
+- 2026-07-04 `/api/jobs` external-fetch timeout items at lines 2672-2676 — **HIGHEST PRIORITY** — 0 `AbortSignal.timeout` occurrences in `app/api/jobs/route.ts`; 148 days open.
+- 2026-07-03 external-fetch timeout + dead-import items at lines 2648-2649.
+- 2026-06-24 `rateLimitResponse` canonical-import item at line 2472 — STILL unfixed, 158 days old.
+- 2026-06-24 `account/delete` CSRF-ordering item at line 2475 — STILL unfixed, 158 days old.
+- 2026-06-19 contact-route Sentry-capture + channel-videos pageToken-validator items at lines 2384/2385.
+- 2026-06-19 contact-route Sentry test item at line 2388.
+- 2026-06-18 terminal-lab contrast items at lines 2366-2369.
+- 2026-06-16 streaming try/catch items at lines 2343/2344.
+- 2026-06-13 email try/catch items at lines 2319/2322.
+- 2026-06-17 undici override item at line 2404 — RESOLVED by `security(deps): update vulnerable dependencies` (commit `4f45b17`, Nov 2026); can be struck through next cycle once stable for another week.
+- 2026-06-15 SVG aria-label items at lines 197/198.
 - 2026-06-15 SVG aria-label items at lines 197/198.
