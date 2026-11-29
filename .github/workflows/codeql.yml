@@ -19,6 +19,8 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
+  actions: read            # analyze step reads the workflow run (fails with
+                           # "Resource not accessible by integration" without it)
   contents: read
   security-events: write   # upload alerts to the Security tab
 
@@ -31,7 +33,7 @@ jobs:
       - uses: actions/checkout@v5
 
       - name: Initialize CodeQL
-        uses: github/codeql-action/init@v3
+        uses: github/codeql-action/init@v4
         with:
           languages: javascript-typescript
           # 'security-extended' adds more rules than the default; drop to
@@ -39,9 +41,9 @@ jobs:
           queries: security-extended
 
       - name: Autobuild
-        uses: github/codeql-action/autobuild@v3
+        uses: github/codeql-action/autobuild@v4
 
       - name: Perform CodeQL Analysis
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@v4
         with:
           category: /language:javascript-typescript
