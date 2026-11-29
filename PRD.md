@@ -1,6 +1,6 @@
 # PRD — Gradland
 
-> Product scope anchor for the AI workflow layer (see AGENTS.md §19).
+> Product scope anchor for the AI workflow layer (see AGENTS.md §7 Workflow).
 > Feature status lives in `TODO.md` (single source of truth); this file holds the stable product definition.
 
 ## Product
@@ -18,8 +18,8 @@ International students and 482/485/PR applicants in tech roles in Australia.
 
 ## Success criteria
 
-- New visitor understands the product within 5 seconds of landing (AGENTS.md §13)
-- Career tools are subscription-gated, rate-limited, and never a billing liability (§5.1)
+- New visitor understands the product within 5 seconds of landing (`docs/agents/frontend.md` §13)
+- Career tools are subscription-gated, rate-limited, and never a billing liability (`docs/agents/security-and-api.md` §5.1)
 - CI stays green: `npm run check` gates every merge to main
 
 ## How to evolve this file

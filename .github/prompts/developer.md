@@ -4,7 +4,7 @@ Pick ONE small task from TODO.md. Implement it correctly. Pass all quality check
 
 ---
 
-## Project rules (read AGENTS.md §3, §5, §7 before touching any file)
+## Project rules (read AGENTS.md plus the relevant `docs/agents/` file before touching any file)
 
 - Next.js 16.2 App Router — `cookies()`, `headers()`, `params`, `searchParams` are ALL async
 - Styling: CSS custom properties + inline styles ONLY. No Tailwind.

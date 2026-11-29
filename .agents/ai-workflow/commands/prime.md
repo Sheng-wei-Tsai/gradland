@@ -9,7 +9,7 @@ Build enough context to work safely without loading the whole repository.
 ## Steps
 
 1. Read workspace and project instructions:
-   - `/Users/tsaishengwei/workspace/AGENTS.md`
+   - workspace-level `AGENTS.md` (only if one exists above this repo)
    - nearest project `AGENTS.md`
    - `CLAUDE.md` when using Claude Code
 2. Inspect repository state:
