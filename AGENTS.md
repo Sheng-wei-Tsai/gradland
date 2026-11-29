@@ -10,6 +10,7 @@ read the relevant file before touching that area.
 | Pages, components, CSS, images, UX | `docs/agents/frontend.md` (+ `DESIGN.md` for the full design system) |
 | Migrations, queries, `content/` markdown | `docs/agents/data-and-content.md` |
 | Commits, pushes, PRs, review gates | `docs/agents/git-workflow.md` |
+| Issues, triage, specs, domain vocabulary | `docs/agents/issue-tracker.md`, `triage-labels.md`, `domain.md` (see "Agent skills" below) |
 
 ---
 
@@ -108,3 +109,19 @@ npm run check        # FULL gate: lockfile sync → npm audit (moderate+) → co
 ## 8. CI agents
 
 Scheduled GitHub Actions agents (analyst, developer loop, daily content) authenticate with `CLAUDE_CODE_OAUTH_TOKEN` (Claude Code subscription — regenerate with `claude setup-token`). Content scripts shell out via `scripts/llm-claude.ts`. Details: `docs/agents/security-and-api.md` §5.7.
+
+## Agent skills
+
+Matt Pocock's engineering skills are enabled via the `mattpocock-skills` plugin (`.claude/settings.json`). Day-to-day flow: `/grill-with-docs` → `/to-spec` → `/to-tickets` → `/implement` (drives `/tdd`, closes with `/code-review`).
+
+### Issue tracker
+
+GitHub Issues on `Sheng-wei-Tsai/gradland` (cloud sessions use the GitHub MCP tools, not `gh`). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default five-role vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` + `docs/adr/` at the repo root, created lazily by `/domain-modeling`. See `docs/agents/domain.md`.
