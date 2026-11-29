@@ -1,0 +1,68 @@
+---
+title: "Hooks — PostToolUse"
+date: "2026-11-29"
+excerpt: "You'll learn to hook into tool execution results with PostToolUse, triggering automated responses as tools complete. This enables AI workflows to validate outputs, chain dependent steps, and adapt in real time—automating the reactive layer between tool use and intelligent response."
+tags: ["Claude Code", "AI Workflow", "hooks"]
+topics: ["PostToolUse", "hooks"]
+coverEmoji: "🌳"
+category: "hooks"
+short_label: "PostHook"
+tier: 3
+position:
+  x: 1120
+  y: 600
+prerequisites:
+  - hooks-pretool-block
+docs_url: "https://code.claude.com/docs/en/hooks"
+xp_reward: 60
+video_ids:
+  - ntDIxaeo3Wg
+  - qYqIhX9hTQk
+auto_generated: true
+ai_enriched: true
+terminal_scenario:
+  prompt: 'Try the command for: Hooks — PostToolUse'
+  hint: 'Need a nudge? The command starts with the symbol shown in the title.'
+  match: 'exact'
+  expectedInput: 'PostToolUse'
+  successOutput: '✓ Recognised: PostToolUse
+Good. Review the gotchas above before you use this in a real session.'
+quiz: [{"q":"In Claude Code, when does a PostToolUse hook execute?","options":["Immediately after any tool completes and returns a result","Before a tool is called but after the user confirms it","Only when the Edit tool is used to modify files","At the start of each Claude Code session"],"answer":0,"explanation":"PostToolUse hooks fire after any tool (Edit, Write, Bash, Read) completes. This enables post-processing workflows like linting, formatting, or validation on the tool's result."},{"q":"What risk must you guard against when a PostToolUse hook calls Edit on the same file it just edited?","options":["The Edit call will silently fail because hooks cannot modify files","An infinite loop where Edit triggers the same PostToolUse hook again","The hook will timeout before the Edit completes","File permissions will prevent the Edit from running in a hook context"],"answer":1,"explanation":"If a hook unconditionally calls Edit on a file and Edit triggers the hook again, you create an infinite loop. Use conditions, debouncing, or file comparisons to prevent recursive execution."},{"q":"Which use case is most appropriate for a PostToolUse hook?","options":["Run prettier/eslint after Edit completes, then warn the user or auto-fix issues","Validate user credentials and authentication tokens before any tool executes","Render markdown files as HTML in the browser and display previews","Store edited file contents in browser localStorage as a backup"],"answer":0,"explanation":"PostToolUse hooks excel at format-on-save and linting workflows—execute a formatter after Edit, check the result, optionally auto-fix or warn the user. Pre-flight validation belongs in PreToolUse hooks instead."}]
+---
+## What it does
+
+PostToolUse hooks execute shell commands *after* Claude Code runs a tool—Read, Edit, Write, Bash, etc. They give you a chance to intercept the tool result and do something with it: auto-format code, lint immediately after an edit, collect warnings and feed them back to Claude, or trigger side effects (a build, a type check, deploy preview).
+
+The hook receives the tool call details (what tool ran, what it changed, the result) as JSON on stdin, and can:
+- Transform or validate the output
+- Run post-processing (formatter, linter)
+- Write warnings to stdout (Claude sees them)
+- Exit with a code that tells Claude whether the tool use was "clean"
+
+A clean exit means Claude can see the tool worked as intended. A non-zero exit means "something went wrong here"—Claude will read your stderr and can retry or adjust.
+
+## When to use it
+
+**Format on save.** After Claude runs `Edit`, pipe the edited file through Prettier or your formatter. Claude sees the formatted result and knows to build upon clean code.
+
+**Lint immediately.** After `Edit` or `Write` on a TypeScript file, run `tsc --noEmit` or ESLint. If there are errors, feed them back—Claude catches the mistake within the same response cycle instead of discovering it three tool calls later when it tries to test.
+
+**Type-check before proceeding.** Run your type checker after any JavaScript/TypeScript edit. If there are type errors, Claude sees them right away and fixes them, reducing back-and-forth.
+
+**Collect warnings.** After a Bash command (e.g., `npm audit`), extract the results and write them to stdout. Claude ingests warnings and adjusts its next action—e.g., if `npm audit` finds moderate vulnerabilities, Claude can propose a fix instead of silently moving on.
+
+**Notify on success.** Print a success message or run a notification command so you know Claude is making progress (useful during long background tasks).
+
+## Try it yourself
+
+Pick one small post-processing task you run often after edits—a formatter, a type checker, or a quick lint pass. Set up a PostToolUse hook in your `.claude/settings.json` to run that command on `Edit` tool uses. Run an edit in your project and watch the hook fire; adjust the hook's command and stdout message until it feeds useful feedback back to Claude.
+
+## Gotchas
+
+**Hook slowdown.** A slow hook (e.g., running a full test suite) runs after *every* tool use. If you hook Bash and then run `npm run check`, the hook itself runs again on that Bash call, creating a chain reaction. Keep hooks fast or be specific about which tools they apply to.
+
+**Silent failures.** If your hook script has a bug, it might silently exit 0 and Claude won't know anything went wrong. Test your hook script standalone before wiring it into settings.
+
+**Output parsing.** If your hook writes malformed JSON or binary data to stdout, Claude can't parse it and may get confused. Stick to simple text warnings or JSON the hook explicitly formats.
+
+**Infinite loops.** If your hook writes to a file and you've also hooked `Write` on that same file, you can trigger a cycle. Use tool filters (`tools: ["Edit"]` in the hook config) to scope the hook narrowly.
