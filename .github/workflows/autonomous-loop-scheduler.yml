@@ -1,6 +1,6 @@
 name: Autonomous Loop Scheduler
 
-# Fires every hour. Up to 4 autonomous-loop runs per UTC day (one per
+# Fires at the quota windows only (was hourly). Up to 4 autonomous-loop runs per UTC day (one per
 # ~5-hour quota window). 4.5h spacing guard prevents double-firing.
 #
 # Brisbane (UTC+10) daily quota windows — aligned to your schedule:
@@ -13,11 +13,11 @@ name: Autonomous Loop Scheduler
 #   Window 4: as available — watcher or cron
 #
 # Mac on  → claude-window-watcher.sh fires immediately at reset epoch
-# Mac off → this hourly cron fires within 60 min as cloud fallback
+# Mac off → these fixed cron slots are the cloud fallback
 
 on:
   schedule:
-    - cron: '0 * * * *'    # hourly — guards below skip until after 14:00 UTC reset
+    - cron: '5 3,8,19 * * *'   # 13:05 / 18:05 / 05:05 AEST — windows 2, 3, 1
   workflow_dispatch:         # manual trigger for holiday/custom runs
     inputs:
       max_iterations:

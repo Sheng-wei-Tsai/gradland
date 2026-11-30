@@ -70,7 +70,7 @@ Turn the validated idea into tracked, agent-ready work.
 ## Phase 4 — Implement
 
 One owner per task. One branch per owner: `ai/<agent>/<task-id>-<slug>`. No
-overlapping write scopes (see `.agents/ai-workflow/reference/multi-ai-operating-model.md`).
+overlapping write scopes (see `docs/archive/ai-workflow/reference/multi-ai-operating-model.md`).
 
 - `/tdd` — red → green → refactor. Default for anything that ships.
 - `/prototype` — throwaway design exploration when the shape isn't known yet. Don't
