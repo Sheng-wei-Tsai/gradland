@@ -246,6 +246,19 @@
 
 ## 🔴 Priority 2 — AI Quality & Infrastructure
 
+### Resume analyser evals — measured accuracy, schema safety, consistency
+**Why:** The resume analyser is the flagship paid tool, but nothing measures whether its advice is right, whether its JSON is always valid, or whether the same resume gets the same score twice. Prompt or model changes could quietly make it worse.
+- [x] `lib/resume-analyser.ts`: move prompt, model call, fence-tolerant parse and full schema validation out of the route, so the eval measures exactly what production runs ✅ 2026-11-30
+- [x] `app/api/resume-analyse/route.ts`: use the shared module; reject schema-invalid model output instead of returning it to the browser ✅ 2026-11-30
+- [x] `evals/resume-analyser/`: 12 synthetic AU resumes (PDF fixtures + HTML sources) with expected score bands, must-flag issues and a prompt-injection case ✅ 2026-11-30
+- [x] `evals/resume-analyser/graders.ts` + `__tests__/lib/resume-analyser-evals.test.ts`: pure graders, unit-tested offline ✅ 2026-11-30
+- [x] `scripts/eval-resume-analyser.ts` (`npm run eval:resume`): runs every case N times, writes a Markdown + JSON report (pass rate, schema validity, score spread, tokens, cost); stops without a report on billing/auth errors ✅ 2026-11-30
+- [x] `.github/workflows/eval-resume-analyser.yml`: runs on PRs that touch the analyser or evals; fails below 80% pass rate ✅ 2026-11-30
+- [x] Baseline run ✅ 2026-11-30. Found: Sonnet 4.6 with `max_tokens: 2048` cut off 34/36 outputs (6% pass, US$0.04/analysis). Fix: Claude Haiku 5.5, thinking off, `max_tokens: 4096` → 83% pass (30/36), every valid output passed all quality checks, prompt injection resisted 3/3, mean score spread 1.8 points, US$0.002/analysis. Report: `evals/resume-analyser/results/baseline.md`
+- [ ] Structured outputs (`output_config.format` JSON schema) to remove the remaining 6 format failures (3 invalid JSON, 3 bad `interviewReadiness` values); re-run the eval
+- [ ] `temperature: 0` comparison dropped: Haiku 5.5 rejects non-default sampling parameters on API version 2026-10-21, and the score spread is already low
+- **Effort:** M (3–5 days)
+
 ### Gemini Multimodal for YouTube — `features/gemini-multimodal.md`
 **Why:** Current YouTube study guides fail on videos without captions. Gemini watches the video directly.
 - [x] Replace `youtube-transcript` + OpenAI with Gemini 1.5 Flash direct video URL input ✅ 2026-05-01

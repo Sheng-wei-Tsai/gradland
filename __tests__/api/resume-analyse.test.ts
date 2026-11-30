@@ -205,14 +205,15 @@ describe('POST /api/resume-analyse', () => {
       errorSpy.mockRestore();
     });
 
-    it('calls Anthropic with claude-sonnet-4-6 and a base64 PDF document', async () => {
+    it('calls Anthropic with claude-haiku-5-5 (thinking off) and a base64 PDF document', async () => {
       mockMessagesCreate.mockResolvedValueOnce({
         content: [{ type: 'text', text: JSON.stringify(validAnalysis) }],
       });
       await POST(makeRequest(makePdfFile()));
       expect(mockMessagesCreate).toHaveBeenCalledWith(
         expect.objectContaining({
-          model: 'claude-sonnet-4-6',
+          model: 'claude-haiku-5-5',
+          thinking: { type: 'disabled' },
           messages: expect.arrayContaining([
             expect.objectContaining({
               content: expect.arrayContaining([

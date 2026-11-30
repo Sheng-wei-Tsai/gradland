@@ -17,7 +17,8 @@
     "usage": "npx codeburn",
     "usage:report": "npx codeburn report",
     "usage:week": "npx codeburn report --period week",
-    "design:extract": "npx designlang http://localhost:3000 --out design-system/live-extract"
+    "design:extract": "npx designlang http://localhost:3000 --out design-system/live-extract",
+    "eval:resume": "npx tsx --env-file=.env.local scripts/eval-resume-analyser.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.92.0",

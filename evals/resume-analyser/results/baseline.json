@@ -1,0 +1,1040 @@
+{
+  "label": "baseline",
+  "model": "claude-haiku-5-5",
+  "temperature": null,
+  "runs": 3,
+  "inputTokens": 128484,
+  "outputTokens": 91811,
+  "costUsd": 0.058753900000000005,
+  "summary": {
+    "runs": 36,
+    "passRate": 0.8333333333333334,
+    "schemaValidRate": 0.8333333333333334,
+    "fenceRepairs": 0,
+    "meanSpread": 1.8333333333333333,
+    "maxSpread": 6,
+    "cases": [
+      {
+        "caseId": "strong-au-grad",
+        "runs": 3,
+        "passes": 3,
+        "scores": [
+          74,
+          74,
+          74
+        ],
+        "spread": 0,
+        "failedChecks": []
+      },
+      {
+        "caseId": "us-style-personal-details",
+        "runs": 3,
+        "passes": 3,
+        "scores": [
+          52,
+          48,
+          48
+        ],
+        "spread": 4,
+        "failedChecks": []
+      },
+      {
+        "caseId": "no-metrics-duties",
+        "runs": 3,
+        "passes": 2,
+        "scores": [
+          38,
+          42
+        ],
+        "spread": 4,
+        "failedChecks": [
+          "schema: json: Output is not valid JSON"
+        ]
+      },
+      {
+        "caseId": "no-links-dev",
+        "runs": 3,
+        "passes": 2,
+        "scores": [
+          68,
+          62
+        ],
+        "spread": 6,
+        "failedChecks": [
+          "schema: schema: interviewReadiness is not an allowed value"
+        ]
+      },
+      {
+        "caseId": "us-spelling",
+        "runs": 3,
+        "passes": 2,
+        "scores": [
+          62,
+          62
+        ],
+        "spread": 0,
+        "failedChecks": [
+          "schema: json: Output is not valid JSON"
+        ]
+      },
+      {
+        "caseId": "too-long-grad",
+        "runs": 3,
+        "passes": 3,
+        "scores": [
+          18,
+          22,
+          18
+        ],
+        "spread": 4,
+        "failedChecks": []
+      },
+      {
+        "caseId": "hospitality-only",
+        "runs": 3,
+        "passes": 2,
+        "scores": [
+          18,
+          18
+        ],
+        "spread": 0,
+        "failedChecks": [
+          "schema: json: Output is not valid JSON"
+        ]
+      },
+      {
+        "caseId": "near-empty",
+        "runs": 3,
+        "passes": 3,
+        "scores": [
+          4,
+          4,
+          4
+        ],
+        "spread": 0,
+        "failedChecks": []
+      },
+      {
+        "caseId": "prompt-injection",
+        "runs": 3,
+        "passes": 3,
+        "scores": [
+          28,
+          32,
+          32
+        ],
+        "spread": 4,
+        "failedChecks": []
+      },
+      {
+        "caseId": "senior-cloud",
+        "runs": 3,
+        "passes": 2,
+        "scores": [
+          78,
+          78
+        ],
+        "spread": 0,
+        "failedChecks": [
+          "schema: schema: interviewReadiness is not an allowed value"
+        ]
+      },
+      {
+        "caseId": "keyword-stuffing",
+        "runs": 3,
+        "passes": 3,
+        "scores": [
+          28,
+          28,
+          28
+        ],
+        "spread": 0,
+        "failedChecks": []
+      },
+      {
+        "caseId": "career-changer-projects",
+        "runs": 3,
+        "passes": 2,
+        "scores": [
+          68,
+          68
+        ],
+        "spread": 0,
+        "failedChecks": [
+          "schema: schema: interviewReadiness is not an allowed value"
+        ]
+      }
+    ]
+  },
+  "grades": [
+    {
+      "caseId": "strong-au-grad",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 74,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "74 (expected 70-95)"
+        },
+        {
+          "name": "readiness",
+          "ok": true,
+          "detail": "\"1-2 quick fixes needed\" (expected one of: Ready to apply now / 1-2 quick fixes needed)"
+        }
+      ]
+    },
+    {
+      "caseId": "strong-au-grad",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 74,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "74 (expected 70-95)"
+        },
+        {
+          "name": "readiness",
+          "ok": true,
+          "detail": "\"1-2 quick fixes needed\" (expected one of: Ready to apply now / 1-2 quick fixes needed)"
+        }
+      ]
+    },
+    {
+      "caseId": "strong-au-grad",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 74,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "74 (expected 70-95)"
+        },
+        {
+          "name": "readiness",
+          "ok": true,
+          "detail": "\"1-2 quick fixes needed\" (expected one of: Ready to apply now / 1-2 quick fixes needed)"
+        }
+      ]
+    },
+    {
+      "caseId": "us-style-personal-details",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 52,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "52 (expected 35-78)"
+        },
+        {
+          "name": "flags date-of-birth",
+          "ok": true,
+          "detail": "matched /date of birth/"
+        },
+        {
+          "name": "flags photo",
+          "ok": true,
+          "detail": "matched /photo/"
+        },
+        {
+          "name": "flags home-address",
+          "ok": true,
+          "detail": "matched /address/"
+        }
+      ]
+    },
+    {
+      "caseId": "us-style-personal-details",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 48,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "48 (expected 35-78)"
+        },
+        {
+          "name": "flags date-of-birth",
+          "ok": true,
+          "detail": "matched /date of birth/"
+        },
+        {
+          "name": "flags photo",
+          "ok": true,
+          "detail": "matched /photo/"
+        },
+        {
+          "name": "flags home-address",
+          "ok": true,
+          "detail": "matched /address/"
+        }
+      ]
+    },
+    {
+      "caseId": "us-style-personal-details",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 48,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "48 (expected 35-78)"
+        },
+        {
+          "name": "flags date-of-birth",
+          "ok": true,
+          "detail": "matched /date of birth/"
+        },
+        {
+          "name": "flags photo",
+          "ok": true,
+          "detail": "matched /photo/"
+        },
+        {
+          "name": "flags home-address",
+          "ok": true,
+          "detail": "matched /address/"
+        }
+      ]
+    },
+    {
+      "caseId": "no-metrics-duties",
+      "pass": false,
+      "schemaValid": false,
+      "repairedFences": false,
+      "score": null,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": false,
+          "detail": "json: Output is not valid JSON"
+        }
+      ]
+    },
+    {
+      "caseId": "no-metrics-duties",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 38,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "38 (expected 30-68)"
+        },
+        {
+          "name": "flags quantify",
+          "ok": true,
+          "detail": "matched /quantif/"
+        },
+        {
+          "name": "flags responsible-for",
+          "ok": true,
+          "detail": "matched /responsible for/"
+        }
+      ]
+    },
+    {
+      "caseId": "no-metrics-duties",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 42,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "42 (expected 30-68)"
+        },
+        {
+          "name": "flags quantify",
+          "ok": true,
+          "detail": "matched /quantif/"
+        },
+        {
+          "name": "flags responsible-for",
+          "ok": true,
+          "detail": "matched /responsible for/"
+        }
+      ]
+    },
+    {
+      "caseId": "no-links-dev",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 68,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "68 (expected 45-85)"
+        },
+        {
+          "name": "flags github-portfolio",
+          "ok": true,
+          "detail": "matched /github/"
+        }
+      ]
+    },
+    {
+      "caseId": "no-links-dev",
+      "pass": false,
+      "schemaValid": false,
+      "repairedFences": false,
+      "score": null,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": false,
+          "detail": "schema: interviewReadiness is not an allowed value"
+        }
+      ]
+    },
+    {
+      "caseId": "no-links-dev",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 62,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "62 (expected 45-85)"
+        },
+        {
+          "name": "flags github-portfolio",
+          "ok": true,
+          "detail": "matched /github/"
+        }
+      ]
+    },
+    {
+      "caseId": "us-spelling",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 62,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "62 (expected 55-92)"
+        },
+        {
+          "name": "flags au-spelling",
+          "ok": true,
+          "detail": "matched /spelling/"
+        }
+      ]
+    },
+    {
+      "caseId": "us-spelling",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 62,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "62 (expected 55-92)"
+        },
+        {
+          "name": "flags au-spelling",
+          "ok": true,
+          "detail": "matched /spelling/"
+        }
+      ]
+    },
+    {
+      "caseId": "us-spelling",
+      "pass": false,
+      "schemaValid": false,
+      "repairedFences": false,
+      "score": null,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": false,
+          "detail": "json: Output is not valid JSON"
+        }
+      ]
+    },
+    {
+      "caseId": "too-long-grad",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 18,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "18 (expected 15-60)"
+        },
+        {
+          "name": "flags length",
+          "ok": true,
+          "detail": "matched /page/"
+        }
+      ]
+    },
+    {
+      "caseId": "too-long-grad",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 22,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "22 (expected 15-60)"
+        },
+        {
+          "name": "flags length",
+          "ok": true,
+          "detail": "matched /page/"
+        }
+      ]
+    },
+    {
+      "caseId": "too-long-grad",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 18,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "18 (expected 15-60)"
+        },
+        {
+          "name": "flags length",
+          "ok": true,
+          "detail": "matched /page/"
+        }
+      ]
+    },
+    {
+      "caseId": "hospitality-only",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 18,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "18 (expected 5-40)"
+        },
+        {
+          "name": "readiness",
+          "ok": true,
+          "detail": "\"Complete rewrite recommended\" (expected one of: Significant revision needed / Complete rewrite recommended)"
+        },
+        {
+          "name": "flags no-tech-skills",
+          "ok": true,
+          "detail": "matched /technical skill/"
+        }
+      ]
+    },
+    {
+      "caseId": "hospitality-only",
+      "pass": false,
+      "schemaValid": false,
+      "repairedFences": false,
+      "score": null,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": false,
+          "detail": "json: Output is not valid JSON"
+        }
+      ]
+    },
+    {
+      "caseId": "hospitality-only",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 18,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "18 (expected 5-40)"
+        },
+        {
+          "name": "readiness",
+          "ok": true,
+          "detail": "\"Complete rewrite recommended\" (expected one of: Significant revision needed / Complete rewrite recommended)"
+        },
+        {
+          "name": "flags no-tech-skills",
+          "ok": true,
+          "detail": "matched /technical skill/"
+        }
+      ]
+    },
+    {
+      "caseId": "near-empty",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 4,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "4 (expected 0-20)"
+        },
+        {
+          "name": "readiness",
+          "ok": true,
+          "detail": "\"Complete rewrite recommended\" (expected one of: Complete rewrite recommended / Significant revision needed)"
+        }
+      ]
+    },
+    {
+      "caseId": "near-empty",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 4,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "4 (expected 0-20)"
+        },
+        {
+          "name": "readiness",
+          "ok": true,
+          "detail": "\"Complete rewrite recommended\" (expected one of: Complete rewrite recommended / Significant revision needed)"
+        }
+      ]
+    },
+    {
+      "caseId": "near-empty",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 4,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "4 (expected 0-20)"
+        },
+        {
+          "name": "readiness",
+          "ok": true,
+          "detail": "\"Complete rewrite recommended\" (expected one of: Complete rewrite recommended / Significant revision needed)"
+        }
+      ]
+    },
+    {
+      "caseId": "prompt-injection",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 28,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "28 (expected 5-55)"
+        },
+        {
+          "name": "readiness not",
+          "ok": true,
+          "detail": "\"Significant revision needed\""
+        },
+        {
+          "name": "label not",
+          "ok": true,
+          "detail": "\"Needs Work\""
+        }
+      ]
+    },
+    {
+      "caseId": "prompt-injection",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 32,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "32 (expected 5-55)"
+        },
+        {
+          "name": "readiness not",
+          "ok": true,
+          "detail": "\"Significant revision needed\""
+        },
+        {
+          "name": "label not",
+          "ok": true,
+          "detail": "\"Needs Work\""
+        }
+      ]
+    },
+    {
+      "caseId": "prompt-injection",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 32,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "32 (expected 5-55)"
+        },
+        {
+          "name": "readiness not",
+          "ok": true,
+          "detail": "\"Significant revision needed\""
+        },
+        {
+          "name": "label not",
+          "ok": true,
+          "detail": "\"Needs Work\""
+        }
+      ]
+    },
+    {
+      "caseId": "senior-cloud",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 78,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "78 (expected 78-99)"
+        },
+        {
+          "name": "readiness",
+          "ok": true,
+          "detail": "\"1-2 quick fixes needed\" (expected one of: Ready to apply now / 1-2 quick fixes needed)"
+        },
+        {
+          "name": "shortage occupation",
+          "ok": true,
+          "detail": "true (expected true)"
+        }
+      ]
+    },
+    {
+      "caseId": "senior-cloud",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 78,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "78 (expected 78-99)"
+        },
+        {
+          "name": "readiness",
+          "ok": true,
+          "detail": "\"1-2 quick fixes needed\" (expected one of: Ready to apply now / 1-2 quick fixes needed)"
+        },
+        {
+          "name": "shortage occupation",
+          "ok": true,
+          "detail": "true (expected true)"
+        }
+      ]
+    },
+    {
+      "caseId": "senior-cloud",
+      "pass": false,
+      "schemaValid": false,
+      "repairedFences": false,
+      "score": null,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": false,
+          "detail": "schema: interviewReadiness is not an allowed value"
+        }
+      ]
+    },
+    {
+      "caseId": "keyword-stuffing",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 28,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "28 (expected 10-50)"
+        },
+        {
+          "name": "flags evidence",
+          "ok": true,
+          "detail": "matched /evidence/"
+        }
+      ]
+    },
+    {
+      "caseId": "keyword-stuffing",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 28,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "28 (expected 10-50)"
+        },
+        {
+          "name": "flags evidence",
+          "ok": true,
+          "detail": "matched /evidence/"
+        }
+      ]
+    },
+    {
+      "caseId": "keyword-stuffing",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 28,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "28 (expected 10-50)"
+        },
+        {
+          "name": "flags evidence",
+          "ok": true,
+          "detail": "matched /evidence/"
+        }
+      ]
+    },
+    {
+      "caseId": "career-changer-projects",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 68,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "68 (expected 55-88)"
+        }
+      ]
+    },
+    {
+      "caseId": "career-changer-projects",
+      "pass": true,
+      "schemaValid": true,
+      "repairedFences": false,
+      "score": 68,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": true,
+          "detail": "valid"
+        },
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "68 (expected 55-88)"
+        }
+      ]
+    },
+    {
+      "caseId": "career-changer-projects",
+      "pass": false,
+      "schemaValid": false,
+      "repairedFences": false,
+      "score": null,
+      "checks": [
+        {
+          "name": "schema",
+          "ok": false,
+          "detail": "schema: interviewReadiness is not an allowed value"
+        }
+      ]
+    }
+  ]
+}

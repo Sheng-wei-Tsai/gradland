@@ -1,0 +1,63 @@
+name: Resume Analyser Eval
+
+# Runs the resume-analyser eval when a PR changes the prompt, the parser,
+# the eval cases or the runner. One run per case (12 analyses, about US$0.25)
+# keeps each PR check cheap; run 3 per case locally before merging prompt
+# changes (`npm run eval:resume`).
+
+on:
+  pull_request:
+    paths:
+      - 'lib/resume-analyser.ts'
+      - 'app/api/resume-analyse/**'
+      - 'evals/resume-analyser/**'
+      - 'scripts/eval-resume-analyser.ts'
+  workflow_dispatch:
+    inputs:
+      runs:
+        description: 'Runs per case'
+        type: number
+        default: 3
+
+concurrency:
+  group: eval-resume-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Run eval
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          RUNS: ${{ inputs.runs || 1 }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::warning::ANTHROPIC_API_KEY secret is not set; skipping the resume analyser eval."
+            exit 0
+          fi
+          npx tsx scripts/eval-resume-analyser.ts --runs "$RUNS" --label ci --min-pass 0.8
+
+      - name: Add report to the job summary
+        if: always()
+        run: |
+          if [ -f evals/resume-analyser/results/ci.md ]; then cat evals/resume-analyser/results/ci.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: resume-eval-report
+          path: evals/resume-analyser/results/
+          if-no-files-found: ignore
