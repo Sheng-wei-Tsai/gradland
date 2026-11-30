@@ -19,6 +19,7 @@ concurrency:
   cancel-in-progress: true
 
 permissions:
+  actions: read            # codeql-action/analyze reads the workflow run for status reporting
   contents: read
   security-events: write   # upload alerts to the Security tab
 
