@@ -14,7 +14,17 @@ Issues and specs for this repo live as GitHub issues. Use the `gh` CLI for all o
 
 Infer the repo from `git remote -v`; `gh` does this automatically when run inside a clone. This repo is `Sheng-wei-Tsai/gradland`.
 
-> **Claude Code cloud sessions:** `gh` cannot reach GitHub's GraphQL API there, so `gh issue …` fails. Use the GitHub MCP tools instead (`issue_write` to create/update/close, `issue_read`, `list_issues`, `add_issue_comment`, `sub_issue_write`) with the same conventions.
+> **Claude Code cloud sessions:** `gh` cannot reach GitHub's GraphQL API there, so `gh issue …` and `gh pr …` fail, and the GitHub MCP server is retired. Use `gh api` (REST) with the same conventions:
+>
+> - **Create**: `gh api repos/{owner}/{repo}/issues -f title="..." -f body="..."`
+> - **Read**: `gh api repos/{owner}/{repo}/issues/<n>` (comments: `.../issues/<n>/comments`)
+> - **List**: `gh api 'repos/{owner}/{repo}/issues?state=open&labels=<label>'` (this also returns PRs; drop items that have a `pull_request` key)
+> - **Comment**: `gh api -X POST repos/{owner}/{repo}/issues/<n>/comments -f body="..."`
+> - **Labels**: `gh api -X POST repos/{owner}/{repo}/issues/<n>/labels -f 'labels[]=<label>'` / `gh api -X DELETE repos/{owner}/{repo}/issues/<n>/labels/<label>`
+> - **Close**: `gh api -X PATCH repos/{owner}/{repo}/issues/<n> -f state=closed`
+> - **PRs**: `gh api repos/{owner}/{repo}/pulls/<n>`, diff files via `.../pulls/<n>/files`
+>
+> For sub-issues use the `gh api .../sub_issues` fallback above; the **Blocking** dependency commands below already use `gh api` and work as written.
 
 > **Existing automation:** the Opus analyst workflow also opens `[Daily Analysis]` issues. Treat those as `needs-triage` input, not specs.
 
