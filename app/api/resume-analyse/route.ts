@@ -3,77 +3,9 @@ import Anthropic from '@anthropic-ai/sdk';
 import { requireSubscription, checkEndpointRateLimit, rateLimitResponse, recordUsage } from '@/lib/subscription';
 import { createSupabaseService } from '@/lib/auth-server';
 import { assertSameOrigin } from '@/lib/safety';
+import { parseAnalysis, requestAnalysis } from '@/lib/resume-analyser';
 
 const sbService = createSupabaseService();
-
-const SYSTEM_PROMPT = `You are a senior Australian IT recruiter and career coach with 15+ years of experience hiring for companies like Atlassian, Canva, CBA, and Accenture. You review resumes specifically for the Australian IT job market.
-
-Analyse the provided resume PDF and return a JSON response with this exact structure:
-{
-  "overallScore": <number 0-100>,
-  "scoreLabel": <"Excellent" | "Strong" | "Good" | "Needs Work" | "Major Revision Needed">,
-  "summary": <2-3 sentence overall verdict focused on interview readiness for AU IT roles>,
-  "auFormatting": {
-    "score": <0-100>,
-    "issues": [{ "severity": "critical"|"warning"|"pass", "title": <string>, "detail": <string> }]
-  },
-  "contentQuality": {
-    "score": <0-100>,
-    "strengths": [<string>],
-    "gaps": [<string>]
-  },
-  "auMarketFit": {
-    "score": <0-100>,
-    "topRolesMatch": [<string>],
-    "missingSkills": [<string>],
-    "shortage": <boolean — true if candidate's skills align with JSA shortage occupations>
-  },
-  "actionItems": [
-    { "priority": "high"|"medium"|"low", "action": <specific thing to change or add> }
-  ],
-  "interviewReadiness": <"Ready to apply now" | "1-2 quick fixes needed" | "Significant revision needed" | "Complete rewrite recommended">
-}
-
-Australian IT market context to apply:
-- AU standard: 2 pages max for grads, 3 for senior. No photo, no DOB, no full home address.
-- Use AU English spelling (analyse, colour, organisation).
-- Quantified achievements (numbers, %, $) are highly valued by AU recruiters.
-- GitHub/portfolio links are expected for tech roles.
-- Super (superannuation) is separate from salary — candidates should know this.
-- Key shortage occupations (JSA 2024): Software Engineer, DevOps/Cloud, Cyber Security, Data Engineer, ML Engineer.
-- ATS keywords matter — LinkedIn/SEEK algorithms scan for tech stack terms.
-- AU recruiters spend ~6 seconds on first pass — first 1/3 of resume must hook them.
-- STAR format preferred for experience bullets (Situation, Task, Action, Result).
-
-Be specific and actionable. Reference actual content from the resume in your feedback.
-Return ONLY the JSON — no markdown fences, no preamble.`;
-
-interface ResumeAnalysis {
-  overallScore: number;
-  scoreLabel: 'Excellent' | 'Strong' | 'Good' | 'Needs Work' | 'Major Revision Needed';
-  summary: string;
-  auFormatting: {
-    score: number;
-    issues: Array<{ severity: 'critical' | 'warning' | 'pass'; title: string; detail: string }>;
-  };
-  contentQuality: {
-    score: number;
-    strengths: string[];
-    gaps: string[];
-  };
-  auMarketFit: {
-    score: number;
-    topRolesMatch: string[];
-    missingSkills: string[];
-    shortage: boolean;
-  };
-  actionItems: Array<{ priority: 'high' | 'medium' | 'low'; action: string }>;
-  interviewReadiness:
-    | 'Ready to apply now'
-    | '1-2 quick fixes needed'
-    | 'Significant revision needed'
-    | 'Complete rewrite recommended';
-}
 
 export async function POST(req: NextRequest) {
   const csrf = assertSameOrigin(req);
@@ -106,43 +38,27 @@ export async function POST(req: NextRequest) {
   const base64 = Buffer.from(buffer).toString('base64');
 
   let raw: string;
+  let stopReason: string | null;
   try {
-    const message = await client.messages.create({
-      model: 'claude-sonnet-4-6',
-      max_tokens: 2048,
-      system: SYSTEM_PROMPT,
-      messages: [
-        {
-          role: 'user',
-          content: [
-            {
-              type: 'document' as const,
-              source: { type: 'base64' as const, media_type: 'application/pdf' as const, data: base64 },
-            },
-            {
-              type: 'text',
-              text: 'Analyse this resume for the Australian IT job market. Return the JSON analysis as instructed.',
-            },
-          ],
-        },
-      ],
-    });
-    raw = (message.content[0] as { type: string; text: string }).text.trim();
+    ({ raw, stopReason } = await requestAnalysis(client, base64));
   } catch {
     return NextResponse.json({ error: 'Analysis failed. Please try again.' }, { status: 502 });
   }
 
-  let analysis: unknown;
-  try {
-    analysis = JSON.parse(raw);
-  } catch {
+  // Model output is untrusted: it must be valid JSON that matches the schema
+  // before it reaches the browser or the database.
+  const parsed = parseAnalysis(raw);
+  if (!parsed.ok) {
+    if (stopReason === 'max_tokens') console.error('[resume-analyse] model output cut off at max_tokens');
+    console.error(`[resume-analyse] rejected model output (${parsed.stage}):`, parsed.errors.slice(0, 3).join('; '));
     return NextResponse.json({ error: 'Analysis failed. Please try again.' }, { status: 500 });
   }
+  const analysis = parsed.analysis;
 
   void recordUsage(auth.user.id, 'resume-analyse');
 
   // Persist score for readiness tracking (fire-and-forget)
-  const a = analysis as ResumeAnalysis;
+  const a = analysis;
   if (a.overallScore) {
     sbService.from('resume_analyses').insert({
       user_id:          auth.user.id,
