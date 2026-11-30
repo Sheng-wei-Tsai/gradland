@@ -1,12 +1,13 @@
 name: Claude Daily Analyst (Opus)
 
-# Runs every hour. Exits in seconds if already ran today.
+# Runs 3x/day after the 14:00 UTC quota reset (was hourly: ~24 no-op runs/day).
+# Exits in seconds if already ran today.
 # First run after Anthropic quota resets → deep analysis with Opus 4.7
 # → writes tasks to TODO.md → opens [Daily Analysis] GitHub Issue
 
 on:
   schedule:
-    - cron: '0 * * * *'
+    - cron: '5 14,18,22 * * *'   # 00:05 / 04:05 / 08:05 AEST — first one after reset does the work
   workflow_dispatch:
 
 permissions:
