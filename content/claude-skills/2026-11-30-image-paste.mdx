@@ -1,0 +1,66 @@
+---
+title: "Image input — Paste a screenshot"
+date: "2026-11-30"
+excerpt: "You'll learn how to paste screenshots directly into Claude Code so I can analyze, debug, or improve UI elements visually. This bridges the gap between seeing a problem and fixing it—instead of describing what's wrong, you show me exactly what you're seeing."
+tags: ["Claude Code", "AI Workflow", "workflow"]
+topics: ["Cmd+V", "workflow"]
+coverEmoji: "🌳"
+category: "workflow"
+short_label: "Image"
+tier: 4
+position:
+  x: 1520
+  y: 880
+prerequisites:
+  - help-command
+docs_url: "https://code.claude.com/docs/en/overview"
+xp_reward: 30
+video_ids:
+  - M4cmrdoUKxI
+  - 3HVH2Iuplqo
+auto_generated: true
+ai_enriched: true
+terminal_scenario:
+  prompt: 'Try the command for: Image input — Paste a screenshot'
+  hint: 'Need a nudge? The command starts with the symbol shown in the title.'
+  match: 'exact'
+  expectedInput: 'Cmd+V'
+  successOutput: '✓ Recognised: Cmd+V
+Good. Review the gotchas above before you use this in a real session.'
+quiz: [{"q":"How do you typically provide a screenshot to Claude Code for analysis?","options":["Copy the image to your clipboard and paste it into the chat","Drag and drop the image file into the chat window","Use the built-in screenshot capture tool in Claude Code","Save the image and type !image <path> to reference it"],"answer":0,"explanation":"Claude Code accepts images pasted directly from your clipboard into the chat. This is the most direct method and works with screenshots copied from any source, including system screenshot tools."},{"q":"In which scenario does image input provide the most value in Claude Code?","options":["Reading dense documentation pages word-for-word to extract information","Sharing screenshots of error messages, UI states, or terminal output for debugging","Uploading design mockups for pixel-perfect reproduction and CSS matching","Pasting code snippets from your editor instead of copy-pasting text"],"answer":1,"explanation":"Vision shines when debugging real problems — error messages, actual UI rendering issues, and terminal states. Claude can see what actually happened and correlate visual context with your code."},{"q":"What is a key limitation when using image input in Claude Code?","options":["You can only provide one image per message in the chat","Images are processed only once and cannot be referenced again later in the conversation","Claude's vision struggles with small text, low-contrast content, and complex diagrams","All images must be under 2MB or they will be rejected by the system"],"answer":2,"explanation":"Claude's vision has real limits: tiny fonts, faint lines, and dense visual layouts are hard to parse accurately. Screenshots with 10pt text or compressed diagrams often require you to copy the content as text instead."}]
+---
+## What it does
+
+Claude Code can read and analyze images. Paste a screenshot, diagram, or photo directly into the chat, and Claude will describe what's on screen, extract text, debug visual issues, or help you understand what you're looking at. This works for PNG, JPEG, GIF, and WebP — and there's no size limit beyond what your terminal can handle. The image stays in your conversation context, so Claude can reference it in follow-up messages without you re-pasting it.
+
+## When to use it
+
+**UI debugging** — Paste a screenshot of broken styling, misaligned elements, or rendering glitches. Claude can spot the visual problem and suggest fixes faster than describing it in words.
+
+**Reading text from images** — Extracted error messages, logs printed to screen, text from docs or whiteboards, or settings dialogs. Saves you retyping.
+
+**Architecture diagrams** — Paste a hand-drawn or Figma diagram to discuss design. Claude can parse boxes, arrows, and labels.
+
+**Terminal output** — Screenshot a TUI, broken build output, or test failure that's hard to copy-paste cleanly.
+
+**Before/after comparison** — Paste two screenshots side by side in separate messages to ask "what changed?" or "which one is correct?"
+
+Vision works best on sharp, legible images. Blurry screenshots, tiny text, or heavily compressed images lose detail — if you can't read it, Claude probably can't either.
+
+## Try it yourself
+
+Take a screenshot of your terminal, browser, or IDE and paste it into Claude Code. Ask Claude to describe what's on screen, extract any text, or suggest what might be wrong. Try it with an error message or a UI you're designing — the clearer the image, the better Claude's response.
+
+## Gotchas
+
+**Text extraction isn't OCR** — Claude reads visible text accurately, but won't reconstruct blurry or low-contrast text. If the error message is fuzzy, copy-paste the text directly instead.
+
+**No real-time vision** — Claude sees the image you pasted; it doesn't watch your screen live. For fast feedback while coding, pair image input with terminal commands or test output.
+
+**Context matters** — An isolated screenshot of a button might confuse Claude without knowing the broader page or feature. Add context: "This is from the checkout flow, the button isn't clickable."
+
+**Large images can fill context** — A massive screenshot takes up space in your conversation history. If you're debugging a small detail, crop to the relevant area first.
+
+**Terminal colors may not render** — Screenshots of colored terminal output are readable, but sometimes Claude's description doesn't perfectly capture which parts were highlighted or colored. Paste the raw text too if the color coding matters.
+
+**Private data** — Everything pasted into Claude Code is part of your conversation, subject to your privacy settings. Avoid screenshots with credentials, tokens, personal information, or sensitive data visible in the frame.
