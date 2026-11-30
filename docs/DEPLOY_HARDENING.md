@@ -22,7 +22,7 @@ The bots authenticate with the default **`GITHUB_TOKEN`**, which GitHub delibera
 content/code change ──▶ PR (authored via GitHub App token)
                           │
                           ▼
-            Required checks run:  Security & Build Check
+            Required checks run:  Security & Build Check  +  CodeQL
                           │  (branch protection blocks merge until green)
                           ▼
                     squash auto-merge ──▶ main ──▶ Vercel native deploy
@@ -41,7 +41,7 @@ Merging this changes **nothing** about live behaviour — it's safe to merge any
 |------|--------------|
 | `scripts/lib/git-publish.ts` | Shared `commitAndPublish({add, message})`. Defaults to `PUBLISH_MODE=direct` (current behaviour). `PUBLISH_MODE=pr` switches to branch + auto-merge PR. |
 | 7 content scripts | Refactored to call `commitAndPublish` instead of inlining `git push origin main`. Behaviour identical until the flag flips. |
-| ~~`.github/workflows/codeql.yml`~~ | Removed 2026-11-29 — code scanning is not enabled on this repo (needs GitHub Advanced Security on private repos), so every run failed at upload. Re-add if you enable it. |
+| `.github/workflows/codeql.yml` | CodeQL SAST. Runs on PRs/weekly. Advisory until made a required check. |
 | `.github/workflows/deploy.yml` | Removed the redundant `vercel --prod` deploy job + `workflow_run` trigger (Vercel native already deploys; this just clears the perpetual "waiting" runs). The `check` job is unchanged. |
 | `scripts/setup-branch-protection.sh` | One-shot script to enable protection requiring both checks. **Not run automatically.** |
 | `docs/DEPLOY_HARDENING.md` | This runbook. |
@@ -103,7 +103,7 @@ gh api -X PATCH repos/Sheng-wei-Tsai/gradland -f allow_auto_merge=true
 gh variable set PUBLISH_MODE --body pr
 ```
 
-Manually run one content workflow (`gh workflow run "Daily Posts"`). Confirm: it opens a PR authored by the App, the `Security & Build Check` runs on it, and it auto-merges when green. If the checks don't appear on the PR, the App token isn't being used — recheck step 2.
+Manually run one content workflow (`gh workflow run "Daily Posts"`). Confirm: it opens a PR authored by the App, the `Security & Build Check` + `CodeQL` checks run on it, and it auto-merges when green. If the checks don't appear on the PR, the App token isn't being used — recheck step 2.
 
 ### 4. Enable branch protection
 
@@ -119,7 +119,7 @@ Verify the context names match real check-run names:
 gh api repos/Sheng-wei-Tsai/gradland/commits/main/check-runs --jq '.check_runs[].name'
 ```
 
-If the check name differs, edit `CONTEXT_BUILD` in the script and re-run.
+If `CodeQL`'s check name differs, edit `CONTEXT_CODEQL` in the script and re-run.
 
 ## Rollback
 
@@ -129,5 +129,5 @@ If the check name differs, edit `CONTEXT_BUILD` in the script and re-run.
 
 ## Residual notes
 
-- This gate blocks **vulnerable deps, broken builds and failing tests**. Application-logic security (RLS, rate limiting, auth, input validation) is governed by `AGENTS.md` §5 and code review — not this gate. Consider requiring 1 human review on `app/api/**` and `lib/` paths via CODEOWNERS for the highest-risk code.
+- This gate blocks **vulnerable deps, broken builds, failing tests, and CodeQL alerts**. Application-logic security (RLS, rate limiting, auth, input validation) is governed by `AGENTS.md` §5 and code review — not this gate. Consider requiring 1 human review on `app/api/**` and `lib/` paths via CODEOWNERS for the highest-risk code.
 - The App private key is now your most sensitive CI secret. If it leaks, revoke it in the App settings and generate a new one.
