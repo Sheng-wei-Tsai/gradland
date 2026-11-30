@@ -18,10 +18,11 @@ ENFORCE_ADMINS="${ENFORCE_ADMINS:-false}"   # true = even repo admins must use P
 
 # Required status-check contexts. These must match the check-run names exactly.
 #   "Security & Build Check" — the job name in deploy.yml
-#   (CodeQL was removed 2026-11-29: code scanning is not enabled on this repo.)
+#   "CodeQL"                  — the CodeQL workflow's check name
 # If a name is wrong the API silently waits forever; verify with:
 #   gh api "repos/$REPO/commits/$BRANCH/check-runs" --jq '.check_runs[].name'
 CONTEXT_BUILD="Security & Build Check"
+CONTEXT_CODEQL="Analyze (javascript-typescript)"   # CodeQL job's check-run name
 
 echo "Enabling branch protection on $REPO@$BRANCH (enforce_admins=$ENFORCE_ADMINS)…"
 
@@ -34,7 +35,7 @@ gh api -X PUT "repos/$REPO/branches/$BRANCH/protection" \
 {
   "required_status_checks": {
     "strict": true,
-    "contexts": ["$CONTEXT_BUILD"]
+    "contexts": ["$CONTEXT_BUILD", "$CONTEXT_CODEQL"]
   },
   "enforce_admins": $ENFORCE_ADMINS,
   "required_pull_request_reviews": {

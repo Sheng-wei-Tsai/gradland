@@ -246,6 +246,19 @@
 
 ## 🔴 Priority 2 — AI Quality & Infrastructure
 
+### Resume analyser evals — measured accuracy, schema safety, consistency
+**Why:** The resume analyser is the flagship paid tool, but nothing measures whether its advice is right, whether its JSON is always valid, or whether the same resume gets the same score twice. Prompt or model changes could quietly make it worse.
+- [x] `lib/resume-analyser.ts`: move prompt, model call, fence-tolerant parse and full schema validation out of the route, so the eval measures exactly what production runs ✅ 2026-11-30
+- [x] `app/api/resume-analyse/route.ts`: use the shared module; reject schema-invalid model output instead of returning it to the browser ✅ 2026-11-30
+- [x] `evals/resume-analyser/`: 12 synthetic AU resumes (PDF fixtures + HTML sources) with expected score bands, must-flag issues and a prompt-injection case ✅ 2026-11-30
+- [x] `evals/resume-analyser/graders.ts` + `__tests__/lib/resume-analyser-evals.test.ts`: pure graders, unit-tested offline ✅ 2026-11-30
+- [x] `scripts/eval-resume-analyser.ts` (`npm run eval:resume`): runs every case N times, writes a Markdown + JSON report (pass rate, schema validity, score spread, tokens, cost); stops without a report on billing/auth errors ✅ 2026-11-30
+- [x] `.github/workflows/eval-resume-analyser.yml`: runs on PRs that touch the analyser or evals; fails below 80% pass rate ✅ 2026-11-30
+- [x] Baseline run ✅ 2026-11-30. Found: Sonnet 4.6 with `max_tokens: 2048` cut off 34/36 outputs (6% pass, US$0.04/analysis). Fix: Claude Haiku 5.5, thinking off, `max_tokens: 4096` → 83% pass (30/36), every valid output passed all quality checks, prompt injection resisted 3/3, mean score spread 1.8 points, US$0.002/analysis. Report: `evals/resume-analyser/results/baseline.md`
+- [ ] Structured outputs (`output_config.format` JSON schema) to remove the remaining 6 format failures (3 invalid JSON, 3 bad `interviewReadiness` values); re-run the eval
+- [ ] `temperature: 0` comparison dropped: Haiku 5.5 rejects non-default sampling parameters on API version 2026-10-21, and the score spread is already low
+- **Effort:** M (3–5 days)
+
 ### Gemini Multimodal for YouTube — `features/gemini-multimodal.md`
 **Why:** Current YouTube study guides fail on videos without captions. Gemini watches the video directly.
 - [x] Replace `youtube-transcript` + OpenAI with Gemini 1.5 Flash direct video URL input ✅ 2026-05-01
@@ -2979,4 +2992,53 @@ Verifications done today:
 - 2026-06-13 email try/catch items at lines 2319/2322.
 - 2026-06-17 undici override item at line 2404 — RESOLVED by `security(deps): update vulnerable dependencies` (commit `4f45b17`, Nov 2026); can be struck through next cycle once stable for another week.
 - 2026-06-15 SVG aria-label items at lines 197/198.
+- 2026-06-15 SVG aria-label items at lines 197/198.
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-11-30
+
+> **Third daily scan in the restarted cadence** (previous entry 2026-11-29, one day ago). The only commits in the last 24h are content pipeline commits (`233fce4` claude-skills daily lesson, `29255f2` githot, `61ed1cc` visa-news, `1de5f7b` career-edge, `39b7e9c` diagrams) — zero source-code commits against the open backlog in the last 24h, so every 2026-11-29 verification line still holds verbatim. Both of yesterday's new items (contact CRLF subject strip at line 2952, log-error empty-message guard at line 2955) are still unfixed, 1 day old.
+>
+> Fresh scan — `tsc --noEmit` clean (exit 0), `npm audit --audit-level=moderate` still returns the same 2 LOW-only katex findings via mermaid (pre-existing, non-blocking). Deploy gate still green on the audit step.
+>
+> Verifications today (every 2026-11-29 reminder re-grepped against current source, nothing moved):
+> - `app/api/jobs/route.ts` — still **0** `AbortSignal.timeout` occurrences, still 5 unguarded `fetch()` calls at lines 226/313/352/502/541. **149 days open, still the single highest-priority backlog item.**
+> - `app/api/contact/route.ts:67` — `name` still interpolated raw into subject after only `trim().slice(0, 80)` at :37; no CRLF strip (yesterday's item at line 2952 still open, 1 day old).
+> - `app/api/log-error/route.ts:18-22` — `message` can still be empty-string and still flow through to both `Sentry.captureMessage('')` and the `error_logs` insert (yesterday's item at line 2955 still open, 1 day old).
+> - `app/admin/users/page.tsx:37-55` — `setRole` + `banUser` still unconditional per the 2026-11-28 consolidated item at line 2916.
+> - `app/api/account/delete/route.ts` — CSRF `assertSameOrigin` still at line 11 AFTER `sb.auth.getUser()` at line 8.
+> - `app/api/resume-match/route.ts:5`, `app/api/learn/analyse/route.ts:4`, `app/api/visa/pathway/route.ts:3` — all three still import `rateLimitResponse` from `'@/lib/auth-server'` (re-grepped, unchanged).
+> - `app/post-a-role/success/page.tsx:62,65` + `app/post-a-role/page.tsx:38` — still 3 `hello@gradland.au` occurrences on the paid-listing success funnel.
+> - `app/api/learn/channel-videos/route.ts:33` — `pageToken` still unvalidated.
+> - Every Claude/OpenAI-calling AI route still has `requireSubscription()` + `checkEndpointRateLimit()` + `recordUsage()` — rate-limit discipline intact.
+> - No new raw `<img>` tags, no new `force-dynamic` regressions on static pages, no new unguarded `console.log` in production code.
+> - `.env.example` matches `process.env.*` usage across `app`/`lib`/`sentry.*.config.ts` (24 vars used, all documented).
+> - 44 Vitest files cover the 48 API routes by stem-name match; no new untested routes.
+>
+> One genuinely new small defensive finding surfaced today — it is a new finding **class** (NaN propagation from unvalidated `parseInt` into both rendered text and CSS `width` values on the public-facing OG share card), not a reshaped version of anything already in the backlog. Grepped: no prior "NaN" / "share-card" defensive-parse mention; the 2026-05-08 share-card test item explicitly tested "non-crashing on score > 100 / score < 0 / level out-of-range" but NOT the non-numeric string case where `parseInt('abc', 10)` returns `NaN` and propagates through `Math.min/Math.max` unchanged (NaN comparison always returns `false`, so clamp is a no-op).
+
+### Tasks added to TODO.md
+- One new defensive finding — share-card `parseInt` NaN propagation on the public OG image route [quality].
+
+### Code Quality (share-card — defend against NaN propagation in parseInt-derived query params)
+- [ ] Guard all three `parseInt` results at `app/api/interview/share-card/route.tsx:10-12` against `NaN` before passing them into `Math.min`/`Math.max` — today a request like `/api/interview/share-card?score=abc&xp=foo&level=xyz` produces `parseInt('abc', 10) = NaN`, and both `Math.max(0, NaN)` and `Math.min(100, NaN)` return `NaN` (every comparison with NaN is `false`, so the clamp is a silent no-op). The OG image then renders `<span>{score}</span>` as the literal text `"NaN"` at line 47, `width: \`${score}%\`` at line 52 becomes invalid CSS `"NaN%"` (collapses to 0-width in Satori), and the `+NaN XP` + `Level NaN · Beginner` strings land in the LinkedIn/X preview card every interview grad shares. Replace each line with the canonical finite-guard pattern used at `app/api/jobs/route.ts:614-615` — e.g. `const rawScore = parseInt(searchParams.get('score') ?? '0', 10); const score = Number.isFinite(rawScore) ? Math.min(100, Math.max(0, rawScore)) : 0;` for lines 10/11/12 (defaulting `xp` to 0 and `level` to 1 to match existing post-clamp semantics). 3 small 2-line edits; one Vitest assertion added to `__tests__/api/share-card.test.ts` — POST `?score=abc&xp=foo&level=xyz` returns 200 and `ImageResponse` is not called with any `NaN`-containing style value (spy on the constructor and JSON-stringify the first arg, assert `/NaN/` is absent). Pairs defensively with the public-share abuse surface — the route is unauth and un-rate-limited by design (it's a social preview artefact), so a bot crawling bogus permutations already cannot cost us compute, but renderable garbage in a shared card is a visible brand defect [quality]
+
+### Reminders (still-open backlog items confirmed today — 17 unfixed, +2 net since 2026-11-29 because yesterday's two defensive findings also remain open; today's new item is additive, not a supersession)
+- 2026-11-29 contact-route email subject CRLF strip item at line 2952 — STILL unfixed, 1 day old; defence-in-depth header injection guard on the public contact form.
+- 2026-11-29 log-error empty-message guard item at line 2955 — STILL unfixed, 1 day old; prevents useless `<unknown>` Sentry noise + empty DB rows from malformed client posts.
+- 2026-11-28 consolidated `setRole`+`banUser` error-handling item at line 2916 — STILL unfixed, 2 days old; supersedes the 2026-07-08 banUser-only item.
+- 2026-07-10 AI SDK timeout sweep at lines 2864-2868 (4 sites: `resume-match`, `learn/diagram`, `companies/research`, `resume-analyse`) — STILL unfixed, 142 days old.
+- 2026-07-09 OpenAI SDK timeout sweep at lines 2823-2830 (8 sites) — STILL unfixed, 143 days old.
+- 2026-07-07 `hello@gradland.au` → `admin@gradland.au` consistency item at line 2764 — STILL unfixed, 145 days old; quiet revenue-adjacent bounce risk on the paid `/post-a-role` success page.
+- 2026-07-04 `/api/jobs` external-fetch timeout items at lines 2672-2676 — **HIGHEST PRIORITY** — 0 `AbortSignal.timeout` occurrences in `app/api/jobs/route.ts`; 149 days open.
+- 2026-07-03 external-fetch timeout + dead-import items at lines 2648-2649.
+- 2026-06-24 `rateLimitResponse` canonical-import item at line 2472 — STILL unfixed, 159 days old.
+- 2026-06-24 `account/delete` CSRF-ordering item at line 2475 — STILL unfixed, 159 days old.
+- 2026-06-19 contact-route Sentry-capture + channel-videos pageToken-validator items at lines 2384/2385.
+- 2026-06-19 contact-route Sentry test item at line 2388.
+- 2026-06-18 terminal-lab contrast items at lines 2366-2369.
+- 2026-06-16 streaming try/catch items at lines 2343/2344.
+- 2026-06-13 email try/catch items at lines 2319/2322.
+- 2026-06-17 undici override item at line 2404 — RESOLVED by `security(deps): update vulnerable dependencies` (commit `4f45b17`, Nov 2026); can be struck through next cycle once stable for another week.
 - 2026-06-15 SVG aria-label items at lines 197/198.
