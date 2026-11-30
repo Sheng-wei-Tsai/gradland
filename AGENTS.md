@@ -116,7 +116,7 @@ Matt Pocock's engineering skills are enabled via the `mattpocock-skills` plugin 
 
 ### Issue tracker
 
-GitHub Issues on `Sheng-wei-Tsai/gradland` (cloud sessions use the GitHub MCP tools, not `gh`). See `docs/agents/issue-tracker.md`.
+GitHub Issues on `Sheng-wei-Tsai/gradland` (in Claude Code cloud sessions `gh` porcelain fails — use `gh api` REST). See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
