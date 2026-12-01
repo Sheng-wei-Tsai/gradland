@@ -1,0 +1,60 @@
+---
+title: "/ultrathink — Force deeper reasoning"
+date: "2026-12-01"
+excerpt: "You'll learn when and how to invoke deeper reasoning for complex tasks using /ultrathink, giving Claude more computational budget to work through multi-step problems. This matters because it transforms AI workflows from quick replies into genuinely thorough analysis, crucial when stakes are high or problems are genuinely hard."
+tags: ["Claude Code", "AI Workflow", "slash-commands"]
+topics: ["/ultrathink", "slash-commands"]
+coverEmoji: "🌳"
+category: "slash-commands"
+short_label: "/ultrathink"
+tier: 3
+position:
+  x: 120
+  y: 600
+prerequisites:
+  - model-switch
+docs_url: "https://code.claude.com/docs/en/slash-commands"
+xp_reward: 50
+video_ids:
+  - 36WNkTSFKQw
+  - bqJzIWAEn40
+auto_generated: true
+ai_enriched: true
+terminal_scenario:
+  prompt: 'Try the command for: /ultrathink — Force deeper reasoning'
+  hint: 'Need a nudge? The command starts with the symbol shown in the title.'
+  match: 'exact'
+  expectedInput: '/ultrathink'
+  successOutput: '✓ Recognised: /ultrathink
+Good. Review the gotchas above before you use this in a real session.'
+quiz: [{"q":"When is `/ultrathink` most valuable in a Claude Code workflow?","options":["For complex architectural decisions, algorithm design, or multi-file refactoring requiring deep reasoning","For any coding task to maximize output quality","For reading files and running simple shell commands","Only when explicitly debugging test failures"],"answer":0,"explanation":"Extended thinking excels at problems requiring multi-step reasoning and exploration, where deeper analysis justifies the token cost. Simple tasks waste expensive tokens without proportional benefit."},{"q":"What is the primary trade-off when enabling `/ultrathink`?","options":["Extended thinking tokens cost significantly more than standard tokens, increasing session expense rapidly","It disables parallel tool execution and other optimization features","It requires code to run locally instead of in the cloud","It makes the model less accurate but delivers output faster"],"answer":0,"explanation":"Extended thinking uses a higher-cost token budget, so enabling it on every task rapidly exhausts token limits. Reserve it for genuinely high-value reasoning problems where the deeper analysis justifies the expense."},{"q":"Which is a common workflow mistake when using extended thinking?","options":["Enabling `/ultrathink` on straightforward bug fixes or simple implementations, wasting tokens without added value","Using `/ultrathink` only during code reviews instead of during implementation","Combining `/ultrathink` with `/fast` mode in the same turn","Avoiding `/ultrathink` entirely because it costs more"],"answer":0,"explanation":"Many developers enable extended thinking across all tasks, but simple fixes (typos, parameter additions, format changes) don't benefit from deep reasoning and waste the token budget. Apply it selectively to complex architectural or design problems."}]
+---
+## What it does
+
+`/ultrathink` enables extended thinking — Claude reasons through the problem step-by-step before answering, spending tokens on deliberation instead of jumping straight to output. This deep reasoning happens invisibly; you get the same response format, but the model has worked harder behind the scenes.
+
+## When to use it
+
+Extended thinking pays off on problems where the first instinct is often wrong: tricky refactors with subtle invariants, security-sensitive code, edge cases in algorithms, complex type-system questions, or multi-file changes where one mistake cascades. Use it when the cost of a wrong answer (a shipped bug, security hole, broken abstraction) exceeds the token cost of thinking harder.
+
+Skip it on straightforward tasks: "add a button", "fix a typo", "rename this variable", "explain what this function does". Extended thinking on obvious problems is like using a metal detector to find your keys on the counter—expensive noise.
+
+The token overhead is real. Extended thinking costs roughly 3–5x more tokens than a direct answer on the same problem. That matters if you're already deep in a session or working on tight budgets.
+
+## Try it yourself
+
+Pick a problem you're genuinely uncertain about — a bug that only reproduces under weird conditions, a refactor where you're not sure about the safety, or a performance question with competing tradeoffs. Run `/ultrathink` before the problem, work through it normally, and compare the depth of reasoning in the output. Try skipping it on something trivial the next time, and notice how much faster it finishes.
+
+## Gotchas
+
+**Latency adds up.** Extended thinking takes longer to respond, especially on remote agents. If you're in a tight iteration loop (dev server running, waiting to test), that delay compounds. It's better suited to offline thinking: architectural decisions, security reviews, production debugging.
+
+**Doesn't guarantee correctness.** Deeper reasoning catches more edge cases than shallow reasoning, but it's not infallible. You still read the output, verify it against the code, and test. Extended thinking isn't a stamp of approval—it's just a more careful scratch-work.
+
+**Token budget awareness matters.** If you're on a session with limited tokens left, an extended-thinking pass on a complex problem might blow your budget before you can iterate. Plan ahead: big uncertain questions early, quick fixes later.
+
+**Overkill on ambiguous requests.** If you haven't clearly framed the problem ("this test is flaky, make it reliable" is better than "something's wrong with the tests"), extended thinking wastes tokens on reasoning about what you actually meant. Sharpen the prompt first.
+
+---
+
+**Workflow:** Use `/ultrathink` for one tricky problem per session, early. Solve the obvious stuff normally. If you hit a question that feels 70/30, that's a sign to reach for extended thinking instead of guessing.
