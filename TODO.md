@@ -3042,3 +3042,58 @@ Verifications done today:
 - 2026-06-13 email try/catch items at lines 2319/2322.
 - 2026-06-17 undici override item at line 2404 — RESOLVED by `security(deps): update vulnerable dependencies` (commit `4f45b17`, Nov 2026); can be struck through next cycle once stable for another week.
 - 2026-06-15 SVG aria-label items at lines 197/198.
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-01
+
+> **Fourth daily scan in the restarted cadence** (previous entry 2026-11-30, one day ago). Source-code commits in the last 24h: **zero** — only content pipeline commits (`1451d23` diagrams, `b910125` digest, `0d19d66` post, `b692ae4` claude-skills daily lesson, `cabfcf0` githot, `aa97124` ai-news, `cca2bc3` visa-news, `076c056` career-edge). Every 2026-11-30 verification line still holds verbatim.
+>
+> Fresh scan — `tsc --noEmit` exit 0, `npm audit --audit-level=moderate` returns `found 0 vulnerabilities` (clean). Deploy gate still green.
+>
+> Verifications today (every 2026-11-30 reminder re-grepped against current source, nothing moved):
+> - `app/api/jobs/route.ts` — still **0** `AbortSignal.timeout` occurrences across 5 external `fetch()` calls at lines 226/313/352/502/541. **150 days open, still the single highest-priority backlog item.**
+> - `app/api/contact/route.ts:67` — `name` still `trim().slice(0, 80)` only at :37, still raw-interpolated into subject at :67; no CRLF strip (2026-11-29 item still open, 2 days old).
+> - `app/api/log-error/route.ts:18-22` — empty-string `message` still flows into `Sentry.captureMessage('')` + `error_logs` insert unchanged (2026-11-29 item still open, 2 days old).
+> - `app/api/interview/share-card/route.tsx:10-12` — all three `parseInt` results still unguarded against NaN (2026-11-30 item still open, 1 day old).
+> - `app/admin/users/page.tsx:37-55` — `setRole` + `banUser` still unconditional per the 2026-11-28 consolidated item at line 2916.
+> - `app/api/account/delete/route.ts` — CSRF `assertSameOrigin` still at :11 AFTER `sb.auth.getUser()` at :8.
+> - `app/api/resume-match/route.ts:5`, `app/api/learn/analyse/route.ts:4`, `app/api/visa/pathway/route.ts:3` — all three still import `rateLimitResponse` from `'@/lib/auth-server'` (re-grepped, unchanged).
+> - `app/post-a-role/success/page.tsx:62,65` + `app/post-a-role/page.tsx:38` — still 3 `hello@gradland.au` occurrences on the paid-listing success funnel.
+> - `app/api/learn/channel-videos/route.ts:33` — `pageToken` still unvalidated (2026-06-19 item still open, 165 days old).
+> - Every Claude/OpenAI-calling AI route (17/17 verified today, incl. the new resume-analyser eval path `lib/resume-analyser.ts`) still has `requireSubscription()` + `checkEndpointRateLimit()` + `recordUsage()` — rate-limit discipline intact.
+> - No new raw `<img>` tags (grep clean beyond already-handled decorative avatars in `components/CompanyLogo.tsx` + `components/PersonalisedHero.tsx:202`).
+> - No new `force-dynamic` regressions on static pages — 6 existing occurrences all legitimate (webhook, cron, 3× network routes needing per-user cookies, messages page).
+> - No new unguarded `console.log` in production code — the 3 occurrences at `app/api/jobs/route.ts:666,705,755` all remain gated behind `process.env.NODE_ENV !== 'production'`; the `app/learn/claude-code/ClaudeCodeGuide.tsx` and `lib/skill-content.ts` matches continue to be code samples inside template-literal content.
+> - `.env.example` matches `process.env.*` usage across `app`/`lib`/`sentry.*.config.ts` (24 vars used, all documented).
+> - 44 Vitest files cover the 48 API routes by stem-name match; no new untested routes since the 2026-11-25 resume analyser eval test file landed.
+>
+> One genuinely new small defensive finding surfaced today — it is a **sibling-route extension** of the 2026-06-19 `app/api/learn/channel-videos/route.ts:33` pageToken-validator item, covering the *second* YouTube-backed route with the same unbounded upstream-interpolation bug. Grepped: no prior "learn/videos" + "pageToken" + "validator" co-occurrence anywhere in the backlog; the 2026-06-19 analyst entry only flagged `channel-videos`, and the 2026-05-07 test item at line 293 explicitly tested `pageToken` propagation but not format validation. Two routes, identical bug class — fix the symmetric sibling while the pattern is already specified.
+>
+> No new L/XL findings today — the backlog is dominated by 150+-day-old bundle-ready timeout sweeps; the correct next move remains "bundle 2026-07-03 + 2026-07-04 timeout items into one 9-line PR" per the 2026-07-04 reminder.
+
+### Tasks added to TODO.md
+- One new defensive finding — sibling-route `pageToken` validator on `app/api/learn/videos/route.ts:65` [security].
+
+### Security (sibling-route pageToken validator — matches the 2026-06-19 channel-videos:33 item)
+- [ ] Add a `pageToken` validator at `app/api/learn/videos/route.ts:65` — replace `const pageToken = req.nextUrl.searchParams.get('pageToken') ?? undefined;` with `const pageTokenRaw = req.nextUrl.searchParams.get('pageToken') ?? ''; if (pageTokenRaw && !/^[A-Za-z0-9_=\-]{1,128}$/.test(pageTokenRaw)) return NextResponse.json({ error: 'Invalid pageToken' }, { status: 400 }); const pageToken = pageTokenRaw || undefined;` — identical bug shape and identical fix to the 2026-06-19 channel-videos:33 item that landed 165 days ago and has never been applied; `pageToken` flows into `URLSearchParams.set('pageToken', pageToken)` at line 30 and is then interpolated into the YouTube `playlistItems` upstream URL at line 32 without any length cap or charset check. Unlike channel-videos the cache behaviour here is *not* bypassed (`next: { revalidate: 3600 }` at line 32 applies to every request), so the rate-limit abuse angle is weaker — but the unbounded-length upstream proxy vector remains (an attacker can forward megabytes of arbitrary payload through our `youtube.googleapis.com` edge at the IBM playlist endpoint, costing upstream-quota and bandwidth under only the existing 60/hr `checkRateLimit` at line 58, which IP-rate-limits the Gradland endpoint but not the volume per request). Wire both sibling fixes together in one PR so the YouTube-backed route pair stays symmetric. Add one Vitest case to `__tests__/api/learn-videos.test.ts` asserting a 400 on `?pageToken=` + 129-char payload and a 400 on `?pageToken=` with disallowed chars (mirrors the regex-rejection test shape in `__tests__/api/learn-channel-videos.test.ts`) [security]
+
+### Reminders (still-open backlog items confirmed today — 18 unfixed, +1 net since 2026-11-30 because today's new item is additive, not a supersession)
+- 2026-11-30 share-card NaN propagation item at line 3025 — STILL unfixed, 1 day old; public-facing OG image can render `NaN%` width + `NaN XP` text today.
+- 2026-11-29 contact-route email subject CRLF strip item at line 2952 — STILL unfixed, 2 days old; defence-in-depth header injection guard on the public contact form.
+- 2026-11-29 log-error empty-message guard item at line 2955 — STILL unfixed, 2 days old; prevents useless `<unknown>` Sentry noise + empty DB rows from malformed client posts.
+- 2026-11-28 consolidated `setRole`+`banUser` error-handling item at line 2916 — STILL unfixed, 3 days old; supersedes the 2026-07-08 banUser-only item.
+- 2026-07-10 AI SDK timeout sweep at lines 2864-2868 (4 sites: `resume-match`, `learn/diagram`, `companies/research`, `resume-analyse`) — STILL unfixed, 143 days old.
+- 2026-07-09 OpenAI SDK timeout sweep at lines 2823-2830 (8 sites) — STILL unfixed, 144 days old.
+- 2026-07-07 `hello@gradland.au` → `admin@gradland.au` consistency item at line 2764 — STILL unfixed, 146 days old; quiet revenue-adjacent bounce risk on the paid `/post-a-role` success page.
+- 2026-07-04 `/api/jobs` external-fetch timeout items at lines 2672-2676 — **HIGHEST PRIORITY** — 0 `AbortSignal.timeout` occurrences in `app/api/jobs/route.ts`; 150 days open.
+- 2026-07-03 external-fetch timeout + dead-import items at lines 2648-2649.
+- 2026-06-24 `rateLimitResponse` canonical-import item at line 2472 — STILL unfixed, 160 days old.
+- 2026-06-24 `account/delete` CSRF-ordering item at line 2475 — STILL unfixed, 160 days old.
+- 2026-06-19 contact-route Sentry-capture + channel-videos pageToken-validator items at lines 2397/2398 — today's new item is the direct sibling of the 2398 half.
+- 2026-06-19 contact-route Sentry test item at line 2401.
+- 2026-06-18 terminal-lab contrast items at lines 2379-2382.
+- 2026-06-16 streaming try/catch items at line 2357.
+- 2026-06-13 email try/catch items (admin/job-listings + stripe/webhook).
+- 2026-06-17 undici override item — RESOLVED by commit `4f45b17`; stays on the strike-through watchlist for one more cycle before deletion.
+- 2026-06-15 SVG aria-label items at lines 197/198.
