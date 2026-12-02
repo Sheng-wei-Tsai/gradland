@@ -3097,3 +3097,27 @@ Verifications done today:
 - 2026-06-13 email try/catch items (admin/job-listings + stripe/webhook).
 - 2026-06-17 undici override item — RESOLVED by commit `4f45b17`; stays on the strike-through watchlist for one more cycle before deletion.
 - 2026-06-15 SVG aria-label items at lines 197/198.
+
+<!-- TEST APPEND -->
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-02
+
+> Fresh scan — `tsc --noEmit` clean, `npm audit --audit-level=moderate` clean, every Claude-calling route guarded by `requireSubscription()` + `checkEndpointRateLimit()`, every API SELECT has an explicit column list + `.limit(N)`, no missing-await on Next 16 async APIs. Biggest actionable wins today sit in GitHub-Hot `<img>`→`<Image>` migration, a stray hex colour in the plan dashboard, two catch-block `console.log`s that should be `console.error`, and four missing auth-gate Vitest specs on write-only routes.
+
+### Style
+- [ ] Replace '#D32F2F' with var(--vermilion) in app/dashboard/plan/page.tsx:119 and :120 (border + boxShadow for active plan card) [style]
+
+### Code Quality
+- [ ] Change console.log to console.error in app/api/user/delete/route.ts:82 — it is an error-path log, logging at error level gives correct severity in prod [quality]
+- [ ] Change console.log to console.error in app/salary/page.tsx:143 — it is inside a catch block, logging at error level gives correct severity [quality]
+
+### Performance
+- [ ] Add 'avatars.githubusercontent.com' to remotePatterns in next.config.ts, then convert raw <img> to next/image <Image> in: app/githot/page.tsx:62, app/githot/[slug]/page.tsx:224, components/githot/BattleArena.tsx:92, components/githot/VerdictMarquee.tsx:142 [perf]
+
+### Tests
+- [ ] Add Vitest test for /api/saved-jobs — 401 without session for GET and POST [tests]
+- [ ] Add Vitest test for /api/user/delete — 401 without session (DELETE) [tests]
+- [ ] Add Vitest test for /api/user/export — 401 without session (GET) [tests]
+- [ ] Add Vitest test for /api/learning-path (POST) — 401 without session; happy path returns a plan object [tests]
