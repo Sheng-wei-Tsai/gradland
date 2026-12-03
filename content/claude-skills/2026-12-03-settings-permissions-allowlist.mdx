@@ -1,0 +1,61 @@
+---
+title: "settings.json — Permissions allowlist"
+date: "2026-12-03"
+excerpt: "You'll learn how to configure a prioritized allowlist in settings.json to automatically approve common tool calls and reduce permission prompts during development. This matters for AI workflows because fewer interruptions mean faster iteration cycles and better feedback loops when Claude is driving repetitive tasks."
+tags: ["Claude Code", "AI Workflow", "settings"]
+topics: ["settings.json", "settings"]
+coverEmoji: "🌳"
+category: "settings"
+short_label: "Perms"
+tier: 3
+position:
+  x: 1720
+  y: 600
+prerequisites:
+  - config-tune-claude-code
+docs_url: "https://code.claude.com/docs/en/settings"
+xp_reward: 50
+video_ids:
+  - ntDIxaeo3Wg
+  - bqJzIWAEn40
+auto_generated: true
+ai_enriched: true
+terminal_scenario:
+  prompt: 'Try the command for: settings.json — Permissions allowlist'
+  hint: 'Need a nudge? The command starts with the symbol shown in the title.'
+  match: 'exact'
+  expectedInput: 'settings.json'
+  successOutput: '✓ Recognised: settings.json
+Good. Review the gotchas above before you use this in a real session.'
+quiz: [{"q":"In Claude Code's settings.json, what happens when a tool appears in both the allow and deny lists for the same scope?","options":["The allow list takes precedence and the tool is permitted","The deny list takes precedence and the tool is blocked","Both lists are ignored and the tool follows the global default","Claude Code throws an error and refuses to start"],"answer":1,"explanation":"Deny lists always take precedence in permission systems as a security-first principle. A tool in both lists is treated as denied to prevent accidental permission escalation."},{"q":"When should you use a project-level allowlist instead of a global allowlist in settings.json?","options":["When you want faster tool execution across all projects","When specific tools are safe only within a particular codebase's context (like project-specific CLI commands)","When you want to reduce permission prompts but can't modify the global settings","When you're working with untrusted code that might exploit permissions"],"answer":1,"explanation":"Project-level allowlists let you whitelist tools relevant to that specific project without creating a broader security surface globally. This follows least-privilege by limiting tool availability to where it's actually needed."},{"q":"What does the /fewer-permission-prompts skill do when you run it?","options":["It permanently removes all permission checks from your session","It scans your recent command history to identify safe read-only patterns and suggest adding them to your project allowlist","It increases the timeout before Claude Code asks for permission again","It automatically denies all permission requests to enforce stricter security"],"answer":1,"explanation":"The skill analyzes your transcript to find common, safe read-only operations (like `git status` or `Read` calls) and proposes adding them to .claude/settings.json to reduce repetitive prompts while maintaining security."}]
+---
+## What it does
+
+Claude Code asks for permission when you try to use a tool outside your allowed set. Each permission is scoped — `npm install` can be allowed globally while `git push` stays per-project. The allowlist in `settings.json` or `settings.local.json` pre-approves tool calls so you don't get prompted for routine operations.
+
+Permissions are structured as `tool` + optional `args` match. For example, you can allow `Bash` everywhere but only allow `Bash` commands matching `^npm` in a specific project. The `/fewer-permission-prompts` skill scans your usage transcript and auto-generates a prioritized allowlist — it finds the patterns you actually use and groups them by frequency and scope.
+
+## When to use it
+
+Use the allowlist when you notice yourself approving the same tool repeatedly. Common candidates:
+
+- **Read-only Bash** (`git status`, `ls`, `find`) — these never change state, safe to allow globally
+- **Project-specific tools** (`npm test`, `npm run build`) — allow in that project's local settings
+- **MCP servers** (`WebSearch`, `WebFetch`) — either allow globally or document why you restrict them
+- **Language-specific CLI tools** (`python`, `cargo`, `go`) — scope to their respective projects
+
+The `/fewer-permission-prompts` skill is your shortcut. Run it and Claude Code analyzes your recent transcript, identifies the tools you've approved most often, and generates an allowlist proposal. You review it, adjust as needed, and add it to your settings.
+
+## Try it yourself
+
+Start by running `/fewer-permission-prompts` in a session where you've already done some work with Claude Code. It'll suggest what to allow based on your actual usage patterns. Then review the generated list — does it match the tools you trust? Open `settings.json` (or `.claude/settings.json` for project-scoped rules) and add the `permissions` block. Next time those tools are called, you won't see a prompt.
+
+## Gotchas
+
+**Scope creep.** If you allow `Bash` globally without constraints, you're pre-approving every shell command. Use arg filters (`npm test`, `git status`) to stay specific. Project-local settings in `.claude/settings.json` are safer for unrestricted permissions.
+
+**MCP servers vary.** A tool like `WebSearch` is read-only and safe to allow globally, but `SendMessage` (Slack, email) should stay restricted unless you're in an automation context. Think about who could trigger the tool and what it does.
+
+**Stale allowlists.** If you remove a tool's permission later, any old allowlist entry still grants it. Clean up `settings.json` when your workflow changes — don't accumulate years of dead entries.
+
+**Test your edits.** After adding a permission, trigger that tool once to confirm it no longer prompts. If the allowlist is too strict (mismatched args), Claude Code will still ask, and you've diagnosed a config bug rather than avoiding prompts.
