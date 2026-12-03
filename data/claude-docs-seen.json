@@ -205,7 +205,6 @@
     "https://code.claude.com/docs/en/ship-command",
     "https://code.claude.com/docs/en/ship-command-troubleshooting",
     "https://code.claude.com/docs/en/skills",
-    "https://code.claude.com/docs/en/slack",
     "https://code.claude.com/docs/en/statusline",
     "https://code.claude.com/docs/en/sub-agents",
     "https://code.claude.com/docs/en/terminal-config",
@@ -221,5 +220,5 @@
     "https://code.claude.com/docs/en/worktrees",
     "https://code.claude.com/docs/en/zero-data-retention"
   ],
-  "lastChecked": "2026-11-23T22:01:14.044Z"
+  "lastChecked": "2026-12-03T22:01:26.253Z"
 }
