@@ -24,6 +24,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE_URL}/posts/githot`,    lastModified: now, priority: 0.7 },
     { url: `${BASE_URL}/posts/ai-news`,   lastModified: now, priority: 0.7 },
     { url: `${BASE_URL}/posts/visa-news`, lastModified: now, priority: 0.7 },
+    { url: `${BASE_URL}/scam-alerts`,     lastModified: now, priority: 0.7 },
     { url: `${BASE_URL}/posts/career-edge`, lastModified: now, priority: 0.8 },
     { url: `${BASE_URL}/posts/claude-code`, lastModified: now, priority: 0.8 },
     { url: `${BASE_URL}/learn/claude-skills`, lastModified: now, priority: 0.9 },
