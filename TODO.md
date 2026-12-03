@@ -3121,3 +3121,34 @@ Verifications done today:
 - [ ] Add Vitest test for /api/user/delete — 401 without session (DELETE) [tests]
 - [ ] Add Vitest test for /api/user/export — 401 without session (GET) [tests]
 - [ ] Add Vitest test for /api/learning-path (POST) — 401 without session; happy path returns a plan object [tests]
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-03
+
+> Fresh scan — `tsc --noEmit` clean (exit 0), `npm audit --audit-level=moderate` shows the pre-existing moderate `terser` transitive (handled by the weekly audit-fix workflow — no action needed). Every Claude-calling route still guarded by `requireSubscription()` + `checkEndpointRateLimit()`. All "NO LIMIT" grep hits re-verified as false positives (`.maybeSingle()`, inserts, upserts, deletes, counted queries). `comments/[id]` and `admin/users/[id]` grep "NO TEST" hits are false positives too — the files exist as `__tests__/api/comments-id.test.ts` and `__tests__/api/admin-users-id.test.ts` (flat-name convention). Genuinely new findings today: two user-visible HTML-entity bugs where `&apos;` sits inside a JS string literal that is rendered as plain text (not JSX), and one missing `aria-label` on a toast close glyph.
+
+### Code Quality (HTML entity rendered literally)
+- [ ] Replace `we&apos;ll` with `we\'ll` (or switch to a double-quoted / template-literal string) in the `toast.success('Message sent — we&apos;ll reply within 2 business days.')` call at `app/contact/ContactForm.tsx:56` — `&apos;` is only an HTML entity, so inside a JS string it stays as the 7 literal characters `&apos;`; `sonner`'s `toast.success` renders the argument as plain text, so every visitor who submits the contact form sees `we&apos;ll` in the success toast. 1-line fix, no test needed (re-render verifies it) [quality]
+- [ ] Replace `we don&apos;t` with `we don't` inside the `purpose:` string for the `cookies-consent` row at `app/cookies/page.tsx:15` — this string is rendered as JSX text via `{c.purpose}` at line 111, so `&apos;` shows up as literal text on the public `/cookies` legal page; same bug class as the ContactForm fix above; 1-char change [quality]
+
+### Accessibility
+- [ ] Add `aria-label="Dismiss"` to the ✕ close button at `app/jobs/page.tsx:1260` — the "Applied to {company}?" toast's close button renders only the decorative `✕` glyph, so screen-reader users hear just "button" with no action hint; the two sibling close buttons already have `aria-label="Close filters"` (line 1308) and `aria-label="Close compose"` (`app/network/NetworkPageClient.tsx:732`), so this is a one-attribute consistency fix [a11y]
+
+### Reminders (still-open backlog items confirmed today — 19 unfixed, +0 net since 2026-12-02)
+- Every 2026-12-02 item (plan dashboard hex, two console.log → console.error, githot `<img>` → `<Image>`, four missing auth-gate tests) at lines 3110-3123 is still unfixed in source.
+- 2026-11-30 share-card NaN propagation item at line 3025 — STILL unfixed, 3 days old; public-facing OG image can still render `NaN XP` / `NaN%` width.
+- 2026-11-29 contact-route email subject CRLF strip item at line 2952 — STILL unfixed, 4 days old.
+- 2026-11-29 log-error empty-message guard item at line 2955 — STILL unfixed, 4 days old (my HTML-entity items today are sibling quality fixes, not supersessions).
+- 2026-11-28 consolidated `setRole`+`banUser` error-handling item at line 2916 — STILL unfixed, 5 days old.
+- 2026-07-10 AI SDK timeout sweep (4 sites) at lines 2864-2868 — STILL unfixed, 146 days old.
+- 2026-07-09 OpenAI SDK timeout sweep (8 sites) at lines 2823-2830 — STILL unfixed, 147 days old.
+- 2026-07-07 `hello@gradland.au` → `admin@gradland.au` consistency item at line 2764 — STILL unfixed, 149 days old.
+- 2026-07-04 `/api/jobs` external-fetch timeout items at lines 2672-2676 — **HIGHEST PRIORITY**, still 0 `AbortSignal.timeout` occurrences in `app/api/jobs/route.ts`; 153 days open.
+- 2026-07-03 external-fetch timeout + dead-import items at lines 2648-2649.
+- 2026-06-24 `rateLimitResponse` canonical-import item (line 2472) + `account/delete` CSRF-ordering item (line 2475) — 163 days old.
+- 2026-06-19 contact-route Sentry capture + channel-videos pageToken-validator items (lines 2397/2398) + the paired Sentry test (line 2401).
+- 2026-06-18 terminal-lab contrast items at lines 2379-2382.
+- 2026-06-16 streaming try/catch items at line 2356-2357.
+- 2026-06-15 SVG aria-label items at lines 197/198.
+- 2026-06-13 email try/catch items (admin/job-listings + stripe/webhook).
