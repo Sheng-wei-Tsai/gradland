@@ -3152,3 +3152,35 @@ Verifications done today:
 - 2026-06-16 streaming try/catch items at line 2356-2357.
 - 2026-06-15 SVG aria-label items at lines 197/198.
 - 2026-06-13 email try/catch items (admin/job-listings + stripe/webhook).
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-04
+
+> Fresh scan — `tsc --noEmit` clean (exit 0), `npm audit --audit-level=moderate` still only the pre-existing moderate `terser` transitive handled by the weekly audit-fix workflow. Every Claude-calling route guarded by `requireSubscription()` + `checkEndpointRateLimit()`. The daily "NO LIMIT" grep hits all re-verify as false positives (`.maybeSingle()`, inserts, upserts, deletes, counted queries). `comments/[id]` and `admin/users/[id]` "NO TEST" grep hits remain false positives — tests exist at `__tests__/api/comments-id.test.ts` and `__tests__/api/admin-users-id.test.ts` (flat-name convention). No new `force-dynamic` regressions, no new raw `<img>` tags, no new unguarded `console.log`. Env-var diff code vs `.env.example` is clean (code uses 24, example documents 26; the 2 extras — `NEXT_PUBLIC_LOGO_DEV_TOKEN` + `SENTRY_DSN`/`SENTRY_RELEASE`/`NEXT_PUBLIC_SENTRY_DSN` — are build-time/instrumentation vars resolved outside the `app/` + `lib/` grep window). Genuinely new findings today: two client-side DELETE call sites that unconditionally mutate local state without checking `res.ok` — same bug class as the already-tracked 2026-07-08 `banUser` item at line 2772 and the 2026-11-28 consolidated `setRole`+`banUser` item at line 2916, but on different routes (`/api/alerts` and `/api/network/profile`) that no prior sweep covered.
+
+### Tasks added to TODO.md
+- Two new client-side state-correctness findings — DELETE calls that update state without checking `res.ok` [quality].
+
+### Code Quality (unconditional state updates after DELETE)
+- [ ] Guard the state update at `app/dashboard/page.tsx:336-337` with `if (res.ok)` before `setAlerts(prev => prev.filter(a => a.id !== alert.id))` — `await fetch(\`/api/alerts?id=${alert.id}\`, { method: 'DELETE' })` currently removes the alert from the UI regardless of response status, so a 401 (session expired), 403 (CSRF via `assertSameOrigin` at `app/api/alerts/route.ts:50`), 404 (`Alert not found` at `route.ts:69`), or 500 (Supabase delete failure at `route.ts:68`) all vanish the row client-side even though the row still exists in the DB; reloading reveals the "deleted" alert and confuses the user. Same bug class and same 3-line fix as the already-tracked `banUser` item at TODO line 2916: capture `const res = await fetch(...)`, wrap the `setAlerts` call in `if (res.ok)`, and in the else branch show a `setError('Failed to delete alert')` or a sonner toast (the dashboard already imports `toast` from `sonner` — check `app/dashboard/page.tsx` imports before adding). Matches the correct pattern one file over at `app/admin/comments/page.tsx:38-39` (`if (res.ok) setComments(...)`) [quality]
+- [ ] Guard the state update in `handleLeaveNetwork` at `app/dashboard/profile/page.tsx:165-168` with `if (!res.ok) throw new Error('leave failed')` before `setNetworkProfile(null); setShowNetworkForm(false); setNRole(''); setNVisa('485'); setNSkills(''); setNCity('Sydney'); setNIsHired(false); setNHiredCompany(''); setNHiredSkills(''); setNHiredMessage('')` — the DELETE call currently clears the whole network form state regardless of response; a 401/403/500 from `/api/network/profile` (see `app/api/network/profile/route.ts` DELETE handler for the shape) leaves the user staring at a wiped form but the row still in the DB, and on next load the profile reappears. Contrast the correct pattern already used in the sibling `handleSaveNetwork` function at lines 137-156 of this same file: capture `const res = await fetch(...)`, `if (!res.ok) throw new Error('save failed')`, then the existing `catch` block at line 170 (currently labelled `// silently ignore — profile still visible until next load`) will fire and the UI stays coherent; change the catch-block comment to `setNetworkError('Could not leave network. Please try again.')` so the user gets feedback. 2-line fix + comment swap [quality]
+
+### Reminders (still-open backlog items confirmed today — 22 unfixed, +3 net since 2026-12-03 because yesterday's three findings remain open and today's two new items are additive, not supersessions)
+- Every 2026-12-03 item (two HTML-entity bugs at `app/contact/ContactForm.tsx:56` + `app/cookies/page.tsx:15`, and the ✕ close-button aria-label at `app/jobs/page.tsx:1260`) is still unfixed in source.
+- Every 2026-12-02 item (plan dashboard hex, two `console.log` → `console.error`, githot `<img>` → `<Image>`, four missing auth-gate tests) is still unfixed in source.
+- 2026-11-30 share-card NaN propagation item at line 3025 — STILL unfixed, 4 days old; public-facing OG image can still render `NaN XP` / `NaN%` width.
+- 2026-11-29 contact-route email subject CRLF strip item at line 2952 — STILL unfixed, 5 days old.
+- 2026-11-29 log-error empty-message guard item at line 2955 — STILL unfixed, 5 days old.
+- 2026-11-28 consolidated `setRole`+`banUser` error-handling item at line 2916 — STILL unfixed, 6 days old; today's two new items are sibling bug-class extensions covering two routes that the 2026-11-28 item did not touch (`/api/alerts` and `/api/network/profile`).
+- 2026-07-10 AI SDK timeout sweep (4 sites) at lines 2864-2868 — STILL unfixed, 147 days old.
+- 2026-07-09 OpenAI SDK timeout sweep (8 sites) at lines 2823-2830 — STILL unfixed, 148 days old.
+- 2026-07-07 `hello@gradland.au` → `admin@gradland.au` consistency item at line 2764 — STILL unfixed, 150 days old.
+- 2026-07-04 `/api/jobs` external-fetch timeout items at lines 2672-2676 — **HIGHEST PRIORITY**, still 0 `AbortSignal.timeout` occurrences in `app/api/jobs/route.ts`; 154 days open.
+- 2026-07-03 external-fetch timeout + dead-import items at lines 2648-2649.
+- 2026-06-24 `rateLimitResponse` canonical-import item (line 2472) + `account/delete` CSRF-ordering item (line 2475) — 164 days old.
+- 2026-06-19 contact-route Sentry capture + channel-videos pageToken-validator items (lines 2397/2398) + the paired Sentry test (line 2401).
+- 2026-06-18 terminal-lab contrast items at lines 2379-2382.
+- 2026-06-16 streaming try/catch items at line 2356-2357.
+- 2026-06-15 SVG aria-label items at lines 197/198.
+- 2026-06-13 email try/catch items (admin/job-listings + stripe/webhook).
