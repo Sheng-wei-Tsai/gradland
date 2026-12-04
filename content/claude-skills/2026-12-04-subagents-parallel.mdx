@@ -1,0 +1,56 @@
+---
+title: "Subagents — Fan out research"
+date: "2026-12-04"
+excerpt: "You'll learn how to spawn multiple subagents in parallel to investigate independent research questions simultaneously, reducing wall-clock time for complex tasks. This pattern lets AI workflows explore multiple hypotheses at once, surfacing better-informed decisions faster than sequential investigation."
+tags: ["Claude Code", "AI Workflow", "subagents"]
+topics: ["Agent", "subagents"]
+coverEmoji: "🌳"
+category: "subagents"
+short_label: "Agents"
+tier: 4
+position:
+  x: 320
+  y: 880
+prerequisites:
+  - agent-subagent-dispatch
+docs_url: "https://code.claude.com/docs/en/subagents"
+xp_reward: 60
+video_ids:
+  - DNGxMX7ym44
+  - uogzSxOw4LU
+auto_generated: true
+ai_enriched: true
+terminal_scenario:
+  prompt: 'Try the command for: Subagents — Fan out research'
+  hint: 'Need a nudge? The command starts with the symbol shown in the title.'
+  match: 'exact'
+  expectedInput: 'Agent'
+  successOutput: '✓ Recognised: Agent
+Good. Review the gotchas above before you use this in a real session.'
+quiz: [{"q":"When should you spawn multiple independent tool calls in parallel within the same response?","options":["Whenever you need to call any two tools together in the same response","When the tool calls are independent with no dependencies between them","Only when using the 'fork' subagent type to inherit context","Never—always call tools sequentially for consistency"],"answer":1,"explanation":"Parallel execution is safe only when tool calls don't depend on each other's output. Fork is a subagent type for context inheritance, not a requirement for parallelism. If one call needs another's result, run them sequentially."},{"q":"Which task is the Explore agent poorly suited for?","options":["Finding all files matching a specific pattern like 'src/**/*.tsx'","Performing a comprehensive security code review of a feature branch","Grepping for symbol references across the entire codebase","Locating where an API endpoint is defined"],"answer":1,"explanation":"Explore reads excerpts and skips content beyond its read window, so it misses details needed for thorough code review. Use it for fast targeted lookups: file location, symbol search, and simple grep queries."},{"q":"When should you fork yourself instead of launching a fresh subagent?","options":["To automatically skip having to write a full briefing in the prompt","When research or multi-step work would fill context with intermediate output you won't need again","To guarantee the subagent runs faster and uses fewer tokens overall","To avoid paying for the cloud agent's reasoning and tool execution"],"answer":1,"explanation":"Forks inherit your context (cheap, shared cache) but keep tool output in background files so it doesn't clutter your context. Fresh agents start with zero context and require a complete briefing in the prompt."}]
+---
+## What it does
+
+Subagents are independent Claude instances you spawn to work on tasks in parallel. When you use the Agent tool, each call creates a fresh agent (unless you use `subagent_type: "fork"`) that operates separately from your session — it has its own context, tools, and thinking space. The agent's work runs in the background by default, letting your main session continue while research or multi-step tasks happen simultaneously. When the agent finishes, you're notified with a completion message; you can then ask follow-up questions or send it new work via SendMessage.
+
+The key win: parallel independence. If you need to research three separate code paths, interview three external APIs, or verify three hypotheses, you can send three agents out at once instead of serializing the work. Each agent keeps its findings isolated — you get a clean summary when it's done, not a wall of intermediate tool output filling your context.
+
+## When to use it
+
+Spawn parallel agents when you have **independent work streams** that don't block each other. Classic cases: fact-checking across three repos simultaneously, searching for a pattern in multiple code areas, or investigating different hypothetical fixes for the same bug. Use the **Explore agent** for fast, read-only code searches — it's optimized for "find files matching X" or "where is symbol Y defined" and returns crisp results without chatter. Use **general-purpose** for open-ended research ("what's the root cause?") or multi-step investigation. Launch them all in one message for best parallelism.
+
+Don't serialize work that can run in parallel — waiting for one agent to finish before starting another wastes wall-clock time and your own attention. Conversely, don't spawn agents for work that depends on a prior agent's findings; send that as a follow-up once you have the result.
+
+## Try it yourself
+
+Pick a code search task with two or three independent angles — for example, finding all usages of a utility function across the repo. Open your Agent tool and launch an Explore agent with `breadth: "quick"` for a focused lookup. Once you're comfortable with the syntax, try launching two Explore agents in one message with different search terms, and watch them run simultaneously. The completion notifications will arrive as separate messages; this keeps your context clean while the agents work.
+
+## Gotchas
+
+**Don't peek at background output mid-flight.** A background agent's tool results include an `output_file` path — reading it pulls the agent's noise into your context, defeating the whole point of isolation. Wait for the completion notification instead.
+
+**Fresh agents start with zero context.** When you spawn a non-fork agent, it doesn't see your conversation history. Write a self-contained prompt: explain the goal, the repo structure, what you've already tried, and what you need. A terse command is dead weight if the agent doesn't understand why.
+
+**Forks inherit full context.** If you use `subagent_type: "fork"`, the agent gets your entire conversation — useful for continuing related work. Regular agents don't, so use forks only when prior context matters.
+
+**No auto-retry on failure.** If an agent hits an error or hits a tool limit, it stops. It doesn't resume automatically. You'll see the completion notification with a message about what happened — read it, adjust, and send the agent a follow-up if needed.
