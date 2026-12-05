@@ -53,8 +53,8 @@ function MegaItem({ item, label, desc, onClick }: { item: NavItem; label: string
       <div style={{
         width: '32px', height: '32px', flexShrink: 0,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        borderRadius: '7px', background: 'rgba(192,40,28,0.07)',
-        color: 'var(--terracotta)', marginTop: '1px',
+        borderRadius: '8px', background: 'rgba(15,118,110,0.09)',
+        color: 'var(--jade)', marginTop: '1px',
       }}>
         <EIcon name={item.icon} size={16} />
       </div>

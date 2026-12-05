@@ -39,7 +39,7 @@ const STEPS: StepDef[] = [
     timeRange: '4–12 weeks', cost: '~$330 + SAF levy (employer pays)',
     description: 'Employer nominates you for a specific position. The role must be on the Skills in Demand occupation list. SAF levy applies.',
     documents: ['Position description', 'Organisation chart', 'Labour Market Testing evidence (if required)', 'SAF levy payment'],
-    tips: ['Salary must meet TSMIT (~$73,150 AUD in 2025).', 'SAF levy is $1,200–$1,800/year — employer pays upfront.'],
+    tips: ['Salary must meet CSIT (A$76,515 for 2025–26, replacing legacy TSMIT).', 'SAF levy is $1,200–$1,800/year — employer pays upfront.'],
     watchOuts: ['Your occupation MUST be on the CSOL/STSOL — confirm before starting.', 'Labour Market Testing requires the role to have been advertised for 4 weeks.'],
   },
   {

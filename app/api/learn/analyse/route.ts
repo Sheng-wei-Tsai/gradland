@@ -78,7 +78,7 @@ export async function POST(req: NextRequest) {
   if (!process.env.GEMINI_API_KEY) return NextResponse.json({ error: 'Gemini API not configured' }, { status: 503 });
 
   const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-  const model = genAI.getGenerativeModel({ model: 'gemini-1.5-flash' });
+  const model = genAI.getGenerativeModel({ model: 'gemini-2.5-flash' });
 
   // Service client — bypasses RLS for the shared video_content cache
   const sb = createSupabaseService();

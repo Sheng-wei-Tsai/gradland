@@ -2,81 +2,62 @@
 import { useEffect, useState } from 'react';
 
 export default function ThemeToggle() {
-  const [theme,    setTheme]    = useState<'light' | 'dark'>('light');
-  const [rotation, setRotation] = useState(0);
-  // Transition is disabled until after the initial snap so the icon doesn't
-  // spin from 0→180 on page load when restoring dark mode from localStorage.
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [canTransition, setCanTransition] = useState(false);
 
   useEffect(() => {
     const saved = localStorage.getItem('theme') as 'light' | 'dark' | null;
     const initial = saved ?? 'light';
     setTheme(initial);
-    if (initial === 'dark') setRotation(180);
     document.documentElement.setAttribute('data-theme', initial);
-    // Double rAF: first frame paints the snapped position, second enables transitions
     requestAnimationFrame(() => requestAnimationFrame(() => setCanTransition(true)));
   }, []);
 
   const toggle = () => {
     const next = theme === 'light' ? 'dark' : 'light';
-
-    // Accumulate rotation — CSS transition carries it smoothly, no snap-back
-    setRotation(prev => prev + 180);
-
-    // Swap colours at the midpoint (halfway through the spin) so the fill
-    // change is hidden while the icon is nearly edge-on
-    const half = 280; // ms — half of the 560ms transition below
-    setTimeout(() => {
-      setTheme(next);
-      document.documentElement.setAttribute('data-theme', next);
-      localStorage.setItem('theme', next);
-    }, half);
+    setTheme(next);
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem('theme', next);
   };
 
   const isDark = theme === 'dark';
-  const yangColor = isDark ? '#f0e6d0' : '#fdfef6';
-  const yinColor  = isDark ? '#e84040' : '#140a05';
-  const ringColor = isDark ? 'rgba(240,230,208,0.5)' : 'rgba(20,10,5,0.7)';
 
   return (
     <button
       onClick={toggle}
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-      title={isDark ? '陽 — Brisbane day mode' : '陰 — Night market mode'}
+      title={isDark ? 'Switch to Sunlit Sandstone (Day)' : 'Switch to Southern Cross (Night)'}
       style={{
-        width: '40px', height: '40px',
-        borderRadius: '50%',
-        border: isDark
-          ? '2px solid rgba(240,230,208,0.25)'
-          : '2px solid rgba(20,10,5,0.2)',
-        background: 'transparent',
+        width: '38px',
+        height: '38px',
+        borderRadius: '10px',
+        border: '1px solid var(--parchment)',
+        background: 'var(--warm-white)',
+        color: isDark ? '#eab308' : '#0f766e',
         cursor: 'pointer',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        transition: 'border-color 0.3s ease, box-shadow 0.3s ease',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        transition: canTransition ? 'border-color 0.2s ease, background 0.2s ease, transform 0.2s ease' : 'none',
         flexShrink: 0,
         padding: 0,
-        boxShadow: isDark
-          ? '0 0 12px rgba(240,230,208,0.1), 2px 2px 0 rgba(232,64,64,0.3)'
-          : '2px 2px 0 rgba(20,10,5,0.2)',
+        boxShadow: 'var(--panel-shadow)',
       }}
     >
-      {/* CSS transition on transform — accumulating degrees, never resets */}
-      <div style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        transform: `rotate(${rotation}deg)`,
-        transition: canTransition ? 'transform 0.56s cubic-bezier(0.4, 0, 0.2, 1)' : 'none',
-      }}>
-        <svg viewBox="0 0 40 40" width="28" height="28" style={{ display: 'block' }}>
-          <circle cx="20" cy="20" r="18" fill={yinColor} style={{ transition: 'fill 0.25s ease' }} />
-          <path d="M20,2 A18,18 0 0,1 20,38 A9,9 0 0,1 20,20 A9,9 0 0,0 20,2 Z"
-                fill={yangColor} style={{ transition: 'fill 0.25s ease' }} />
-          <circle cx="20" cy="11" r="4.5" fill={yinColor}  style={{ transition: 'fill 0.25s ease' }} />
-          <circle cx="20" cy="29" r="4.5" fill={yangColor} style={{ transition: 'fill 0.25s ease' }} />
-          <circle cx="20" cy="20" r="18" fill="none" stroke={ringColor} strokeWidth="1.5"
-                  style={{ transition: 'stroke 0.25s ease' }} />
+      {isDark ? (
+        /* Australian sunlit day icon */
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
         </svg>
-      </div>
+      ) : (
+        /* Minimalist Southern Cross & coastal night crescent */
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z" />
+          <circle cx="17.5" cy="6.5" r="0.9" fill="currentColor" stroke="none" />
+          <circle cx="19.5" cy="9.5" r="0.7" fill="currentColor" stroke="none" />
+        </svg>
+      )}
     </button>
   );
 }

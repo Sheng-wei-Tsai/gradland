@@ -16,7 +16,7 @@ interface CoverLetterHistoryItem {
 }
 
 const BACKGROUND_PLACEHOLDER = `Example:
-- Recent IT graduate (Bachelor of IT, Griffith University, 2025)
+- Recent IT graduate (Bachelor of IT, Griffith University, 2026)
 - 1 year internship at XYZ as a fullstack developer (React, Node.js, PostgreSQL)
 - Built a personal blog with AI digest pipeline and job search engine
 - Strong in TypeScript, Next.js, Supabase, REST APIs

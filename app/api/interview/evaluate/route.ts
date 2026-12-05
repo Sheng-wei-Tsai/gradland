@@ -78,7 +78,7 @@ Evaluate now using the required format.`;
   try {
     const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
     const stream = await client.chat.completions.create({
-      model: 'gpt-4o-mini',
+      model: 'gpt-4.1-mini',
       messages: [
         { role: 'system', content: isCode ? SYSTEM_CODE : SYSTEM_TEXT },
         { role: 'user',   content: userPrompt },
