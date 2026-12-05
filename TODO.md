@@ -201,6 +201,14 @@
 
 ## 🔴 Priority 1 — Retention Engine
 
+### Recruitment scam alerts — reviewed community reports (2026-12-03)
+**Why:** international grads get fake-recruiter emails (free Gmail, no company named, asks for CV/ID/fees). A reviewed, public list plus red-flag guidance protects users and is shareable.
+**What:** `/scam-alerts` (red flags, lookup, report form) · `POST/GET /api/scam-reports` (signed-in, 5/day, pending until reviewed) · `/admin/scam-reports` approve/reject/reopen · `supabase/035_scam_reports.sql` (RLS: users insert/read own; public view = approved, aggregated, no reporter or description).
+**Safeguards:** nothing public before admin approval; labelled "reported, not verified"; dispute route via /contact; links to Scamwatch.
+**Files:** `lib/scam-reports.ts`, `app/scam-alerts/*`, `app/api/scam-reports/route.ts`, `app/api/admin/scam-reports/route.ts`, `app/admin/scam-reports/*`, tests in `__tests__/`.
+**Status:** built on branch `feat/scam-alerts`; needs migration 035 applied in Supabase before deploy.
+
+
 ### [security] Deploy gate hardening — make the quality/security gate actually block production
 **Why:** Root-cause audit found the gate was decorative: `main` had no branch protection / no required checks, everything direct-pushed to main, and Vercel native auto-deploys main on every push regardless of the Actions `check` job. So vulnerable deps (e.g. the esbuild RCE), broken builds, or unreviewed AI-agent code shipped to gradland.au ungated. Deeper root cause: bots use `GITHUB_TOKEN`, which GitHub blocks from triggering checks — so branch protection alone would stall the pipeline; the fix needs a GitHub App.
 - [x] 2026-06-13 Shared `commitAndPublish` helper (`scripts/lib/git-publish.ts`) — `PUBLISH_MODE=direct` (default, unchanged) vs `pr` (branch + squash auto-merge). Refactored 7 content scripts (fetch-ai-news, run-digest, run-post, run-githot, fetch-visa-news, fetch-claude-news, fetch-claude-skill) onto it — behaviour-identical until activated
