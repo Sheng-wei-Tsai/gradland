@@ -4,8 +4,8 @@
  *  - ≤8 nodes per diagram
  *  - Short labels (≤5 words)
  *  - Single concept per diagram
- *  - One accent node (the user's focal point) styled in vermilion via
- *    `style X fill:#c0281c,color:#fff`
+ *  - One accent node (the user's focal point) styled in Eucalyptus Teal via
+ *    `style X fill:#0f766e,color:#fff,stroke:#0d5c56,stroke-width:1px`
  *
  * If you add a new starter diagram here, also bump the count in
  * `app/posts/layout.tsx` (counts['/posts/diagram']).
@@ -41,8 +41,8 @@ export const STARTER_DIAGRAMS: StarterDiagram[] = [
     participant B as Browser
     participant D as DNS Resolver
     participant S as Web Server
-    U->>B: type techpath.au
-    B->>D: where is techpath.au?
+    U->>B: type gradland.au
+    B->>D: where is gradland.au?
     D-->>B: 76.76.21.21
     B->>S: GET / (HTTPS)
     S-->>B: HTML + assets
@@ -68,7 +68,7 @@ export const STARTER_DIAGRAMS: StarterDiagram[] = [
     E --> F[Sampler]
     F --> G[New token]
     G -. append .-> A
-    style D fill:#c0281c,color:#fff,stroke:#140a05,stroke-width:2px`,
+    style D fill:#0f766e,color:#fff,stroke:#0d5c56,stroke-width:1px`,
     takeaways: [
       'Output is built one token at a time — that is why streaming feels live.',
       'Temperature changes the sampler, not the model — same weights, different boldness.',
@@ -91,7 +91,7 @@ export const STARTER_DIAGRAMS: StarterDiagram[] = [
     M[Monitor<br/>logs + alerts]
     P --> C --> R --> T --> D --> M
     M -. learn .-> P
-    style D fill:#c0281c,color:#fff,stroke:#140a05,stroke-width:2px`,
+    style D fill:#0f766e,color:#fff,stroke:#0d5c56,stroke-width:1px`,
     takeaways: [
       'Every step is automatable except the first and last — those need humans.',
       '"Deploy" is the focal node because deploy frequency is the strongest signal of team health.',
@@ -114,7 +114,7 @@ export const STARTER_DIAGRAMS: StarterDiagram[] = [
     Q[Cache<br/>Redis / KV]
     U --> CDN --> FE --> API --> DB
     API <--> Q
-    style API fill:#c0281c,color:#fff,stroke:#140a05,stroke-width:2px`,
+    style API fill:#0f766e,color:#fff,stroke:#0d5c56,stroke-width:1px`,
     takeaways: [
       'The CDN answers most requests — your server only sees the misses.',
       'API routes are the only layer that touches the database. Everything else is cache or render.',
