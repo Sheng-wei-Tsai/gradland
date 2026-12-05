@@ -60,18 +60,16 @@ export default async function HomePage() {
               display: 'flex', alignItems: 'center', gap: '0.5rem',
             }}>
               <span style={{
-                display: 'inline-block', width: '12px', height: '12px',
-                background: 'var(--vermilion)', borderRadius: '2px',
-                border: '2px solid var(--ink)',
-                boxShadow: '1px 1px 0 var(--ink)',
+                display: 'inline-block', width: '10px', height: '10px',
+                background: 'var(--jade)', borderRadius: '999px',
                 flexShrink: 0,
               }} />
               Recent writing
             </h2>
             <Link href="/posts" style={{
-              fontSize: '0.88rem', color: 'var(--vermilion)',
+              fontSize: '0.88rem', color: 'var(--jade)',
               textDecoration: 'none', fontWeight: 600,
-              borderBottom: '2px solid var(--vermilion)',
+              borderBottom: '1.5px solid var(--jade)',
               paddingBottom: '1px',
             }}>
               All posts →

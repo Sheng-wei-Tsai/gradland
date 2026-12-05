@@ -22,7 +22,7 @@ read the relevant file before touching that area.
 
 The blog content (writing, digest, githot, AI news, visa news) is an SEO/engagement moat, not the core product. Prioritise the career-tools audience: **international students and 482/485/PR applicants in AU tech roles**. Product scope: `PRD.md`.
 
-**Brand:** Eastern Ink × Comic Panel — Rice Paper & Ink (light) / Night Market & Lanterns (dark). Hard-offset comic shadows (`var(--panel-shadow)`), `Lora` headings, `Space Grotesk` UI, `Caveat` accents. Australian English.
+**Brand:** Modern Australian Editorial — Sunlit Sandstone & Eucalyptus (light) / Southern Cross Tasman Night (dark), accented with Eucalyptus Teal (`#0f766e`), Outback Terracotta Ochre (`#c2552d`), and Golden Wattle (`#c68b18`). Clean hairline borders (`var(--panel-border)`), soft editorial elevation (`var(--panel-shadow)`), `Lora` headings, `Space Grotesk` UI. Australian English.
 
 ## 2. Stack
 

@@ -133,7 +133,7 @@ export async function POST(req: NextRequest) {
   try {
     const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
     const stream = await client.chat.completions.create({
-      model: 'gpt-4o-mini',
+      model: 'gpt-4.1-mini',
       messages: [
         { role: 'system', content: ALEX_SYSTEM },
         { role: 'user',   content: userPrompt },

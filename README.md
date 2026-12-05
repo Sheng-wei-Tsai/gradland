@@ -1,10 +1,14 @@
 # Gradland
 
-> **The definitive career platform for international IT graduates entering the Australian job market.**
+> **The career platform for international IT graduates entering the Australian job market.**
 
-Built with Next.js 16 App Router, Supabase, Anthropic Claude, and OpenAI. Deployed on Vercel.
+Built with Next.js 16 App Router, Supabase PostgreSQL + RLS, Anthropic Claude, OpenAI GPT-4.1, and Google Gemini 2.5. Deployed on Vercel.
 
-🌐 **Live:** [gradland.au](https://gradland.au)
+🌐 **Live:** [gradland.au](https://gradland.au)  
+🎬 **45s Computer-in-Use Demo Video:** [`docs/demo/gradland-demo.mp4`](docs/demo/gradland-demo.mp4)  
+📖 **Engineering Case Study (Real Problems & How I Solved Them):** [`docs/ENGINEERING_CASE_STUDY.md`](docs/ENGINEERING_CASE_STUDY.md)
+
+[![Gradland Australian Editorial UI Preview](docs/demo/gradland-poster.png)](https://gradland.au)
 
 ---
 
@@ -39,21 +43,21 @@ Gradland is **not** a blog with tools bolted on. The primary product is a suite 
 
 ---
 
-## Design System — Eastern Ink × Comic Panel
+## Design System — Modern Australian Editorial
 
-The visual language fuses Chinese ink brush art with Western comic book panels.
+Refined, clean editorial visual language inspired by Australian landscapes and modern AU tech craftsmanship:
 
 | Mode | Palette | Feel |
 |------|---------|------|
-| **Light** | Rice Paper & Ink — `#fdf5e4` background, `#140a05` ink, `#c0281c` vermilion | Warm, editorial, aged parchment |
-| **Dark** | Night Market & Lanterns — `#07050f` deep night, `#e84040` lantern red, `#f0b830` gold | Atmospheric, glowing, night market |
+| **Light** | Sunlit Sandstone & Eucalyptus — `#faf8f4` sandstone canvas, `#102421` eucalyptus ink, `#0f766e` eucalyptus teal, `#c2552d` Outback ochre, `#c68b18` wattle gold | Crisp, calm, airy editorial SaaS |
+| **Dark** | Southern Cross Tasman Night — `#0a131a` coastal navy, `#f1f5f4` surf-white ink, `#2dd4bf` luminous eucalyptus, `#e57a52` warm Uluru terracotta | Clean coastal twilight contrast |
 
-- Hard-offset comic-book shadows: `4px 4px 0 var(--ink)` / `4px 4px 0 rgba(232,64,64,0.6)`
-- Typography: `Lora` serif for H1/H2 · `Space Grotesk` for UI · `Caveat` for handwritten accents
-- CSS custom properties throughout — zero Tailwind, zero CSS Modules
-- Yin-yang SVG dark mode toggle with smooth 180° CSS rotation, persisted to localStorage
+- Subtle hairline borders (`1px solid var(--parchment)`) and soft layered elevation (`var(--panel-shadow)`)
+- Typography: `Lora` serif for editorial headings · `Space Grotesk` for clean UI
+- Semantic CSS custom properties throughout — zero Tailwind, zero CSS Modules
+- Minimalist Australian Sun ↔ Southern Cross crescent theme toggle persisted to `localStorage`
 
-Full design system documented in [`DESIGN.md`](./DESIGN.md).
+Full design system & engineering tradeoffs documented in [`docs/ENGINEERING_CASE_STUDY.md`](./docs/ENGINEERING_CASE_STUDY.md) and [`DESIGN.md`](./DESIGN.md).
 
 ---
 
@@ -63,9 +67,10 @@ Full design system documented in [`DESIGN.md`](./DESIGN.md).
 |-------|-----------|-------|
 | Framework | **Next.js 16.2** | App Router, Turbopack, TypeScript strict |
 | Auth & DB | **Supabase** | PostgreSQL + Row-Level Security + GitHub OAuth |
-| AI — interactive | **Anthropic Claude Sonnet 4.6** | Interview prep, resume analysis, salary check |
+| AI — interactive | **Anthropic Claude Sonnet 4.6** | Interview prep, resume analysis (with 12-fixture eval CI gate), company briefs |
 | AI — automation | **Claude Haiku 4.5** | Daily digest, githot, visa news pipelines |
-| AI — diagrams | **OpenAI GPT-4o-mini** | Mermaid concept diagrams + career roadmaps |
+| AI — streaming & diagrams | **OpenAI GPT-4.1 / GPT-4.1-mini** | Streaming cover letters, Mermaid diagrams, interview mentor & career roadmaps |
+| AI — video analysis | **Google Gemini 2.5 Flash** | Technical YouTube lesson analysis (`/api/learn/analyse`) |
 | Diagrams | **Mermaid.js** | SVG flowchart rendering from GPT-generated code |
 | Animations | **Framer Motion** | `whileHover`, `whileTap`, `whileInView`, `AnimatePresence` |
 | Styling | CSS custom properties + inline styles | No Tailwind, no CSS Modules |

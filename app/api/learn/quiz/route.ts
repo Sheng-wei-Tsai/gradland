@@ -91,7 +91,7 @@ Rules:
 
   try {
     const response = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
+      model: 'gpt-4.1-mini',
       max_completion_tokens: 1024,
       messages: [{ role: 'user', content: prompt }],
     });

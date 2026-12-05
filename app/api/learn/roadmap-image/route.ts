@@ -65,7 +65,7 @@ Output raw Mermaid only, starting with "flowchart"`;
 
   try {
     const completion = await client.chat.completions.create({
-      model:       'gpt-4o-mini',
+      model:       'gpt-4.1-mini',
       messages:    [
         { role: 'system', content: systemPrompt },
         { role: 'user',   content: userPrompt },

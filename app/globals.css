@@ -2,140 +2,137 @@
    CSS variables --font-space, --font-lora, --font-caveat are injected on <html>. */
 
 /* ─────────────────────────────────────────────────────
-   HENRY TSAI — EASTERN INK × COMIC PANEL THEME
-   Palette: Night Ink · Vermilion · Imperial Gold · Jade · Rice Paper
-   Typography: Space Grotesk (UI) · Lora (editorial)
-   Style: Comic book panels meets Chinese ink brush art
+   GRADLAND — MODERN AUSTRALIAN EDITORIAL THEME
+   Palette: Sunlit Sandstone · Eucalyptus Teal · Outback Ochre · Golden Wattle
+   Typography: Lora (editorial display) · Space Grotesk (clean UI)
+   Style: Clean Australian editorial SaaS — airy, crisp, zero visual clutter
 ───────────────────────────────────────────────────── */
 
-/* ── LIGHT MODE — Rice Paper & Ink ── */
+/* ── LIGHT MODE — Sunlit Sandstone & Eucalyptus ── */
 :root, [data-theme="light"] {
-  /* Backgrounds — aged rice paper */
-  --cream:             #fdf5e4;   /* warm rice paper — page background */
-  --warm-white:        #fffef6;   /* cards, surfaces */
-  --parchment:         #e8d5a8;   /* dividers, subtle panels */
+  /* Backgrounds — sunlit Australian sandstone */
+  --cream:             #faf8f4;   /* warm alabaster sandstone — page background */
+  --warm-white:        #ffffff;   /* crisp elevated cards, surfaces */
+  --parchment:         #e5e0d6;   /* subtle limestone dividers & borders */
 
-  /* Brand — Chinese ink palette */
-  --ink:               #140a05;   /* deep brush ink */
-  --vermilion:         #c0281c;   /* 朱砂 cinnabar red — CTAs */
-  --vermilion-light:   #e03828;   /* hover state */
-  --gold:              #c88a14;   /* 金 imperial gold */
-  --gold-light:        #e0a020;
-  --jade:              #1e7a52;   /* 翡翠 jade green */
+  /* Brand — Australian landscape palette */
+  --ink:               #102421;   /* deep eucalyptus charcoal */
+  --vermilion:         #c2552d;   /* Outback terracotta ochre — primary CTAs */
+  --vermilion-light:   #d9663c;   /* hover state */
+  --gold:              #c68b18;   /* Golden Wattle */
+  --gold-light:        #dfa024;
+  --jade:              #0f766e;   /* Eucalyptus teal-green — trust & progress */
 
   /* Legacy aliases — used across components */
-  --terracotta:        #c0281c;
-  --terracotta-light:  #e03828;
-  --amber:             #c88a14;
-  --sage:              #1e7a52;
-  --forest:            #140a05;
+  --terracotta:        #c2552d;
+  --terracotta-light:  #d9663c;
+  --amber:             #c68b18;
+  --sage:              #0f766e;
+  --forest:            #102421;
 
   /* Text */
-  --brown-dark:        #140a05;
-  --brown-mid:         #3d1c0e;
-  --brown-light:       #7a5030;
-  --text-primary:      #140a05;
-  --text-secondary:    #3d1c0e;
-  --text-muted:        #7a5030;
+  --brown-dark:        #102421;
+  --brown-mid:         #2e4843;
+  --brown-light:       #58706b;
+  --text-primary:      #102421;
+  --text-secondary:    #2e4843;
+  --text-muted:        #58706b;
 
-  /* Comic panel shadow — hard offset, no blur */
-  --panel-shadow:      4px 4px 0 #140a05;
-  --panel-shadow-lg:   6px 6px 0 #140a05;
-  --panel-border:      3px solid #140a05;
+  /* Clean editorial elevation — crisp hairline border + soft depth */
+  --panel-shadow:      0 2px 10px rgba(16, 36, 33, 0.05), 0 1px 2px rgba(16, 36, 33, 0.04);
+  --panel-shadow-lg:   0 12px 28px rgba(16, 36, 33, 0.09), 0 2px 6px rgba(16, 36, 33, 0.04);
+  --panel-border:      1px solid #e5e0d6;
 
-  --shadow-color:      rgba(20, 10, 5, 0.1);
+  --shadow-color:      rgba(16, 36, 33, 0.08);
   --glow:              none;
   color-scheme: light;
 }
 
-/* ── DARK MODE — Night Market & Lanterns ──
+/* ── DARK MODE — Southern Cross Tasman Night ──
    Applies when: system prefers dark (and user hasn't overridden to light)
-   OR when data-theme="dark" is explicitly set via ThemeToggle.
-   This eliminates the need for any JS script tag on load. ── */
+   OR when data-theme="dark" is explicitly set via ThemeToggle. ── */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --cream:             #07050f;
-    --warm-white:        #0f0b1a;
-    --parchment:         #1a1430;
-    --ink:               #f0e6d0;
-    --vermilion:         #e84040;
-    --vermilion-light:   #ff5252;
-    --gold:              #f0b830;
-    --gold-light:        #ffd040;
-    --jade:              #3ec880;
-    --terracotta:        #e84040;
-    --terracotta-light:  #ff5252;
-    --amber:             #f0b830;
-    --sage:              #3ec880;
-    --forest:            #7ab0c8;
-    --brown-dark:        #f0e6d0;
-    --brown-mid:         #c8b090;
-    --brown-light:       #887060;
-    --text-primary:      #f0e6d0;
-    --text-secondary:    #c8b090;
-    --text-muted:        #a09080;
-    --panel-shadow:      4px 4px 0 rgba(232, 64, 64, 0.6);
-    --panel-shadow-lg:   6px 6px 0 rgba(232, 64, 64, 0.5);
-    --panel-border:      3px solid rgba(240, 230, 208, 0.25);
-    --shadow-color:      rgba(232, 64, 64, 0.12);
-    --glow:              0 0 32px rgba(232, 64, 64, 0.12), 0 0 60px rgba(240, 184, 48, 0.06);
+    --cream:             #0a131a;
+    --warm-white:        #111e28;
+    --parchment:         #1f3242;
+    --ink:               #f1f5f4;
+    --vermilion:         #e57a52;
+    --vermilion-light:   #f2916c;
+    --gold:              #eab308;
+    --gold-light:        #facc15;
+    --jade:              #2dd4bf;
+    --terracotta:        #e57a52;
+    --terracotta-light:  #f2916c;
+    --amber:             #eab308;
+    --sage:              #2dd4bf;
+    --forest:            #7dd3c8;
+    --brown-dark:        #f1f5f4;
+    --brown-mid:         #b8ccc8;
+    --brown-light:       #849d98;
+    --text-primary:      #f1f5f4;
+    --text-secondary:    #b8ccc8;
+    --text-muted:        #8aa39e;
+    --panel-shadow:      0 4px 16px rgba(0, 0, 0, 0.28);
+    --panel-shadow-lg:   0 14px 32px rgba(0, 0, 0, 0.42);
+    --panel-border:      1px solid rgba(180, 210, 205, 0.14);
+    --shadow-color:      rgba(0, 0, 0, 0.3);
+    --glow:              0 0 36px rgba(45, 212, 191, 0.08), 0 0 60px rgba(229, 122, 82, 0.05);
     color-scheme: dark;
   }
 }
 
 [data-theme="dark"] {
-  /* Backgrounds — deep night sky */
-  --cream:             #07050f;
-  --warm-white:        #0f0b1a;
-  --parchment:         #1a1430;
+  /* Backgrounds — deep Tasman coastal night */
+  --cream:             #0a131a;
+  --warm-white:        #111e28;
+  --parchment:         #1f3242;
 
-  /* Brand — glowing lantern palette */
-  --ink:               #f0e6d0;   /* reversed — cream ink */
-  --vermilion:         #e84040;   /* 红灯笼 lantern red, glowing */
-  --vermilion-light:   #ff5252;
-  --gold:              #f0b830;   /* 金灯 gold lantern */
-  --gold-light:        #ffd040;
-  --jade:              #3ec880;   /* jade glow */
+  /* Brand — luminous coastal dark palette */
+  --ink:               #f1f5f4;
+  --vermilion:         #e57a52;   /* Warm Uluru terracotta */
+  --vermilion-light:   #f2916c;
+  --gold:              #eab308;   /* Southern wattle gold */
+  --gold-light:        #facc15;
+  --jade:              #2dd4bf;   /* Eucalyptus coastal teal */
 
   /* Legacy aliases */
-  --terracotta:        #e84040;
-  --terracotta-light:  #ff5252;
-  --amber:             #f0b830;
-  --sage:              #3ec880;
-  --forest:            #7ab0c8;
+  --terracotta:        #e57a52;
+  --terracotta-light:  #f2916c;
+  --amber:             #eab308;
+  --sage:              #2dd4bf;
+  --forest:            #7dd3c8;
 
-  /* Text — cream on night */
-  --brown-dark:        #f0e6d0;
-  --brown-mid:         #c8b090;
-  --brown-light:       #887060;
-  --text-primary:      #f0e6d0;
-  --text-secondary:    #c8b090;
-  --text-muted:        #a09080;  /* was #786858 — 3.5:1 fail → #a09080 passes WCAG AA */
+  /* Text */
+  --brown-dark:        #f1f5f4;
+  --brown-mid:         #b8ccc8;
+  --brown-light:       #849d98;
+  --text-primary:      #f1f5f4;
+  --text-secondary:    #b8ccc8;
+  --text-muted:        #8aa39e;
 
-  /* Comic panel shadow — glowing vermilion offset */
-  --panel-shadow:      4px 4px 0 rgba(232, 64, 64, 0.6);
-  --panel-shadow-lg:   6px 6px 0 rgba(232, 64, 64, 0.5);
-  --panel-border:      3px solid rgba(240, 230, 208, 0.25);
+  /* Clean elevated dark surfaces */
+  --panel-shadow:      0 4px 16px rgba(0, 0, 0, 0.28);
+  --panel-shadow-lg:   0 14px 32px rgba(0, 0, 0, 0.42);
+  --panel-border:      1px solid rgba(180, 210, 205, 0.14);
 
-  --shadow-color:      rgba(232, 64, 64, 0.12);
-  --glow:              0 0 32px rgba(232, 64, 64, 0.12), 0 0 60px rgba(240, 184, 48, 0.06);
+  --shadow-color:      rgba(0, 0, 0, 0.3);
+  --glow:              0 0 36px rgba(45, 212, 191, 0.08), 0 0 60px rgba(229, 122, 82, 0.05);
   color-scheme: dark;
 }
 
-/* Night market atmosphere */
+/* Subtle Australian coastal twilight atmosphere in dark mode */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) body {
     background-image:
-      radial-gradient(ellipse at 10% 0%, rgba(232, 64, 64, 0.06) 0%, transparent 50%),
-      radial-gradient(ellipse at 90% 100%, rgba(240, 184, 48, 0.04) 0%, transparent 50%),
-      radial-gradient(ellipse at 50% 50%, rgba(62, 200, 128, 0.02) 0%, transparent 70%);
+      radial-gradient(ellipse at 12% 0%, rgba(45, 212, 191, 0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 88% 100%, rgba(229, 122, 82, 0.05) 0%, transparent 50%);
   }
 }
 [data-theme="dark"] body {
   background-image:
-    radial-gradient(ellipse at 10% 0%, rgba(232, 64, 64, 0.06) 0%, transparent 50%),
-    radial-gradient(ellipse at 90% 100%, rgba(240, 184, 48, 0.04) 0%, transparent 50%),
-    radial-gradient(ellipse at 50% 50%, rgba(62, 200, 128, 0.02) 0%, transparent 70%);
+    radial-gradient(ellipse at 12% 0%, rgba(45, 212, 191, 0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 88% 100%, rgba(229, 122, 82, 0.05) 0%, transparent 50%);
 }
 
 /* ── Base ── */
@@ -152,14 +149,12 @@ body {
   transition: background-color 0.4s ease, color 0.4s ease;
 }
 
-/* Halftone rice paper texture */
+/* Subtle sunlit sandstone sheen */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
-  background-image: radial-gradient(var(--ink) 0.8px, transparent 0.8px);
-  background-size: 18px 18px;
-  opacity: 0.025;
+  background-image: radial-gradient(ellipse at 85% 0%, rgba(15, 118, 110, 0.04) 0%, transparent 55%);
   pointer-events: none;
   z-index: 0;
 }
@@ -450,42 +445,44 @@ h3, h4 {
 }
 
 /* ───────────────────────────────────────────────────
-   COMIC PANEL CARDS
-   Hard-offset ink shadow + bold borders
+   EDITORIAL SURFACE CARDS (Modern Australian Design)
 ─────────────────────────────────────────────────── */
 .comic-card {
   border: var(--panel-border) !important;
   box-shadow: var(--panel-shadow) !important;
-  border-radius: 8px !important;
-  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1),
-              box-shadow 0.18s ease !important;
+  border-radius: 14px !important;
+  transition: transform 0.18s ease,
+              box-shadow 0.18s ease,
+              border-color 0.18s ease !important;
   cursor: pointer;
 }
 .comic-card:hover {
-  transform: translate(-3px, -3px) !important;
+  transform: translateY(-2px) !important;
   box-shadow: var(--panel-shadow-lg) !important;
+  border-color: var(--jade) !important;
 }
 
-/* Dark mode comic card */
+/* Dark mode editorial card */
 [data-theme="dark"] .comic-card {
-  border-color: rgba(240, 230, 208, 0.2) !important;
-  box-shadow: 4px 4px 0 rgba(232, 64, 64, 0.4) !important;
+  border-color: rgba(180, 210, 205, 0.15) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28) !important;
 }
 [data-theme="dark"] .comic-card:hover {
-  box-shadow: 6px 6px 0 rgba(232, 64, 64, 0.6) !important;
+  border-color: rgba(45, 212, 191, 0.45) !important;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.42) !important;
 }
 
 /* ── Tags ── */
 .tag {
-  display: inline-block; padding: 0.18em 0.75em;
-  border-radius: 4px;
-  font-size: 0.78rem; font-weight: 600;
-  background: var(--parchment); color: var(--brown-mid);
-  border: 2px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--ink);
-  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1),
-              box-shadow 0.15s ease,
-              background 0.15s ease;
+  display: inline-block; padding: 0.2em 0.72em;
+  border-radius: 999px;
+  font-size: 0.76rem; font-weight: 600;
+  background: rgba(15, 118, 110, 0.08); color: var(--jade);
+  border: 1px solid rgba(15, 118, 110, 0.22);
+  box-shadow: none;
+  transition: transform 0.15s ease,
+              background 0.15s ease,
+              border-color 0.15s ease;
   cursor: pointer;
 }
 .tag:hover {
@@ -1736,34 +1733,89 @@ h3, h4 {
 [data-theme="dark"] .logo-light { display: none; }
 [data-theme="dark"] .logo-dark  { display: block; }
 
-/* ── Hero CTA buttons — comic ink style ── */
+/* ── Hero CTA buttons — refined Australian editorial style ── */
 .hero-btn-primary,
 .hero-btn-secondary {
-  display: inline-block;
-  padding: 0.65em 1.6em;
-  border-radius: 4px;
-  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  padding: 0.72em 1.55em;
+  border-radius: 10px;
+  font-weight: 600;
   text-decoration: none;
-  font-size: 0.95rem;
-  border: 2.5px solid var(--ink);
-  box-shadow: 3px 3px 0 var(--ink);
-  transition: transform 0.15s cubic-bezier(0.34, 1.56, 0.64, 1),
-              box-shadow 0.15s ease;
+  font-size: 0.94rem;
+  border: 1px solid transparent;
+  box-shadow: var(--panel-shadow);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, background 0.15s ease, border-color 0.15s ease;
 }
 .hero-btn-primary {
-  background: var(--vermilion);
-  color: white;
+  background: var(--jade);
+  color: #ffffff;
+}
+.hero-btn-primary:hover {
+  background: #0d625b;
+  transform: translateY(-1px);
+  box-shadow: var(--panel-shadow-lg);
 }
 .hero-btn-secondary {
   background: var(--warm-white);
-  color: var(--brown-mid);
+  color: var(--text-primary);
+  border-color: var(--parchment);
 }
-.hero-btn-primary:hover,
 .hero-btn-secondary:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 5px 5px 0 var(--ink);
+  border-color: var(--jade);
+  transform: translateY(-1px);
+  box-shadow: var(--panel-shadow-lg);
 }
-[data-theme="dark"] .hero-btn-secondary { color: var(--text-secondary); }
+[data-theme="dark"] .hero-btn-primary {
+  background: var(--jade);
+  color: #071917;
+}
+[data-theme="dark"] .hero-btn-secondary {
+  color: var(--text-primary);
+  border-color: rgba(180, 210, 205, 0.22);
+}
+
+/* Clean Australian tool card hover */
+.au-tool-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  padding: 0.95rem 1.05rem;
+  background: var(--warm-white);
+  border: 1px solid var(--parchment);
+  border-radius: 12px;
+  text-decoration: none;
+  color: var(--text-primary);
+  box-shadow: var(--panel-shadow);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.au-tool-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--jade);
+  box-shadow: var(--panel-shadow-lg);
+}
+
+.au-city-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin-bottom: 1.5rem;
+}
+.au-city-pill {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: rgba(15, 118, 110, 0.08);
+  border: 1px solid rgba(15, 118, 110, 0.2);
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+}
+[data-theme="dark"] .au-city-pill {
+  background: rgba(45, 212, 191, 0.1);
+  border-color: rgba(45, 212, 191, 0.25);
+}
 
 /* ── Eastern divider — ink brush stroke ── */
 .ink-divider {
@@ -1875,30 +1927,31 @@ h3, h4 {
   }
 }
 
-/* ── Comic book tool cards ───────────────────────────────────────────── */
+/* ── Editorial interactive tool cards ─────────────────────────────────── */
 .comic-tool-card {
   position: relative;
   display: block;
   text-decoration: none;
   border-radius: 14px;
-  border: 3px solid var(--ink);
-  box-shadow: 7px 7px 0 var(--ink);
+  border: var(--panel-border);
+  box-shadow: var(--panel-shadow);
   overflow: hidden;
   cursor: pointer;
   transition:
-    transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1),
-    box-shadow 0.22s ease;
-  transform-origin: center bottom;
+    transform 0.2s ease,
+    box-shadow 0.2s ease,
+    border-color 0.2s ease;
 }
 
 .comic-tool-card:hover {
-  transform: translateY(-9px) rotate(-1.5deg);
-  box-shadow: 11px 11px 0 2px var(--vermilion);
+  transform: translateY(-3px);
+  border-color: var(--jade);
+  box-shadow: var(--panel-shadow-lg);
 }
 
 .comic-tool-card:focus-visible {
-  transform: translateY(-6px) rotate(-1deg);
-  box-shadow: 9px 9px 0 1px var(--vermilion);
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.35);
   outline: none;
 }
 
@@ -1907,14 +1960,14 @@ h3, h4 {
 }
 
 [data-theme="dark"] .comic-tool-card {
-  border-color: rgba(240,230,208,0.6);
-  box-shadow: 7px 7px 0 rgba(240,230,208,0.35);
+  border-color: rgba(180, 210, 205, 0.18);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
 }
 
-/* Dot halftone overlay — decorative right panel */
+/* Subtle geometric accent overlay */
 .comic-card-dots {
-  background-image: radial-gradient(circle, rgba(0,0,0,0.18) 0.06em, transparent 0.06em);
-  background-size: 0.55em 0.55em;
+  background-image: radial-gradient(circle, rgba(16, 36, 33, 0.08) 1px, transparent 1px);
+  background-size: 14px 14px;
 }
 
 /* ── Post-a-Role form submit button ── */

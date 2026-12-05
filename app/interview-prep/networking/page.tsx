@@ -41,7 +41,7 @@ export default function NetworkingPage() {
                 <p style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--terracotta)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.6rem' }}>Headline templates</p>
                 {[
                   'Junior Full Stack Developer | React · Node.js · AWS | Open to AU opportunities',
-                  'Software Engineer Graduate | University of Melbourne | Seeking 2025 grad roles in Sydney',
+                  'Software Engineer Graduate | University of Melbourne | Seeking 2026 grad roles in Sydney',
                   'Data Engineer | Python · dbt · BigQuery | 485 Visa — Full work rights',
                 ].map((t, i) => (
                   <div key={i} style={{ background: 'var(--cream)', borderRadius: '8px', padding: '0.6rem 0.85rem', marginBottom: '0.4rem', fontSize: '0.85rem', color: 'var(--text-secondary)', fontStyle: 'italic', lineHeight: 1.5 }}>

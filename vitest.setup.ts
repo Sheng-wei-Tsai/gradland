@@ -28,6 +28,36 @@ vi.mock('next/headers', () => ({
 }));
 
 // ── localStorage isolation ────────────────────────────────────────────────────
+// Node 25+ exposes a stub globalThis.localStorage without methods unless
+// --localstorage-file is passed, which shadows jsdom's Storage implementation.
+// Ensure a compliant in-memory Storage shim is installed when missing.
+function createMemoryStorage(): Storage {
+  const store = new Map<string, string>();
+  return {
+    get length() { return store.size; },
+    clear() { store.clear(); },
+    getItem(key: string) { return store.has(key) ? store.get(key)! : null; },
+    key(index: number) { return Array.from(store.keys())[index] ?? null; },
+    removeItem(key: string) { store.delete(key); },
+    setItem(key: string, value: string) { store.set(String(key), String(value)); },
+  };
+}
+
+if (typeof globalThis.localStorage?.clear !== 'function') {
+  Object.defineProperty(globalThis, 'localStorage', {
+    value: createMemoryStorage(),
+    configurable: true,
+    writable: true,
+  });
+}
+if (typeof globalThis.sessionStorage?.clear !== 'function') {
+  Object.defineProperty(globalThis, 'sessionStorage', {
+    value: createMemoryStorage(),
+    configurable: true,
+    writable: true,
+  });
+}
+
 // Component tests that call goTo() persist step to localStorage. Without a
 // reset, later tests in the same suite start mid-flow (e.g. step 1 instead of
 // step 0) and can't find the "Let's go" button.

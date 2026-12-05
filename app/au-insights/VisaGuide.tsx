@@ -60,7 +60,7 @@ const STEPS: VisaStep[] = [
     description: 'The employer nominates you for a specific position. The role must be on the Skills in Demand (SID) occupation list or Short-Term Skilled Occupation List (STSOL). The Skilling Australians Fund (SAF) levy applies.',
     tips: [
       'SAF levy is $1,200/year for small businesses or $1,800/year for larger — paid upfront for visa duration.',
-      'The position must genuinely exist and the salary must meet the Temporary Skilled Migration Income Threshold (TSMIT — $73,150 AUD as of 2025).',
+      'The position must genuinely exist and the salary must meet the Core Skills Income Threshold (CSIT — A$76,515 for 2025–26, replacing legacy TSMIT).',
     ],
     watchOuts: [
       'Labour Market Testing (LMT) may be required — employer must advertise locally first for some roles.',
@@ -375,7 +375,7 @@ export default function VisaGuide() {
           </table>
         </div>
         <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.6rem', lineHeight: 1.5 }}>
-          All fees as of 2025. Subject to change. Verify at immi.homeaffairs.gov.au before applying.
+          All fees as of 2025–26. Subject to change. Verify at immi.homeaffairs.gov.au before applying.
         </p>
       </div>
     </div>
