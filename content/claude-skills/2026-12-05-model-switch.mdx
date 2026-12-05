@@ -1,0 +1,56 @@
+---
+title: "/model — Switch Opus / Sonnet / Haiku"
+date: "2026-12-05"
+excerpt: "Learn how to switch between Claude's models—Opus for complex reasoning, Sonnet for balanced performance, and Haiku for speed—using the /model command. Matching the right model to each task optimizes your workflow's cost, latency, and accuracy."
+tags: ["Claude Code", "AI Workflow", "slash-commands"]
+topics: ["/model", "slash-commands"]
+coverEmoji: "🌳"
+category: "slash-commands"
+short_label: "/model"
+tier: 2
+position:
+  x: 120
+  y: 320
+prerequisites:
+  - cost-token-spend
+docs_url: "https://code.claude.com/docs/en/slash-commands"
+xp_reward: 30
+video_ids:
+  - ujHXnlSVheI
+  - ntDIxaeo3Wg
+auto_generated: true
+ai_enriched: true
+terminal_scenario:
+  prompt: 'Try the command for: /model — Switch Opus / Sonnet / Haiku'
+  hint: 'Need a nudge? The command starts with the symbol shown in the title.'
+  match: 'exact'
+  expectedInput: '/model'
+  successOutput: '✓ Recognised: /model
+Good. Review the gotchas above before you use this in a real session.'
+quiz: [{"q":"When should you switch to Haiku in Claude Code?","options":["For complex architectural decisions and deep reasoning tasks","For quick automation, drafts, or when speed matters more than advanced reasoning","When you need the best prompt caching performance","For all tasks to minimize API costs at all times"],"answer":1,"explanation":"Haiku is optimized for speed and cost-efficiency, making it ideal for rapid iteration and automation. Opus and Sonnet are better for complex reasoning work where capability matters more than speed."},{"q":"What happens to your prompt cache when you switch models with /model?","options":["The cache continues to be used by the new model for efficiency","The cache is preserved but unused until you switch back to the original model","The cache is cleared; the new model starts building its own cache from scratch","Model switching doesn't affect cache behavior at all"],"answer":2,"explanation":"Prompt caches are model-specific, so switching models causes the cache to clear and rebuild for the new model. This impacts both performance and API costs for the session."},{"q":"How does /fast mode interact with model selection in Claude Code?","options":["It forcibly switches you to Claude Opus regardless of your current model","It speeds up output on your current model if supported; if unsupported, it switches to Opus","It only works with Opus and refuses to run on other models","It disables prompt caching to prioritize output speed"],"answer":1,"explanation":"Fast mode uses the current model's fast-mode features when available. If your current model doesn't support fast mode, the session falls back to Opus to deliver faster output."}]
+---
+## What it does
+
+`/model` switches your session's model between Opus 5.5, Sonnet 5.5, Haiku 5.5, and Fable 5.2. It takes effect immediately for all subsequent messages — your conversation history remains in context, but new responses use the model you've selected. Each model brings different tradeoffs: Opus handles complex reasoning and long-horizon planning; Sonnet balances capability and cost; Haiku and Fable prioritize speed for straightforward tasks. The model switch affects only Claude's responses, not tools or the codebase.
+
+## When to use it
+
+**Switch to Opus** when you're stuck. Use it for architecture decisions, reviewing complex diffs, debugging multi-file problems, or when a lower model's response seems surface-level. Opus stays in context longer and reasons through non-obvious interactions. Cost: slowest and most expensive per message.
+
+**Switch to Sonnet** when things feel balanced. It's the default for most work — interactive refactoring, feature implementation, test writing. Capable enough to catch bugs and design issues; cheap enough to run tight loops.
+
+**Switch to Haiku** (or Fable) in tight loops — running `/simplify`, iterating on a small test, writing docs, or generating boilerplate. It's the fastest and cheapest; use it when the task is narrow and you don't need deep reasoning. Haiku fits in tight feedback loops where latency matters more than depth.
+
+**Switch down mid-task** when you're burning tokens on something that doesn't need Opus anymore. After planning with Opus, drop to Sonnet or Haiku to implement. After Sonnet figures out the shape of a function, drop to Haiku to generate test cases.
+
+## Try it yourself
+
+Pick a task where you normally pause to think — maybe you've asked for three revisions and the response isn't quite right. Try `/model opus` before your next request and see what changes. Then try `/model haiku` on a follow-up that's more straightforward, like writing a test or fixing a formatting issue. Watch the latency and token usage shift with each switch.
+
+## Gotchas
+
+Switching models does **not** reset context — your full conversation (all models' responses) stays loaded. This is good for continuity, but remember that you're paying token costs for the entire history, not just the active model.
+
+If you switch to Opus mid-session on a large codebase, context window fills faster because Opus gets longer thinking; plan accordingly. Effort settings (`/xhigh`, `/max`) stack with model choice — `/xhigh` on Haiku still runs Haiku, just with more reasoning steps.
+
+Switching in the middle of debugging can confuse tool state if you've got agents running. Wait for background work (tests, deploys, agent runs) to finish before switching, or the agent runs at its original model, not your new choice.
