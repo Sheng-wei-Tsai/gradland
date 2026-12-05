@@ -79,14 +79,14 @@ function pickTopics(done: Set<string>) {
 }
 
 async function generateMermaid(t: typeof TOPIC_POOL[0]): Promise<string> {
-  const system = `You are a technical diagram expert. Generate clean Mermaid diagram code.
+  const system = `You are an editorial technical diagram expert following cathrynlavery/diagram-design. Generate clean Mermaid diagram code.
 
-Rules:
+Rules (non-negotiable):
 - Output ONLY valid Mermaid syntax. No markdown fences, no explanation.
-- Max 8 nodes. Labels ≤5 words each.
-- Use one of: flowchart TD, flowchart LR, sequenceDiagram
-- Accent key node: style nodeId fill:#c0281c,color:#fff,stroke:#140a05,stroke-width:2px
-- Labels with special chars: A["label/with-slash"]`;
+- Deletion is the highest-quality move: 4–8 nodes max, target 4/10 density. Labels ≤5 words each.
+- Use one of: flowchart TD, flowchart LR, sequenceDiagram.
+- Reserve accent colour for ONE focal node only: style nodeId fill:#0f766e,color:#fff,stroke:#0d5c56,stroke-width:1px
+- Quote labels with special chars: A["label/with-slash"]`;
 
   return claudeMessage({
     model: 'claude-haiku-4-5-20251001',
