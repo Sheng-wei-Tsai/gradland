@@ -1,0 +1,62 @@
+---
+title: "/login — Authenticate Claude Code"
+date: "2026-12-06"
+excerpt: "You'll learn how to authenticate Claude Code with your Anthropic account using the /login command. This enables secure access to Claude models and seamless integration with your development workflow, ensuring your AI-assisted coding stays authorized and productive."
+tags: ["Claude Code", "AI Workflow", "slash-commands"]
+topics: ["/login", "slash-commands"]
+coverEmoji: "🌳"
+category: "slash-commands"
+short_label: "/login"
+tier: 1
+position:
+  x: 720
+  y: 80
+prerequisites:
+  - help-command
+docs_url: "https://code.claude.com/docs/en/overview"
+xp_reward: 20
+video_ids:
+  - ntDIxaeo3Wg
+  - eMZmDH3T2bY
+auto_generated: true
+ai_enriched: true
+terminal_scenario:
+  prompt: 'Try the command for: /login — Authenticate Claude Code'
+  hint: 'Need a nudge? The command starts with the symbol shown in the title.'
+  match: 'exact'
+  expectedInput: '/login'
+  successOutput: '✓ Recognised: /login
+Good. Review the gotchas above before you use this in a real session.'
+quiz: [{"q":"During the /login OAuth flow, what does Claude Code receive from Anthropic's authentication servers?","options":["Your GitHub username and repository list","An authentication token used to validate future API requests","Your local file system permissions and directory structure","A list of recommended Claude Code plugins and extensions"],"answer":1,"explanation":"The OAuth flow provides Claude Code with an authentication token that is stored locally and used to validate all subsequent API requests to Claude's services, establishing a secure authenticated session."},{"q":"When switching from one Claude Code account to another, what is the recommended first step?","options":["Run /logout to terminate your current session","Clear your browser cache and cookies","Delete all files in the .claude directory","Restart your terminal or IDE completely"],"answer":0,"explanation":"Running /logout terminates your current authenticated session cleanly before attempting to log in with a different account, preventing session conflicts and authentication errors."},{"q":"If /login fails with an error message, which of the following is NOT a valid first troubleshooting step?","options":["Verify your internet connection is active and stable","Check that your Claude Code subscription is current and active","Manually edit the OAuth token in .claude/settings.json","Ensure your system time and date are correctly synchronized"],"answer":2,"explanation":"Never manually edit OAuth tokens or authentication credentials in settings files. If /login fails, verify your subscription and connection first, then contact support. Manual token editing can corrupt your session and cause security issues."}]
+---
+## What it does
+
+`/login` runs an OAuth flow that authenticates your Claude Code session with your Anthropic account. It opens your default browser to log in (or sign up), then exchanges the authorization code for a session token that Claude Code stores locally. This token lets you use Claude models, access Anthropic's APIs, and manage your subscription through Claude Code—all without pasting credentials into the terminal.
+
+You can also use `/login` to switch between accounts. If you're already authenticated, running it again starts a new OAuth flow, replacing your current session token with one for a different account. This is cleaner than logging out and back in.
+
+## When to use it
+
+Run `/login` when you first install Claude Code and need to authenticate. You'll also need it if your session expires (tokens have a limited lifetime) or if you want to switch to a different Anthropic account—say, one for personal projects and another for work.
+
+If you're sharing a machine with teammates, each person can authenticate independently; Claude Code stores tokens per user in their home directory, so your session won't interfere with theirs. If you're debugging auth issues—like getting "not authenticated" errors on API calls—re-running `/login` often fixes it by refreshing your token.
+
+For automation in CI environments or headless setups, you can also use `claude setup-token` with a Claude Code subscription to generate a long-lived token that works without the browser flow.
+
+## Try it yourself
+
+Open your terminal and run `/login`, then watch as Claude Code opens your browser to the Anthropic login page. Once you approve access, Claude Code captures the response and stores your session token automatically. Test it by running any command that requires authentication—like `/models` or making an API call through Claude Code. You should see your account info and available credits.
+
+If you use multiple Anthropic accounts (e.g., one for personal, one for clients), try running `/login` again to switch accounts and see how Claude Code updates your session seamlessly. You can verify which account is active by running `/whoami` or checking the account dropdown in the UI.
+
+## Gotchas
+
+**Token expiry:** Session tokens don't last forever. If you see auth failures after a long idle period, `/login` again—it's usually faster than debugging.
+
+**Browser requirement:** The OAuth flow needs a default browser. On headless servers, you'll need to use `claude setup-token` instead, which generates a subscription token for CI/automation contexts. Pasting that token into `.claude/settings.local.json` lets you auth without a browser.
+
+**Incognito mode:** If you're in an incognito or private browser window, the OAuth flow may work but Claude Code won't be able to verify the callback. Use a normal browser window.
+
+**Multiple accounts on one machine:** Each user's home directory gets its own token file, so there's no collision. But if you're running commands as different system users (e.g., `sudo`), each user will need to authenticate separately.
+
+**Rate limits:** Hammer-testing `/login` in a loop can hit rate limits. If you get rejected, wait a few minutes before retrying.
