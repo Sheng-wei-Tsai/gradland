@@ -3192,3 +3192,35 @@ Verifications done today:
 - 2026-06-16 streaming try/catch items at line 2356-2357.
 - 2026-06-15 SVG aria-label items at lines 197/198.
 - 2026-06-13 email try/catch items (admin/job-listings + stripe/webhook).
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-06
+
+> Fresh scan — `tsc --noEmit` clean (exit 0), `npm audit --audit-level=moderate` now reports `found 0 vulnerabilities` (the long-running 2026-06-17 deploy-CI backlog has apparently been resolved upstream in the lockfile; the override entries in `package.json` are now effectively protective rather than curative, so keep them pinned to prevent regression). Every Claude/OpenAI/Gemini-calling route re-verified as guarded by `requireSubscription()` + `checkEndpointRateLimit()`. The daily "NO LIMIT" and "NO TEST" grep hits re-verified as false positives (single-row `.maybeSingle()` lookups, counted queries, inserts/upserts/deletes; every API route under `app/api/` has a matching `__tests__/api/*.test.ts` file — 44 route tests total). CSRF (`assertSameOrigin`) present on every mutating route. No new `force-dynamic` regressions, no new raw `<img>` tags, no new unguarded `console.log` outside the already-tracked in-tutorial code samples on `app/learn/claude-code/ClaudeCodeGuide.tsx`. Env-var diff code vs `.env.example` unchanged from 2026-12-04 (same 4 instrumentation-only extras in example — `NEXT_PUBLIC_LOGO_DEV_TOKEN` + 3 Sentry vars — resolved outside the `app/` + `lib/` grep window). **One genuinely new finding today**: `app/api/learn/videos/route.ts:65` has the exact same unvalidated `pageToken` bug shape already tracked at TODO line 2360 for `app/api/learn/channel-videos/route.ts:33`, but on a separate route (the IBM channel browser under `/learn/youtube`) that the 2026-06-19 sweep did not cover. Unlike the channel-videos route (which disables cache for any non-empty pageToken, so unvalidated tokens burn free YouTube-API quota), this route ALWAYS uses `next: { revalidate: 3600 }` so arbitrary caller-controlled tokens become distinct Next.js data-cache keys that pollute the fetch cache for an hour each — functionally an unmetered cache-flood vector that silently inflates Vercel bandwidth + Supabase-side YouTube-key quota over time. 2-line fix with the exact regex already prescribed one line over.
+
+### Tasks added to TODO.md
+- One new security finding — unvalidated pageToken on `/api/learn/videos` (IBM channel browser), sibling to the already-tracked channel-videos item [security].
+
+### Security (cache-pollution / abuse vector)
+- [ ] Add a `pageToken` validator at `app/api/learn/videos/route.ts:65` — replace `const pageToken = req.nextUrl.searchParams.get('pageToken') ?? undefined;` with `const pageTokenRaw = req.nextUrl.searchParams.get('pageToken'); if (pageTokenRaw && !/^[A-Za-z0-9_=\-]{1,128}$/.test(pageTokenRaw)) return NextResponse.json({ error: 'Invalid pageToken' }, { status: 400 }); const pageToken = pageTokenRaw ?? undefined;` — identical fix shape to the 2026-06-19 `channel-videos` item at TODO line 2360, but on the separate IBM-channel route (`/learn/youtube` browser) that uses `next: { revalidate: 3600 }` unconditionally (see `fetchVideos` at line 32 — always revalidates, never `cache: 'no-store'`), so every distinct unvalidated token becomes a unique Next.js data-cache key that pins for one hour, compounding into unbounded cache-cardinality growth under any crawler/attacker; existing rate limit at line 58 (60/hr/IP) caps flood rate but not cache-entry count across IPs; YouTube opaque continuation tokens are `[A-Za-z0-9_=\-]{≤128}` per API docs so the regex has zero false-positive risk; add a Vitest case to `__tests__/api/learn-videos.test.ts` asserting 400 for a 129-char token and 400 for a token containing `?` or `&` [security]
+
+### Reminders (still-open backlog items confirmed today — 23 unfixed, +1 net since 2026-12-04 because yesterday's two client-side DELETE items remain open and today's new item is additive)
+- Every 2026-12-04 item (two client-side DELETE `res.ok` guards at `app/dashboard/page.tsx:336-337` + `app/dashboard/profile/page.tsx:165-168`) is still unfixed in source.
+- Every 2026-12-03 item (two HTML-entity bugs at `app/contact/ContactForm.tsx:56` + `app/cookies/page.tsx:15`, and the ✕ close-button aria-label at `app/jobs/page.tsx:1260`) is still unfixed in source.
+- Every 2026-12-02 item (plan dashboard hex, two `console.log` → `console.error`, githot `<img>` → `<Image>`, four missing auth-gate tests) is still unfixed in source.
+- 2026-11-30 share-card NaN propagation item at line 3025 — STILL unfixed, 6 days old; public-facing OG image can still render `NaN XP` / `NaN%` width.
+- 2026-11-29 contact-route email subject CRLF strip item at line 2952 — STILL unfixed, 7 days old.
+- 2026-11-29 log-error empty-message guard item at line 2955 — STILL unfixed, 7 days old.
+- 2026-11-28 consolidated `setRole`+`banUser` error-handling item at line 2916 — STILL unfixed, 8 days old; the sibling bug class now spans FOUR routes (admin/users setRole, admin/users banUser, dashboard alerts DELETE, dashboard profile DELETE); today's finding is NOT a sibling (it's a server-side cache-pollution issue, not a client-side state-correctness issue).
+- 2026-07-10 AI SDK timeout sweep (4 sites) at lines 2864-2868 — STILL unfixed, 149 days old.
+- 2026-07-09 OpenAI SDK timeout sweep (8 sites) at lines 2823-2830 — STILL unfixed, 150 days old.
+- 2026-07-07 `hello@gradland.au` → `admin@gradland.au` consistency item at line 2764 — STILL unfixed, 152 days old.
+- 2026-07-04 `/api/jobs` external-fetch timeout items at lines 2672-2676 — **HIGHEST PRIORITY**, still 0 `AbortSignal.timeout` occurrences in `app/api/jobs/route.ts`; 156 days open.
+- 2026-07-03 external-fetch timeout + dead-import items at lines 2648-2649.
+- 2026-06-24 `rateLimitResponse` canonical-import item (line 2472) + `account/delete` CSRF-ordering item (line 2475) — 166 days old.
+- 2026-06-19 contact-route Sentry-capture + channel-videos pageToken-validator items at lines 2397/2398 + the paired Sentry test (line 2401) — 170 days old; the pageToken half of this item is 1:1 shape-matched with today's new finding, so if the owner batches both sibling routes into one PR it's a 4-line + 1-test change.
+- 2026-06-18 terminal-lab contrast items at lines 2379-2382.
+- 2026-06-16 streaming try/catch items at line 2356-2357.
+- 2026-06-15 SVG aria-label items at lines 197/198.
+- 2026-06-13 email try/catch items (admin/job-listings + stripe/webhook).
