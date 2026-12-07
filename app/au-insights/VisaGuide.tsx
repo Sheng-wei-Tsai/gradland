@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
+import { CSIT_LABEL, SALARY_THRESHOLD_EDITION } from '@/lib/visa-rules';
 
 interface VisaStep {
   number: number;
@@ -57,10 +58,10 @@ const STEPS: VisaStep[] = [
     who: 'Employer',
     timeRange: '4–12 weeks',
     cost: '~$330 (employer pays) + SAF levy',
-    description: 'The employer nominates you for a specific position. The role must be on the Skills in Demand (SID) occupation list or Short-Term Skilled Occupation List (STSOL). The Skilling Australians Fund (SAF) levy applies.',
+    description: 'The employer nominates you for a specific position. The role must be on the Core Skills Occupation List (CSOL) for the Core Skills stream (the STSOL no longer applies to 482 since 7 Dec 2024). The Skilling Australians Fund (SAF) levy applies.',
     tips: [
       'SAF levy is $1,200/year for small businesses or $1,800/year for larger — paid upfront for visa duration.',
-      'The position must genuinely exist and the salary must meet the Core Skills Income Threshold (CSIT — A$76,515 for 2025–26, replacing legacy TSMIT).',
+      `The position must genuinely exist and the salary must meet the Core Skills Income Threshold (CSIT — ${CSIT_LABEL} for ${SALARY_THRESHOLD_EDITION}, replacing legacy TSMIT) and the market salary rate.`,
     ],
     watchOuts: [
       'Labour Market Testing (LMT) may be required — employer must advertise locally first for some roles.',

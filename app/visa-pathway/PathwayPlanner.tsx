@@ -5,7 +5,7 @@ import { useAuth } from '@/components/AuthProvider';
 import UpgradeCTA from '@/components/UpgradeCTA';
 import type {
   PathwayInput, PathwayAnalysis, PathwayResult, PathwayVerdict,
-  AgeBracket, EnglishLevel, EducationLevel, StateCode,
+  AgeBracket, EnglishLevel, EducationLevel, StateCode, PartnerStatus,
 } from '@/lib/visa-pathway';
 import type { VisaStatus } from '@/lib/visa-rules';
 
@@ -24,13 +24,14 @@ const AGE_OPTIONS: { value: AgeBracket; label: string }[] = [
   { value: '25-32', label: '25–32' },
   { value: '33-39', label: '33–39' },
   { value: '40-44', label: '40–44' },
-  { value: '45+',   label: '45+' },
+  { value: '45+',   label: '45+ (points-tested visas closed)' },
 ];
 
 const ENGLISH_OPTIONS: { value: EnglishLevel; label: string }[] = [
-  { value: 'competent',  label: 'Competent (IELTS 6 / PTE 50)' },
-  { value: 'proficient', label: 'Proficient (IELTS 7 / PTE 65) — +10 pts' },
-  { value: 'superior',   label: 'Superior (IELTS 8 / PTE 79) — +20 pts' },
+  // PTE per-skill minimums (L/R/S/W) for tests taken from 7 Aug 2025.
+  { value: 'competent',  label: 'Competent (IELTS 6 each / PTE L47 R48 S54 W51)' },
+  { value: 'proficient', label: 'Proficient (IELTS 7 each / PTE L58 R59 S76 W69) — +10 pts' },
+  { value: 'superior',   label: 'Superior (IELTS 8 each / PTE L69 R70 S88 W85) — +20 pts' },
 ];
 
 const EDUCATION_OPTIONS: { value: EducationLevel; label: string }[] = [
@@ -40,6 +41,25 @@ const EDUCATION_OPTIONS: { value: EducationLevel; label: string }[] = [
   { value: 'aqf-recognised',     label: 'Other AQF-recognised' },
   { value: 'other',              label: 'Not yet recognised' },
 ];
+
+const PARTNER_OPTIONS: { value: PartnerStatus; label: string }[] = [
+  { value: 'single',          label: 'Single, or partner is AU citizen / PR — +10 pts' },
+  { value: 'partner-skilled', label: 'Partner has skills assessment + competent English — +10 pts' },
+  { value: 'partner-english', label: 'Partner has competent English only — +5 pts' },
+  { value: 'partner-other',   label: 'Partner meets neither — 0 pts' },
+];
+
+const BONUS_OPTIONS: { key: BonusKey; label: string }[] = [
+  { key: 'australianStudy',     label: 'Australian study requirement (2+ academic years in AU) — +5' },
+  { key: 'specialistEducation', label: 'AU research Masters / PhD in STEM — +10' },
+  { key: 'professionalYear',    label: 'Professional Year completed — +5' },
+  { key: 'communityLanguage',   label: 'NAATI credentialled community language — +5' },
+  { key: 'regionalStudy',       label: 'Studied in regional Australia — +5' },
+];
+type BonusKey = 'australianStudy' | 'specialistEducation' | 'professionalYear' | 'communityLanguage' | 'regionalStudy';
+const NO_BONUSES: Record<BonusKey, boolean> = {
+  australianStudy: false, specialistEducation: false, professionalYear: false, communityLanguage: false, regionalStudy: false,
+};
 
 const STATE_OPTIONS: { value: StateCode; label: string }[] = [
   { value: 'NSW', label: 'NSW' },
@@ -76,6 +96,7 @@ function expYearsToBracket(years: number | null): number {
 const VERDICT_COLOUR: Record<PathwayVerdict, { fg: string; bg: string; bd: string; label: string }> = {
   'eligible':                  { fg: 'var(--jade)',      bg: 'rgba(30,122,82,0.07)', bd: 'rgba(30,122,82,0.3)',  label: 'Eligible now' },
   'eligible-with-nomination':  { fg: 'var(--jade)',      bg: 'rgba(30,122,82,0.07)', bd: 'rgba(30,122,82,0.3)',  label: 'Eligible with nomination' },
+  'long-shot':                 { fg: 'var(--gold)',      bg: 'rgba(200,138,20,0.07)', bd: 'rgba(200,138,20,0.3)', label: 'Can apply — invite unlikely' },
   'close':                     { fg: 'var(--gold)',      bg: 'rgba(200,138,20,0.07)', bd: 'rgba(200,138,20,0.3)', label: 'Close — gap to close' },
   'blocked':                   { fg: 'var(--terracotta)', bg: 'rgba(192,40,28,0.06)', bd: 'rgba(192,40,28,0.25)', label: 'Blocked' },
 };
@@ -89,6 +110,9 @@ export default function PathwayPlanner() {
   const [anzsco,          setAnzsco]          = useState<string>('261313');
   const [ageBracket,      setAgeBracket]      = useState<AgeBracket>('25-32');
   const [experienceYears, setExperienceYears] = useState<number>(2);
+  const [auExperienceYears, setAuExperienceYears] = useState<number>(0);
+  const [partner,         setPartner]         = useState<PartnerStatus>('single');
+  const [bonuses,         setBonuses]         = useState<Record<BonusKey, boolean>>(NO_BONUSES);
   const [englishLevel,    setEnglishLevel]    = useState<EnglishLevel>('proficient');
   const [educationLevel,  setEducationLevel]  = useState<EducationLevel>('bachelor-or-master');
   const [salary,          setSalary]          = useState<number>(85_000);
@@ -131,7 +155,9 @@ export default function PathwayPlanner() {
 
     const payload: PathwayInput = {
       currentVisa, anzsco, ageBracket, experienceYears,
-      englishLevel, educationLevel, salary, state,
+      australianExperienceYears: Math.min(auExperienceYears, experienceYears),
+      englishLevel, educationLevel, salary, state, partner,
+      ...bonuses,
     };
 
     try {
@@ -157,7 +183,7 @@ export default function PathwayPlanner() {
     } finally {
       setSubmitting(false);
     }
-  }, [currentVisa, anzsco, ageBracket, experienceYears, englishLevel, educationLevel, salary, state]);
+  }, [currentVisa, anzsco, ageBracket, experienceYears, auExperienceYears, englishLevel, educationLevel, salary, state, partner, bonuses]);
 
   // ── Auth gate ──────────────────────────────────────────────────────
   if (!authLoading && !user) {
@@ -205,13 +231,26 @@ export default function PathwayPlanner() {
               {AGE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
             </select>
           </Field>
-          <Field label="Years of skilled experience">
+          <Field label="Years of skilled experience (after ACS deduction)">
             <input
               type="number" min={0} max={50}
               value={experienceYears}
               onChange={e => setExperienceYears(Math.max(0, Math.min(50, Number(e.target.value) || 0)))}
               style={inputStyle}
             />
+          </Field>
+          <Field label="…of which in Australia">
+            <input
+              type="number" min={0} max={50}
+              value={auExperienceYears}
+              onChange={e => setAuExperienceYears(Math.max(0, Math.min(50, Number(e.target.value) || 0)))}
+              style={inputStyle}
+            />
+          </Field>
+          <Field label="Partner">
+            <select value={partner} onChange={e => setPartner(e.target.value as PartnerStatus)} style={inputStyle}>
+              {PARTNER_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+            </select>
           </Field>
           <Field label="English level">
             <select value={englishLevel} onChange={e => setEnglishLevel(e.target.value as EnglishLevel)} style={inputStyle}>
@@ -237,6 +276,25 @@ export default function PathwayPlanner() {
             </select>
           </Field>
         </div>
+
+        <fieldset style={{ border: 'none', padding: 0, margin: '1.1rem 0 0' }}>
+          <legend style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--brown-dark)', marginBottom: '0.45rem' }}>
+            Other points you can claim
+          </legend>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '0.45rem 0.9rem' }}>
+            {BONUS_OPTIONS.map(o => (
+              <label key={o.key} style={{ display: 'flex', gap: '0.5rem', alignItems: 'flex-start', fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                <input
+                  type="checkbox"
+                  checked={bonuses[o.key]}
+                  onChange={e => setBonuses(b => ({ ...b, [o.key]: e.target.checked }))}
+                  style={{ marginTop: '0.2rem' }}
+                />
+                {o.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
 
         {!profileLoaded && user && (
           <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0.6rem 0 0' }}>
@@ -306,6 +364,22 @@ function ResultsView({ analysis }: { analysis: PathwayAnalysis }) {
         </div>
       </div>
 
+      {/* Points breakdown */}
+      <div style={cardStyle}>
+        <p style={sectionLabelStyle}>Your points ({analysis.points.base})</p>
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: '0.3rem' }}>
+          {analysis.points.breakdown.map(b => (
+            <li key={b.category} style={{ display: 'flex', justifyContent: 'space-between', gap: '1rem', fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+              <span>{b.category}</span>
+              <span style={{ fontWeight: 700, color: 'var(--brown-dark)' }}>{b.points}</span>
+            </li>
+          ))}
+        </ul>
+        <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '0.7rem 0 0', lineHeight: 1.5 }}>
+          65 is the legal minimum to lodge an EOI. Invitations depend on each round — recent ICT rounds have invited at 95–100 points, and some ICT occupations had no 189 invitations at all.
+        </p>
+      </div>
+
       {/* All pathways */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.7rem' }}>
         <p style={sectionLabelStyle}>All pathways scored</p>
@@ -313,7 +387,7 @@ function ResultsView({ analysis }: { analysis: PathwayAnalysis }) {
       </div>
 
       <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', textAlign: 'right', margin: 0 }}>
-        Analysis run {new Date(analysis.computedAt).toLocaleString('en-AU')}
+        Rules as at {analysis.rulesAsAt} · analysis run {new Date(analysis.computedAt).toLocaleString('en-AU')}
       </p>
     </div>
   );

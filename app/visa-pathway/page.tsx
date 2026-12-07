@@ -1,6 +1,8 @@
 'use client';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { CSIT_LABEL, SALARY_THRESHOLD_EDITION } from '@/lib/visa-rules';
+import { RULES_AS_AT } from '@/lib/visa-pathway';
 
 const PathwayPlanner = dynamic(() => import('./PathwayPlanner'), { ssr: false });
 
@@ -35,7 +37,7 @@ export default function VisaPathwayPage() {
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.7, maxWidth: '56ch', marginBottom: '0.5rem' }}>
           One question every international grad asks: <em>"Which visa actually gets me to permanent residency, and how long does it take?"</em>
-          {' '}Answer in 60 seconds. We score you against the live points test plus 482 / 186 / 491 employer pathways and tell you the fastest realistic route.
+          {' '}Answer in 60 seconds. We score you against the current points test and recent invitation rounds, plus the 482 / 186 employer pathways, and tell you the most realistic route.
         </p>
         <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
           A migration agent charges $300+ to do this. Built into Pro.
@@ -50,8 +52,9 @@ export default function VisaPathwayPage() {
         fontSize: '0.74rem', color: 'var(--text-muted)', lineHeight: 1.6,
       }}>
         <strong>Disclaimer:</strong> This is a planning tool, not migration advice. Visa rules change with each annual budget;
-        the engine reflects rules as of the 2025–26 program year (CSIT A$76,515; CSOL active from 7 Dec 2024). For binding
-        guidance, consult a registered migration agent (MARA). Always cross-check at{' '}
+        the engine reflects the points test in force as at {RULES_AS_AT}, income thresholds for {SALARY_THRESHOLD_EDITION}
+        (CSIT {CSIT_LABEL}) and SkillSelect invitation results to October 2026. A redesigned points test has been announced
+        but is not yet in force. For binding guidance, consult a registered migration agent (MARA). Always cross-check at{' '}
         <a href="https://immi.homeaffairs.gov.au/visas/working-in-australia" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--terracotta)' }}>
           immi.homeaffairs.gov.au
         </a>.

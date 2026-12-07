@@ -9,6 +9,7 @@ import type {
   EnglishLevel,
   EducationLevel,
   StateCode,
+  PartnerStatus,
 } from '@/lib/visa-pathway';
 import type { VisaStatus } from '@/lib/visa-rules';
 
@@ -17,6 +18,8 @@ const VALID_AGE:     AgeBracket[]     = ['u25','25-32','33-39','40-44','45+'];
 const VALID_ENGLISH: EnglishLevel[]   = ['competent','proficient','superior'];
 const VALID_EDU:     EducationLevel[] = ['doctorate','bachelor-or-master','diploma','aqf-recognised','other'];
 const VALID_STATE:   StateCode[]      = ['NSW','VIC','QLD','WA','SA','TAS','ACT','NT'];
+const VALID_PARTNER: PartnerStatus[]  = ['single','partner-skilled','partner-english','partner-other'];
+const BOOL_FIELDS = ['australianStudy','specialistEducation','professionalYear','communityLanguage','regionalStudy'] as const;
 
 export async function POST(req: NextRequest) {
   const csrf = assertSameOrigin(req);
@@ -35,6 +38,7 @@ export async function POST(req: NextRequest) {
   const {
     currentVisa, anzsco, ageBracket, experienceYears,
     englishLevel, educationLevel, salary, state,
+    australianExperienceYears = 0, partner = 'single',
   } = body;
 
   if (!currentVisa     || !VALID_VISA.includes(currentVisa))         return badField('currentVisa');
@@ -45,6 +49,11 @@ export async function POST(req: NextRequest) {
   if (!educationLevel  || !VALID_EDU.includes(educationLevel))       return badField('educationLevel');
   if (typeof salary !== 'number' || salary < 0 || salary > 1_000_000) return badField('salary');
   if (!state           || !VALID_STATE.includes(state))              return badField('state');
+  if (typeof australianExperienceYears !== 'number' || australianExperienceYears < 0 || australianExperienceYears > 50) return badField('australianExperienceYears');
+  if (!VALID_PARTNER.includes(partner))                              return badField('partner');
+  for (const f of BOOL_FIELDS) {
+    if (body[f] !== undefined && typeof body[f] !== 'boolean') return badField(f);
+  }
 
   const input: PathwayInput = {
     currentVisa, anzsco, ageBracket,
@@ -52,6 +61,14 @@ export async function POST(req: NextRequest) {
     englishLevel, educationLevel,
     salary: Math.trunc(salary),
     state,
+    // Australian years are a subset of total skilled years.
+    australianExperienceYears: Math.min(Math.trunc(australianExperienceYears), Math.trunc(experienceYears)),
+    partner,
+    australianStudy:     body.australianStudy     === true,
+    specialistEducation: body.specialistEducation === true,
+    professionalYear:    body.professionalYear    === true,
+    communityLanguage:   body.communityLanguage   === true,
+    regionalStudy:       body.regionalStudy       === true,
   };
 
   const analysis = analysePathways(input);
