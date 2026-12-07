@@ -80,6 +80,13 @@
 
 ## 🔴 Priority 0 — Blocking Launch
 
+### Visa pathway planner accuracy + job scraper reliability — 2026-12-07
+- **Why:** Dec 2026 audit found the planner gave wrong PR advice (invented "salary above CSIT" points, 189 gated on CSOL instead of MLTSSL, no age-45 cut-off, a flat 70-point "eligible" line while Software Engineer had no 189 invitations in 2025–26) and the CSIT/SSIT were still 2025–26. The job scraper saved 0 jobs since Sep 2026 while reporting success.
+- **Planner:** full current points table (partner, AU study, specialist education, Professional Year, NAATI, regional study, AU vs overseas employment ladders, 20-pt cap), MLTSSL/STSOL/CSOL gating, under-45 rule, new `long-shot` verdict using SkillSelect round data, points breakdown in the UI, "rules as at" date. Thresholds → CSIT A$79,423 / SSIT A$146,576 (2026–27); hard-coded copies now import the constant.
+- **Scraper:** schema preflight (fails fast if `020_jobs_v2.sql` is missing), any failed upsert or a zero-job scrape now fails the workflow, removed dead sources (80,000 Hours, APS Jobs, Taleo, State Gov boards).
+- **Files:** `lib/visa-pathway.ts`, `lib/visa-rules.ts`, `app/visa-pathway/{page,PathwayPlanner}.tsx`, `app/api/visa/pathway/route.ts`, `components/PublicHero.tsx`, `app/au-insights/VisaGuide.tsx`, `app/dashboard/visa-tracker/page.tsx`, `scripts/scrape-au-jobs.ts`, `scripts/sources/{apsjobs,taleo,stategov}.ts` (deleted), `.github/workflows/scrape-jobs.yml`, `app/jobs/page.tsx`, tests.
+- **Still open:** production DB is missing migrations 020–029 (incl. `020_jobs_v2`) — needs owner approval to apply. Occupation list status for 261314 / 262111 / 135112 is marked unverified (sources disagree) — confirm against immi.homeaffairs.gov.au. Visa fees (482 $4,015, 485 $5,750 + $1,500 onshore) and super 12% still to update.
+
 ### Weekly audit workflow validation repair — ✅ Done 2026-11-15
 - Repair invalid YAML in multiline commit/PR text and use an environment variable for the optional bot-token condition so GitHub can start the workflow.
 - Files: `.github/workflows/audit-fix.yml`, `__tests__/scripts/audit-workflow.test.ts`, `TODO.md`. Validated YAML and embedded shell syntax; `npm run check` passed with 1,043 tests and production build. Awaiting commit/push and GitHub execution.

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { CSIT_LABEL } from '@/lib/visa-rules';
 
 const TOOLS = [
   {
@@ -15,7 +16,7 @@ const TOOLS = [
   },
   {
     href: '/dashboard/visa-tracker',
-    badge: 'CSIT A$76,515',
+    badge: `CSIT ${CSIT_LABEL}`,
     label: '485 → 482 Visa Tracker',
     desc: 'Step-by-step Skills in Demand 482 & PR pathway checklists.',
   },
@@ -95,7 +96,7 @@ export default function PublicHero() {
           lineHeight: 1.72,
           marginBottom: '1.35rem',
         }}>
-          Calibrated for Australian recruiters, 485/482 visa compliance (CSIT A$76,515),
+          Calibrated for Australian recruiters, 485/482 visa compliance (CSIT {CSIT_LABEL}),
           and local engineering hiring — resume analysis, live AU job discovery, company intel,
           and structured interview prep in one calm workspace.
         </p>
