@@ -1213,7 +1213,7 @@ export default function JobsPage() {
           <>
             {sectionScraped.length > 0 && (
               <>
-                <SectionDivider label="Greenhouse · Lever · Workday · Jora · ACS · 80kh" count={sectionScraped.length} />
+                <SectionDivider label="Greenhouse · Lever · Workday · Jora · ACS" count={sectionScraped.length} />
                 {sectionScraped.map(job => (
                   <JobCard key={job.id} job={job} {...jobCardProps} />
                 ))}

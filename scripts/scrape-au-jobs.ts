@@ -6,9 +6,8 @@
  *   - Lever direct API       (15 AU tech companies, free public postings API)
  *   - Jora.com.au            (public HTML aggregator)
  *   - ACS TechCareers RSS    (official RSS)
- *   - 80,000 Hours           (impact-focused board, weekly; AU/remote filter)
- *   - Apify actors           (Workday + Ashby tenants that block direct API)
- *   - State Gov boards       (NSW iWorkFor, VIC Careers, QLD SmartJobs, WA Jobs — HTML scrapers)
+ *   - Direct ATS APIs        (Workday, Ashby, SmartRecruiters, Workable, Recruitee, Breezy, …)
+ *   - Apify actors           (opt-in fallback for Workday + Ashby tenants that block direct API)
  *
  * Results cached in the `scraped_jobs` Supabase table (30-day TTL).
  * Run: npx tsx --env-file=.env.local scripts/scrape-au-jobs.ts
@@ -26,7 +25,6 @@ import { fetchApifyWorkdayJobs, fetchApifyAshbyJobs } from './apify-jobs';
 import { scrapeWorkday }         from './sources/workday';
 import { scrapeAshby }           from './sources/ashby';
 import { scrapeSmartrecruiters } from './sources/smartrecruiters';
-import { scrapeAPSJobs }         from './sources/apsjobs';
 import { scrapeHatch }           from './sources/hatch';
 import { scrapeWorkable }        from './sources/workable';
 import { scrapeRecruitee }       from './sources/recruitee';
@@ -34,8 +32,6 @@ import { scrapeBreezy }          from './sources/breezy';
 import { scrapeComeet }          from './sources/comeet';
 import { scrapeICIMS }           from './sources/icims';
 import { scrapeSuccessFactors }  from './sources/successfactors';
-import { scrapeTaleo }           from './sources/taleo';
-import { scrapeStateGovBoards }  from './sources/stategov';
 import type { RawSourceJob }     from './sources/types';
 
 if (existsSync('.env.local')) dotenv.config({ path: '.env.local' });
@@ -355,64 +351,6 @@ async function scrapeLever(): Promise<ScrapedJob[]> {
   return all;
 }
 
-// ── 80,000 Hours ──────────────────────────────────────────────────────────────
-// Impact-focused global job board; weekly fetch; filter for AU/remote + IT tags.
-
-const EIGHTY_K_AU_TAGS = ['software', 'engineering', 'ml', 'security', 'data', 'ops', 'ai', 'devops'];
-
-interface EightyKJob {
-  id?: string | number;
-  title?: string;
-  organization?: string;
-  company?: string;
-  location?: string;
-  tags?: string[];
-  categories?: string[];
-  url?: string;
-  apply_url?: string;
-  date_published?: string;
-  published_at?: string;
-}
-
-function is80kAU(job: EightyKJob): boolean {
-  const loc  = (job.location ?? '').toLowerCase();
-  const isAU = loc.includes('australia') || loc.includes('remote') || loc.includes('anywhere') || loc === '';
-  const tags  = [...(job.tags ?? []), ...(job.categories ?? [])].map(t => t.toLowerCase());
-  const isIT  = tags.some(t => EIGHTY_K_AU_TAGS.some(kw => t.includes(kw)));
-  return isAU && (isIT || isITJob(job.title ?? ''));
-}
-
-async function scrape80kHours(): Promise<ScrapedJob[]> {
-  const endpoints = [
-    'https://jobs.80000hours.org/jobs.json',
-    'https://jobs.80000hours.org/api/v2/jobs',
-  ];
-
-  for (const url of endpoints) {
-    try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(15000) });
-      if (!res.ok) continue;
-      const raw: unknown = await res.json();
-      const items: EightyKJob[] = Array.isArray(raw) ? raw : ((raw as { jobs?: EightyKJob[] }).jobs ?? []);
-      const filtered = items.filter(is80kAU);
-      const jobs = filtered.map(j => makeJob('80kh', {
-        id:       hashId('80kh', String(j.id ?? ''), j.title ?? '', j.url ?? ''),
-        title:    j.title ?? '',
-        company:  j.organization ?? j.company ?? '80,000 Hours',
-        location: j.location ?? 'Remote',
-        url:      j.url ?? j.apply_url ?? 'https://jobs.80000hours.org',
-        created:  j.date_published ?? j.published_at ?? new Date().toISOString(),
-        dedup_key:   dedupKey(j.title ?? '', j.organization ?? ''),
-        cluster_key: dedupKey(j.title ?? '', j.organization ?? ''),
-      }));
-      console.log(`  80,000 Hours: ${items.length} total → ${jobs.length} AU IT`);
-      return jobs;
-    } catch { continue; }
-  }
-  console.warn('  80,000 Hours: no working endpoint found — skipping');
-  return [];
-}
-
 // ── Jora scraper ──────────────────────────────────────────────────────────────
 
 async function scrapeJoraPage(keyword: string, location: string): Promise<ScrapedJob[]> {
@@ -555,16 +493,32 @@ function refreshAttribution(jobs: ScrapedJob[]): ScrapedJob[] {
 
 // ── Upsert ────────────────────────────────────────────────────────────────────
 
-async function upsertJobs(jobs: ScrapedJob[]): Promise<number> {
-  if (!jobs.length) return 0;
+// Every column the scraper writes. Checked before scraping so a schema that is
+// behind the code (e.g. migration 020_jobs_v2.sql not applied) fails in seconds
+// with a clear message instead of after a 10-minute scrape.
+const REQUIRED_COLUMNS = [
+  'id', 'source', 'primary_source', 'sources', 'title', 'company', 'location',
+  'description', 'salary', 'salary_min', 'salary_max', 'url', 'category',
+  'contract_type', 'created', 'dedup_key', 'cluster_key', 'expires_at',
+  'sponsor_signal', 'sponsor_confirmed',
+] as const;
+
+interface UpsertResult { saved: number; failedBatches: number; firstError: string | null }
+
+async function upsertJobs(jobs: ScrapedJob[]): Promise<UpsertResult> {
+  const result: UpsertResult = { saved: 0, failedBatches: 0, firstError: null };
   const BATCH = 50;
-  let saved = 0;
   for (let i = 0; i < jobs.length; i += BATCH) {
     const { error } = await sb.from('scraped_jobs').upsert(jobs.slice(i, i + BATCH), { onConflict: 'id' });
-    if (error) console.error(`  Upsert error (batch ${Math.floor(i / BATCH) + 1}):`, error.message);
-    else saved += Math.min(BATCH, jobs.length - i);
+    if (error) {
+      console.error(`  Upsert error (batch ${Math.floor(i / BATCH) + 1}):`, error.message);
+      result.failedBatches++;
+      result.firstError ??= error.message;
+    } else {
+      result.saved += Math.min(BATCH, jobs.length - i);
+    }
   }
-  return saved;
+  return result;
 }
 
 // ── Main ──────────────────────────────────────────────────────────────────────
@@ -579,15 +533,17 @@ async function main() {
   }
 
   if (!DRY_RUN) {
-    const { error: tableErr } = await sb.from('scraped_jobs').select('id').limit(1);
-    if (tableErr) {
-      console.error('\n❌ scraped_jobs table not found. Run supabase/017_scraped_jobs.sql first.\n');
+    const { error: schemaErr } = await sb.from('scraped_jobs').select(REQUIRED_COLUMNS.join(',')).limit(1);
+    if (schemaErr) {
+      console.error(`\n❌ scraped_jobs schema check failed: ${schemaErr.message}`);
+      console.error('   The production table is behind the code. Apply supabase/017_scraped_jobs.sql');
+      console.error('   and supabase/020_jobs_v2.sql, then re-run this workflow.\n');
       process.exit(1);
     }
   }
 
   const sponsors = loadSponsors();
-  console.log(`🔍 Scraping Australian IT jobs (Greenhouse + Lever + Jora + ACS + 80kh + Apify)...\n`);
+  console.log(`🔍 Scraping Australian IT jobs (Greenhouse + Lever + ATS APIs + ACS + Jora)...\n`);
   console.log(`   Sponsor overlay: ${sponsors.length} known 482 sponsors\n`);
 
   if (!DRY_RUN) {
@@ -596,7 +552,6 @@ async function main() {
     else console.log('✓ Expired jobs cleaned\n');
   }
 
-  // Parallel fetch: Greenhouse + Lever + ACS + 80kh + Apify (all free-or-keyed sources)
   console.log('📋 Greenhouse (direct API)...');
   const ghJobs = await scrapeGreenhouse();
   console.log(`  → ${ghJobs.length} Greenhouse jobs\n`);
@@ -613,17 +568,15 @@ async function main() {
   const acsJobs = await scrapeACS();
   console.log(`  → ${acsJobs.length} ACS jobs\n`);
 
-  console.log('📋 80,000 Hours (impact board)...');
-  const eightyKJobs = await scrape80kHours();
-  console.log(`  → ${eightyKJobs.length} 80kh jobs\n`);
-
-  // Direct ATS APIs (free, no auth).
-  console.log('📋 Workday + Ashby + Smartrec + APS + Hatch + Workable + Recruitee + Breezy + Comeet + iCIMS + SF + Taleo (direct)...');
-  const [wdRes, ashRes, srRes, apsRes, hatchRes, wkRes, recRes, brzRes, cmtRes, icimsRes, sfRes, taleoRes] = await Promise.allSettled([
+  // Direct ATS APIs (free, no auth). Removed Dec 2026 after months of zero
+  // results: 80,000 Hours (no endpoint), APS Jobs (401, moved to Salesforce),
+  // Oracle Taleo (every tenant "fetch failed"), State Gov boards (NSW 403 WAF,
+  // WA 404, VIC/QLD 0).
+  console.log('📋 Workday + Ashby + Smartrec + Hatch + Workable + Recruitee + Breezy + Comeet + iCIMS + SF (direct)...');
+  const [wdRes, ashRes, srRes, hatchRes, wkRes, recRes, brzRes, cmtRes, icimsRes, sfRes] = await Promise.allSettled([
     scrapeWorkday(),
     scrapeAshby(),
     scrapeSmartrecruiters(),
-    scrapeAPSJobs(),
     scrapeHatch(),
     scrapeWorkable(),
     scrapeRecruitee(),
@@ -631,13 +584,11 @@ async function main() {
     scrapeComeet(),
     scrapeICIMS(),
     scrapeSuccessFactors(),
-    scrapeTaleo(),
   ]);
   const directRaw: RawSourceJob[] = [
     ...(wdRes.status    === 'fulfilled' ? wdRes.value    : []),
     ...(ashRes.status   === 'fulfilled' ? ashRes.value   : []),
     ...(srRes.status    === 'fulfilled' ? srRes.value    : []),
-    ...(apsRes.status   === 'fulfilled' ? apsRes.value   : []),
     ...(hatchRes.status === 'fulfilled' ? hatchRes.value : []),
     ...(wkRes.status    === 'fulfilled' ? wkRes.value    : []),
     ...(recRes.status   === 'fulfilled' ? recRes.value   : []),
@@ -645,11 +596,10 @@ async function main() {
     ...(cmtRes.status   === 'fulfilled' ? cmtRes.value   : []),
     ...(icimsRes.status === 'fulfilled' ? icimsRes.value : []),
     ...(sfRes.status    === 'fulfilled' ? sfRes.value    : []),
-    ...(taleoRes.status === 'fulfilled' ? taleoRes.value : []),
   ];
   const directJobs: ScrapedJob[] = directRaw.map(fromRaw);
   const cnt = (r: PromiseSettledResult<RawSourceJob[]>) => r.status === 'fulfilled' ? r.value.length : 0;
-  console.log(`  → WD ${cnt(wdRes)}, Ashby ${cnt(ashRes)}, Smartrec ${cnt(srRes)}, APS ${cnt(apsRes)}, Hatch ${cnt(hatchRes)}, Workable ${cnt(wkRes)}, Recruitee ${cnt(recRes)}, Breezy ${cnt(brzRes)}, Comeet ${cnt(cmtRes)}, iCIMS ${cnt(icimsRes)}, SF ${cnt(sfRes)}, Taleo ${cnt(taleoRes)} (total ${directJobs.length})\n`);
+  console.log(`  → WD ${cnt(wdRes)}, Ashby ${cnt(ashRes)}, Smartrec ${cnt(srRes)}, Hatch ${cnt(hatchRes)}, Workable ${cnt(wkRes)}, Recruitee ${cnt(recRes)}, Breezy ${cnt(brzRes)}, Comeet ${cnt(cmtRes)}, iCIMS ${cnt(icimsRes)}, SF ${cnt(sfRes)} (total ${directJobs.length})\n`);
 
   // Apify becomes opt-in fallback only — set USE_APIFY_FALLBACK=true to re-enable.
   let apifyJobs: ScrapedJob[] = [];
@@ -659,13 +609,6 @@ async function main() {
     apifyJobs = [...wdApify, ...ashApify] as unknown as ScrapedJob[];
     console.log(`  → ${apifyJobs.length} Apify jobs\n`);
   }
-
-  // State Government job boards (HTML scrapers — may return 0 if WAF-blocked)
-  await sleep(SOURCE_DELAY_MS);
-  console.log('📋 State Gov boards (NSW iWorkFor, VIC Careers, QLD SmartJobs, WA Jobs)...');
-  const stateGovRaw  = await scrapeStateGovBoards();
-  const stateGovJobs = stateGovRaw.map(fromRaw);
-  console.log(`  → ${stateGovJobs.length} state gov IT jobs\n`);
 
   // Jora (last — slower HTML scraper; skip with SKIP_JORA=true for quick probes)
   let joraJobs: ScrapedJob[] = [];
@@ -680,12 +623,17 @@ async function main() {
   }
 
   // Combine, dedup, sponsor overlay
-  const allRaw  = [...ghJobs, ...lvJobs, ...directJobs, ...apifyJobs, ...acsJobs, ...eightyKJobs, ...stateGovJobs, ...joraJobs];
+  const allRaw  = [...ghJobs, ...lvJobs, ...directJobs, ...apifyJobs, ...acsJobs, ...joraJobs];
   const allUniq = deduplicateJobs(allRaw);
   const withSponsor = applySponsorOverlay(refreshAttribution(allUniq), sponsors);
   const sponsorCount = withSponsor.filter(j => j.sponsor_signal).length;
 
   console.log(`📊 Total: ${allRaw.length} raw → ${allUniq.length} unique (${sponsorCount} with 482 sponsor signal)`);
+
+  if (withSponsor.length === 0) {
+    console.error('\n❌ Every source returned 0 jobs — scrapers are broken or blocked. Failing the run.');
+    process.exit(1);
+  }
 
   if (DRY_RUN) {
     console.log('\n🔍 DRY RUN — skipping Supabase upsert');
@@ -693,7 +641,13 @@ async function main() {
   }
 
   console.log('\n💾 Saving to Supabase...');
-  const saved = await upsertJobs(withSponsor);
+  const { saved, failedBatches, firstError } = await upsertJobs(withSponsor);
+  if (failedBatches > 0) {
+    // A green run that saved nothing hid a broken pipeline for three months —
+    // any write failure must fail the workflow.
+    console.error(`\n❌ ${failedBatches} batch(es) failed to save (${saved}/${withSponsor.length} saved). First error: ${firstError}`);
+    process.exit(1);
+  }
   console.log(`\n✅ Done — ${saved} jobs saved to scraped_jobs`);
 }
 
