@@ -3224,3 +3224,47 @@ Verifications done today:
 - 2026-06-16 streaming try/catch items at line 2356-2357.
 - 2026-06-15 SVG aria-label items at lines 197/198.
 - 2026-06-13 email try/catch items (admin/job-listings + stripe/webhook).
+
+## 🛡 Daily Analyst Findings — 2026-12-07
+
+> Fresh scan — `tsc --noEmit` clean (exit 0), `npm audit --audit-level=moderate` reports `found 0 vulnerabilities`, every AI-calling route re-verified as guarded by `requireSubscription()` + `checkEndpointRateLimit()`, every mutating route has `assertSameOrigin`, every API route under `app/api/` has a corresponding `__tests__/api/*.test.ts` (confirmed `admin/scam-reports` is covered inside `__tests__/api/scam-reports.test.ts`). No source changes since yesterday — all 7 commits between 2026-12-06 and 2026-12-07 are content-only (digests, githot, posts, diagrams, career-edge). **One genuinely new finding today, and it is about TODO.md hygiene itself**: the 2026-12-02 daily-analyst batch (commit `39e7775`) added 7 TODO items that all reference non-existent files or routes — these items are provably un-actionable and clutter the backlog, making it harder for the implementation agent to pick real work. Verified file-by-file:
+
+### Stale 2026-12-02 TODO items — all 7 reference files/routes that do not exist in the current tree
+
+| TODO line | Item references | Current source reality |
+|---|---|---|
+| 3118 | `app/dashboard/plan/page.tsx:119-120` — replace `#D32F2F` with `var(--vermilion)` | `app/dashboard/` contains only `page.tsx`, `profile/`, `messages/`, `resume-analyser/`, `visa-tracker/`, `account/delete/`, `learn/`, plus `error.tsx` and `layout.tsx`. There is no `plan/` subdirectory — route was renamed or never shipped. |
+| 3121 | `app/api/user/delete/route.ts:82` — `console.log` → `console.error` | `app/api/user/` does not exist; the delete route is at `app/api/account/delete/route.ts` (and does not contain `console.log`). |
+| 3122 | `app/salary/page.tsx:143` — `console.log` → `console.error` | `app/salary/` does not exist. The salary checker lives at `app/au-insights/salary-checker/page.tsx` + `SalaryChecker.tsx`, neither of which contains any `console.log`. |
+| 3125 | Add `avatars.githubusercontent.com` to `remotePatterns`, convert `<img>` → `<Image>` in 4 githot locations | `avatars.githubusercontent.com` is already in `next.config.ts` `remotePatterns` (alongside `*.githubusercontent.com`). `app/githot/page.tsx` is 54 lines with no `<img>` tag. `app/githot/[slug]/page.tsx` is 85 lines with no `<img>` tag. `components/githot/BattleArena.tsx` and `components/githot/VerdictMarquee.tsx` do not exist. Four-way dead pointer. |
+| 3128 | Vitest test for `/api/saved-jobs` — 401 without session | `app/api/saved-jobs/` does not exist. |
+| 3129 | Vitest test for `/api/user/delete` — 401 DELETE | `app/api/user/` does not exist. The real route `/api/account/delete` already has `__tests__/api/account-delete.test.ts`. |
+| 3130 | Vitest test for `/api/user/export` — 401 GET | `app/api/user/` does not exist. |
+| 3131 | Vitest test for `/api/learning-path` POST — 401 + happy path | `app/api/learning-path/` does not exist. Grep for `learning-path` across `app/` yields only a privacy-policy mention of "YouTube Data API v3 — learning-path video content". |
+
+The 2026-12-02 analyst ran against either an in-flight branch that never merged or an outdated snapshot — every one of those 7 items was dead at the moment it was written (commit `39e7775`). The subsequent 2026-12-03 / 2026-12-04 / 2026-12-06 analysts all re-listed them in their "Reminders" sections without verifying existence; today's scan is the first to open each path and confirm the gap.
+
+### Tasks added to TODO.md
+- One cleanup item — delete 7 stale 2026-12-02 TODO items that reference non-existent files/routes [quality].
+
+### 🟡 Housekeeping (high value, 2-minute change, unblocks future analyst runs)
+- [ ] Delete the 7 stale 2026-12-02 TODO items at lines 3118, 3121, 3122, 3125, 3128, 3129, 3130, 3131 — plus the section heading immediately above them if that section becomes empty — because every path they reference does not exist in `HEAD` (`app/dashboard/plan/`, `app/api/user/`, `app/salary/`, `components/githot/BattleArena.tsx`, `components/githot/VerdictMarquee.tsx`, `/api/saved-jobs`, `/api/user/delete`, `/api/user/export`, `/api/learning-path`). The `avatars.githubusercontent.com` half of line 3125 is also moot — the host is already in `next.config.ts` `remotePatterns`. Keeping these items in the file wastes implementation-agent attention on every triage pass and causes real work (today's pageToken item at line 3206, the share-card NaN item at line 3033, the CRLF-strip item at line 2982) to compete for visibility with pointers to nothing. One edit, zero source changes — pure backlog hygiene [quality]
+
+### Reminders (still-open genuine backlog items confirmed by direct source inspection today)
+- 2026-12-06 (yesterday): pageToken validator on `/api/learn/videos` at TODO line 3206 — still unfixed at `app/api/learn/videos/route.ts:65`.
+- 2026-12-04: dashboard alerts DELETE guard at TODO line 3174 — still unfixed at `app/dashboard/page.tsx:336-337`.
+- 2026-12-04: profile DELETE guard at TODO line 3175 — still unfixed at `app/dashboard/profile/page.tsx:165-168`.
+- 2026-12-03: HTML-entity bugs at `app/contact/ContactForm.tsx:56` + `app/cookies/page.tsx:15` (TODO lines 3140-3141) — still unfixed.
+- 2026-12-03: ✕ close button missing `aria-label` at `app/jobs/page.tsx:1260` (TODO line 3144) — verified still open.
+- 2026-11-30: share-card NaN propagation at `app/api/interview/share-card/route.tsx:10-12` (TODO line 3033) — still open, 7 days old.
+- 2026-11-29: contact-route email subject CRLF strip at TODO line 2982 — still open, 8 days old.
+- 2026-11-29: log-error empty-message guard at TODO line 2985 — still open, 8 days old.
+- 2026-11-28: consolidated `setRole`+`banUser` try/finally + `res.ok` guard at TODO line 2937 — still open, 9 days old; sibling bug class now spans FOUR routes (admin setRole, admin banUser, dashboard alerts DELETE, dashboard profile DELETE).
+- 2026-07-10 (149 days): AI SDK timeout sweep at TODO lines 2886-2889.
+- 2026-07-09 (150 days): OpenAI SDK timeout sweep at TODO lines 2844-2851 (8 sites).
+- 2026-07-07 (152 days): `hello@gradland.au` → `admin@gradland.au` at TODO line 2785.
+- 2026-07-04 (156 days): JSearch/ScraperAPI/Jobicy/Adzuna/Remotive timeout items at TODO lines 2694-2698 — **HIGHEST-VALUE unfixed backlog**, 0 `AbortSignal.timeout` in `app/api/jobs/route.ts`.
+- 2026-07-03: Internet Archive RSS timeout at TODO line 2672.
+- 2026-06-24 (166 days): `rateLimitResponse` + `account/delete` CSRF-ordering items.
+- 2026-06-19 (170 days): contact-route Sentry-capture + channel-videos `pageToken`-validator — pairs 1:1 with yesterday's `/api/learn/videos` sibling.
+- 2026-06-18 terminal-lab contrast; 2026-06-16 streaming try/catch; 2026-06-15 SVG aria-label; 2026-06-13 email try/catch.
