@@ -80,6 +80,13 @@
 
 ## 🔴 Priority 0 — Blocking Launch
 
+### Trust audit fixes (2026-12-08) — top 4 of `docs/audits/2026-12-08-feature-trust-audit.md`
+- **Why:** tools gave wrong answers on the questions international grads care about most (will they sponsor, does my salary clear the threshold).
+1. Sponsor detection: listings that deny sponsorship ("not available", "unable to offer", citizenship / clearance required) were tagged as sponsors; badge promised "Sponsors visa". Files: `lib/sponsor-detect.ts`, `app/api/jobs/route.ts`, `components/SponsorBadge.tsx`, `app/jobs/page.tsx`.
+2. Dated AU facts: CSIT / SSIT were 2025–26 values (now A$79,423 / A$146,576 for 2026–27), super was 11.5% (12% since 1 July 2025). Move to one module with source and validity dates. Files: `lib/au-facts.ts`, `lib/visa-rules.ts`, UI copy that hardcodes them.
+3. Freshness gate: a test fails once any fact passes its `validUntil`, so stale figures can't ship silently.
+4. Nav "Check my resume" went to the owner's personal resume; point it at `/dashboard/resume-analyser`, and make the `/resume` job-match copy say whose resume it scores.
+
 ### Weekly audit workflow validation repair — ✅ Done 2026-11-15
 - Repair invalid YAML in multiline commit/PR text and use an environment variable for the optional bot-token condition so GitHub can start the workflow.
 - Files: `.github/workflows/audit-fix.yml`, `__tests__/scripts/audit-workflow.test.ts`, `TODO.md`. Validated YAML and embedded shell syntax; `npm run check` passed with 1,043 tests and production build. Awaiting commit/push and GitHub execution.
