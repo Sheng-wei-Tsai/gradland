@@ -1,6 +1,7 @@
 'use client';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { formatSuperRate } from '@/lib/au-facts';
 
 const SalaryChecker = dynamic(() => import('./SalaryChecker'), { ssr: false });
 
@@ -42,7 +43,7 @@ export default function SalaryCheckerPage() {
       }}>
         <strong>Data sources:</strong> Salary ranges from ACS / Think & Grow Australian Tech Salary Guide 2025
         and ACS Information Age (ia.acs.org.au). Company tier adjustments based on ACS sector premium data.
-        All figures are base salary in AUD — superannuation (11.5%) is additional.
+        All figures are base salary in AUD — superannuation ({formatSuperRate()}) is additional.
         Verify current rates on{' '}
         <a href="https://www.seek.com.au/career-advice/salary-insights" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--terracotta)' }}>
           SEEK Salary Insights
