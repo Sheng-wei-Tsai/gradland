@@ -28,7 +28,7 @@ const PILLAR_META: Record<string, { label: string; color: string; bg: string; bo
 };
 
 const TOOL_LABELS: Record<string, string> = {
-  '/resume':         'Resume Analyser',
+  '/dashboard/resume-analyser': 'Resume Analyser',
   '/interview-prep': 'Interview Prep',
   '/learn':          'Learning Paths',
   '/au-insights':    'AU Insights',

@@ -80,7 +80,7 @@
 
 ## 🔴 Priority 0 — Blocking Launch
 
-### Trust audit fixes (2026-12-08) — top 4 of `docs/audits/2026-12-08-feature-trust-audit.md`
+### Trust audit fixes (2026-12-08) — top 4 of `docs/audits/2026-12-08-feature-trust-audit.md` — ✅ Done 2026-12-08 (PR #825)
 - **Why:** tools gave wrong answers on the questions international grads care about most (will they sponsor, does my salary clear the threshold).
 1. Sponsor detection: listings that deny sponsorship ("not available", "unable to offer", citizenship / clearance required) were tagged as sponsors; badge promised "Sponsors visa". Files: `lib/sponsor-detect.ts`, `app/api/jobs/route.ts`, `components/SponsorBadge.tsx`, `app/jobs/page.tsx`.
 2. Dated AU facts: CSIT / SSIT were 2025–26 values (now A$79,423 / A$146,576 for 2026–27), super was 11.5% (12% since 1 July 2025). Move to one module with source and validity dates. Files: `lib/au-facts.ts`, `lib/visa-rules.ts`, UI copy that hardcodes them.
