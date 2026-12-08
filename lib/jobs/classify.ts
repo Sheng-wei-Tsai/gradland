@@ -1,0 +1,269 @@
+/**
+ * Job listing normalisation + classification — shared by the ingestion
+ * pipeline (scripts/scrape-au-jobs.ts) and the jobs API.
+ *
+ * Every function here is pure and deterministic so it can be unit-tested and
+ * applied identically at ingest time and query time.
+ */
+
+// ── IT title filter ──────────────────────────────────────────────────────────
+// Title-only. Bare "engineer" / "analyst" / "data" match too many non-IT roles
+// (Civil Engineer, Finance Analyst, Data Entry), so they need an IT qualifier.
+
+const IT_TITLE_RE = new RegExp(
+  '\\b(' + [
+    'developer', 'devops', 'devsecops', 'sre', 'architect', 'programmer',
+    '(?:software|cloud|data|platform|infrastructure|network|systems?|security|' +
+      'reliability|machine.?learning|ml|ai|llm|full.?stack|frontend|front.?end|backend|back.?end|mobile|' +
+      'devops|automation|qa|test|embedded|firmware|solutions?|integration|analytics|mlops|site reliability)\\s+engineer(?:ing)?',
+    '(?:data|systems?|business|technical|it|ict|software|security|network|bi|etl|crm|' +
+      'intelligence|application|functional|cyber|soc|qa)\\s+analyst',
+    'analyst\\s+(?:developer|programmer)',
+    'data\\s+(?:scientist|engineer|architect|modeller?)',
+    'machine\\s+learning', 'mlops', 'ai\\s+(?:engineer|specialist|researcher)',
+    'python', 'java(?:script)?', 'typescript', 'react', 'angular', 'vue',
+    'node(?:\\.js)?', 'php', 'ruby', 'golang', 'kotlin', 'swift', '\\.net', 'c#', 'c\\+\\+',
+    'android', 'ios',
+    'dba', 'database\\s+administrator',
+    'qa', 'tester', 'test\\s+(?:analyst|lead|automation)',
+    'cyber(?:\\s*security)?', 'infosec', 'penetration\\s+tester', 'pentester', 'soc',
+    'it\\s+(?:support|manager|director|consultant|specialist|administrator|technician|officer|graduate|intern)',
+    'ict\\s+(?:support|officer|graduate|technician|specialist)',
+    'help\\s?desk', 'service\\s+desk', 'desktop\\s+support',
+    'system(?:s)?\\s+administrator', 'sysadmin', 'network\\s+administrator',
+    'cloud\\s+(?:engineer|architect|consultant|specialist)', 'aws', 'azure', 'gcp',
+    'ui.?ux', 'ux\\s+(?:designer|researcher|engineer)', 'product\\s+designer',
+    'tech(?:nical)?\\s+lead', 'engineering\\s+manager', 'cto', 'head\\s+of\\s+engineering',
+    'software', 'full.?stack', 'front.?end', 'back.?end',
+    'scrum\\s+master', 'technical\\s+product\\s+manager',
+  ].join('|') + ')(?![\\w+#])',
+  'i',
+);
+
+// Looks like IT but is not — reject even when IT_TITLE_RE matched.
+const NON_IT_RE = /\b(finance|financial|investment|accounting|accountant|mortgage|insurance\s+(?:broker|agent)|trading|equity|banking|treasury|actuar|chef|cook|nurse|driver|warehouse|forklift|electrician|plumber|carpenter|mechanic|retail\s+(?:assistant|sales)|civil\s+engineer|structural\s+engineer|mechanical\s+engineer|chemical\s+engineer|electrical\s+engineer|mining\s+engineer|environmental\s+engineer|geotechnical|process\s+engineer|sales\s+(?:representative|executive)|data\s+entry)\b/i;
+
+export function isITTitle(title: string): boolean {
+  return IT_TITLE_RE.test(title) && !NON_IT_RE.test(title);
+}
+
+// ── Australian location + state ──────────────────────────────────────────────
+
+export type AuState = 'NSW' | 'VIC' | 'QLD' | 'WA' | 'SA' | 'TAS' | 'ACT' | 'NT';
+export const AU_STATES: AuState[] = ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'];
+
+const STATE_PATTERNS: Array<[AuState, RegExp]> = [
+  ['NSW', /\b(nsw|new south wales|sydney|parramatta|newcastle|wollongong|north sydney|macquarie park|chatswood|central coast)\b/i],
+  ['VIC', /\b(vic|victoria|melbourne|geelong|ballarat|bendigo|docklands|richmond vic)\b/i],
+  ['QLD', /\b(qld|queensland|brisbane|gold coast|sunshine coast|townsville|cairns|toowoomba|fortitude valley)\b/i],
+  ['WA',  /\b(western australia|perth|fremantle|wa\s*,?\s*australia|wa\s+\d{4})\b/i],
+  ['SA',  /\b(south australia|adelaide|sa\s*,?\s*australia|sa\s+\d{4})\b/i],
+  ['TAS', /\b(tas|tasmania|hobart|launceston)\b/i],
+  ['ACT', /\b(act|australian capital territory|canberra)\b/i],
+  ['NT',  /\b(northern territory|darwin|nt\s*,?\s*australia|nt\s+\d{4})\b/i],
+];
+
+/**
+ * Australian state for a free-text location, or null. Deliberately strict:
+ * bare "WA" / "SA" / "NT" also mean Washington, South America etc., so they
+ * only count next to "Australia" or a 4-digit postcode.
+ */
+export function detectState(location: string | null | undefined): AuState | null {
+  if (!location) return null;
+  for (const [state, re] of STATE_PATTERNS) if (re.test(location)) return state;
+  return null;
+}
+
+const REMOTE_RE = /\b(remote|work from home|wfh|anywhere|distributed|telecommute)\b/i;
+
+export function isRemoteText(...parts: Array<string | null | undefined>): boolean {
+  return parts.some(p => !!p && REMOTE_RE.test(p));
+}
+
+const AUSTRALIA_RE = /\b(australia|aus|au)\b/i;
+const NON_AU_COUNTRY_RE = /\b(united states|usa|u\.s\.|canada|united kingdom|uk|england|london|new york|san francisco|seattle|india|bangalore|bengaluru|singapore|philippines|manila|new zealand|auckland|wellington|germany|berlin|ireland|dublin|netherlands|amsterdam|poland|brazil|mexico|japan|tokyo|china|hong kong|vietnam|indonesia|malaysia|spain|france|paris|israel|tel aviv|south africa|emea|latam|americas|europe)\b/i;
+
+/** True when a location is in Australia (or explicitly includes it). */
+export function isAustralianLocation(location: string | null | undefined): boolean {
+  if (!location) return false;
+  if (detectState(location) || AUSTRALIA_RE.test(location)) return true;
+  return false;
+}
+
+/**
+ * True when a remote role is open to someone living in Australia:
+ * explicitly AU/APAC/worldwide, and not restricted to another country.
+ */
+export function remoteOpenToAustralia(location: string | null | undefined): boolean {
+  if (!location) return false;
+  if (isAustralianLocation(location)) return true;
+  if (/\b(apac|asia.?pacific|oceania|worldwide|anywhere|global)\b/i.test(location)) {
+    return !NON_AU_COUNTRY_RE.test(location.replace(/\b(worldwide|anywhere|global)\b/gi, ''));
+  }
+  return false;
+}
+
+// ── Work rights ──────────────────────────────────────────────────────────────
+
+/**
+ * clearance   — needs an Australian security clearance (citizens only in practice)
+ * citizen_pr  — restricted to Australian citizens / permanent residents
+ * sponsorship — visa sponsorship offered
+ * work_rights — needs existing full work rights, no sponsorship (485 holders qualify)
+ * unspecified — the listing doesn't say
+ */
+export type WorkRights = 'clearance' | 'citizen_pr' | 'sponsorship' | 'work_rights' | 'unspecified';
+
+const CLEARANCE_RE = /\b(nv1|nv2|negative vetting|baseline\s+(?:security\s+)?clearance|agsva|(?:hold|obtain|maintain)\w*\s+(?:an?\s+)?(?:australian\s+)?(?:government\s+)?security\s+clearance|security\s+clearance\s+(?:is\s+)?(?:required|essential)|positive vetting|\bpv\s+clearance)\b/i;
+const CITIZEN_PR_RE = /\b(australian\s+citizens?(?:hip)?\s+(?:only|is\s+(?:required|essential|mandatory))|must\s+be\s+(?:an?\s+)?australian\s+(?:citizen|permanent\s+resident)|(?:australian\s+)?citizens?\s+(?:and|or|\/)\s+permanent\s+residents?(?:\s+only)?|permanent\s+residents?\s+(?:or|and|\/)\s+citizens?|(?:pr|permanent\s+residency)\s+(?:or|\/)\s+citizenship|only\s+(?:open|available)\s+to\s+(?:australian\s+)?(?:citizens|permanent\s+residents))\b/i;
+const NO_SPONSOR_RE = /\b(no\s+(?:visa\s+)?sponsorship|(?:cannot|can't|unable\s+to|will\s+not|won't|do\s+not|does\s+not|not\s+able\s+to)\s+(?:offer\s+|provide\s+)?(?:visa\s+)?sponsor(?:ship)?|sponsorship\s+(?:is\s+)?not\s+(?:available|offered|provided)|(?:must|need\s+to|required\s+to)\s+have\s+(?:full\s+|unrestricted\s+)?(?:australian\s+|au\s+)?(?:working|work)\s+rights|full\s+(?:australian\s+)?working\s+rights|unrestricted\s+(?:australian\s+)?(?:working|work)\s+rights|right\s+to\s+work\s+in\s+australia)\b/i;
+const SPONSOR_RE = /\b(visa\s+sponsorship\s+(?:is\s+)?(?:available|offered|provided|considered)|(?:will|can|able\s+to|happy\s+to|open\s+to)\s+(?:provide\s+|offer\s+)?(?:visa\s+)?sponsor(?:ship)?|sponsorship\s+(?:available|offered|provided)|(?:482|tss|sid|skills\s+in\s+demand)\s+(?:visa\s+)?sponsor(?:ship)?)\b/i;
+
+export function classifyWorkRights(...parts: Array<string | null | undefined>): WorkRights {
+  const text = parts.filter(Boolean).join(' \n ');
+  if (!text) return 'unspecified';
+  if (CLEARANCE_RE.test(text))  return 'clearance';
+  if (CITIZEN_PR_RE.test(text)) return 'citizen_pr';
+  if (NO_SPONSOR_RE.test(text)) return 'work_rights';
+  if (SPONSOR_RE.test(text))    return 'sponsorship';
+  return 'unspecified';
+}
+
+/** Work-rights values a temporary visa holder (e.g. 485) can apply for. */
+export const OPEN_TO_VISA_HOLDERS: WorkRights[] = ['sponsorship', 'work_rights', 'unspecified'];
+
+// ── Seniority + employment type ──────────────────────────────────────────────
+
+export type Seniority = 'intern' | 'graduate' | 'junior' | 'mid' | 'senior' | 'lead';
+
+export function detectSeniority(title: string): Seniority {
+  const t = title.toLowerCase();
+  if (/\b(intern|internship|vacation\s+student|cadet)\b/.test(t))                    return 'intern';
+  if (/\b(graduate|grad)\b/.test(t))                                                  return 'graduate';
+  if (/\b(junior|jnr|jr\.?|entry.?level|associate)\b/.test(t))                        return 'junior';
+  if (/\b(principal|staff|lead|head of|director|manager|architect|chief|vp)\b/.test(t)) return 'lead';
+  if (/\b(senior|snr|sr\.?)\b/.test(t))                                                return 'senior';
+  return 'mid';
+}
+
+/** Entry-level seniorities — the core Gradland audience. */
+export const ENTRY_LEVEL: Seniority[] = ['intern', 'graduate', 'junior'];
+
+export type EmploymentType = 'full-time' | 'part-time' | 'contract' | 'casual' | 'internship';
+
+export function detectEmploymentType(...parts: Array<string | null | undefined>): EmploymentType | null {
+  const text = parts.filter(Boolean).join(' ').toLowerCase();
+  if (!text) return null;
+  if (/\b(intern|internship)\b/.test(text))                          return 'internship';
+  if (/\b(contract|contractor|fixed.?term|temp(?:orary)?|daily rate)\b/.test(text)) return 'contract';
+  if (/\b(casual)\b/.test(text))                                      return 'casual';
+  if (/\b(part.?time)\b/.test(text))                                  return 'part-time';
+  if (/\b(full.?time|permanent)\b/.test(text))                        return 'full-time';
+  return null;
+}
+
+// ── Dates ────────────────────────────────────────────────────────────────────
+
+/**
+ * Parse a source's posting date into ISO, or null when it can't be trusted.
+ * Accepts ISO strings, epoch ms/seconds and relative text such as
+ * "Posted 3 Days Ago", "Posted Today", "30+ Days Ago", "2 hours ago".
+ * Never returns a date in the future.
+ */
+export function parsePostedDate(input: string | number | null | undefined, now = new Date()): string | null {
+  if (input === null || input === undefined || input === '') return null;
+  let d: Date | null = null;
+
+  if (typeof input === 'number') {
+    d = new Date(input < 1e12 ? input * 1000 : input);
+  } else {
+    const s = input.trim();
+    const rel = s.match(/(\d+)\+?\s*(minute|min|hour|hr|day|week|month)s?\s+ago/i);
+    if (/\b(today|just posted|just now)\b/i.test(s)) d = now;
+    else if (/\byesterday\b/i.test(s)) d = new Date(now.getTime() - 86_400_000);
+    else if (rel) {
+      const n = parseInt(rel[1], 10);
+      const unit = rel[2].toLowerCase();
+      const ms = unit.startsWith('min') ? 60_000
+        : unit.startsWith('h') ? 3_600_000
+        : unit === 'day' ? 86_400_000
+        : unit === 'week' ? 7 * 86_400_000
+        : 30 * 86_400_000;
+      d = new Date(now.getTime() - n * ms);
+    } else if (/^\d{10,13}$/.test(s)) {
+      const n = parseInt(s, 10);
+      d = new Date(n < 1e12 ? n * 1000 : n);
+    } else {
+      const parsed = new Date(s);
+      d = Number.isNaN(parsed.getTime()) ? null : parsed;
+    }
+  }
+
+  if (!d || Number.isNaN(d.getTime())) return null;
+  if (d.getTime() > now.getTime() + 60_000) return null;          // future → untrustworthy
+  if (d.getTime() < now.getTime() - 365 * 86_400_000) return null; // > 1 year → stale / bogus
+  return d.toISOString();
+}
+
+// ── Salary ───────────────────────────────────────────────────────────────────
+
+export interface Salary { text: string | null; min: number | null; max: number | null }
+
+const HOURS_PER_YEAR = 1976; // 38 h × 52 weeks
+const DAYS_PER_YEAR  = 230;
+
+/**
+ * Parse a free-text salary into an annual AUD range. Hourly and daily rates
+ * are annualised for min/max (filtering/sorting) but the text keeps the
+ * original rate so users see what the ad said.
+ */
+export function parseSalary(raw: string | null | undefined): Salary {
+  if (!raw?.trim()) return { text: null, min: null, max: null };
+  const original = raw.replace(/\s+/g, ' ').trim();
+  const cleaned  = original.replace(/,/g, '').replace(/(\d)\s*k\b/gi, (_, d) => `${d}000`);
+  const nums = [...cleaned.matchAll(/\d+(?:\.\d+)?/g)].map(m => parseFloat(m[0])).filter(n => n > 0);
+  if (!nums.length) return { text: original.slice(0, 80), min: null, max: null };
+
+  let lo = Math.min(...nums), hi = Math.max(...nums);
+  const hourly = /\b(per\s+hour|p\/h|\/hr|\/hour|hourly|ph)\b/i.test(original) || hi < 300;
+  const daily  = !hourly && (/\b(per\s+day|p\/d|\/day|daily|day\s+rate)\b/i.test(original) || hi < 3000);
+  if (hourly) { lo *= HOURS_PER_YEAR; hi *= HOURS_PER_YEAR; }
+  else if (daily) { lo *= DAYS_PER_YEAR; hi *= DAYS_PER_YEAR; }
+
+  // Anything outside a plausible annual band is noise (e.g. "Level 5", "2 days").
+  if (hi < 20_000 || lo > 1_000_000) return { text: original.slice(0, 80), min: null, max: null };
+  return { text: original.slice(0, 80), min: Math.round(lo), max: hi > lo ? Math.round(hi) : null };
+}
+
+export function formatSalaryRange(min: number | null | undefined, max: number | null | undefined): string | null {
+  const k = (n: number) => `$${Math.round(n / 1000)}k`;
+  if (min && max && max > min) return `${k(min)} – ${k(max)}`;
+  if (min) return `From ${k(min)}`;
+  if (max) return `Up to ${k(max)}`;
+  return null;
+}
+
+// ── Text + dedup ─────────────────────────────────────────────────────────────
+
+export function stripHtml(html: string | null | undefined): string {
+  if (!html) return '';
+  return html
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<br\s*\/?>|<\/(p|li|div|h\d)>/gi, '\n')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
+    .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n\n').trim();
+}
+
+export function normaliseCompany(name: string): string {
+  return name.toLowerCase()
+    .replace(/\bpty\.?\s*ltd\.?|\bpty\b|\blimited\b|\bltd\.?|\binc\.?|\bgroup\b|\baustralia\b/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+/** Cross-source duplicate key: same title at the same company in the same state. */
+export function clusterKey(title: string, company: string, state: AuState | null): string {
+  const t = title.toLowerCase().replace(/\(.*?\)|\[.*?\]/g, '').replace(/[^a-z0-9+#]+/g, ' ').trim();
+  return `${t}|${normaliseCompany(company)}|${state ?? 'au'}`;
+}
