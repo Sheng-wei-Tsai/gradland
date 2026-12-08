@@ -8,14 +8,22 @@
 
 import { existsSync, readFileSync } from 'fs';
 import { isAULocation, isITJob, prettySlug, sleep, type RawSourceJob } from './types';
-import { isRemoteText, remoteOpenToAustralia } from '../../lib/jobs/classify';
+import { decodeEntities, isRemoteText, remoteOpenToAustralia } from '../../lib/jobs/classify';
 
 const FALLBACK = ['canva', 'cultureamp', 'octopusdeploy', 'immutable', 'eucalyptus', 'safetyculture', 'buildkite', 'employmenthero'];
+
+/** Board slugs are plain identifiers — reject anything that could change the request URL. */
+export function isValidSlug(slug: unknown): slug is string {
+  return typeof slug === 'string' && /^[a-z0-9][a-z0-9_-]{0,79}$/i.test(slug);
+}
 
 function loadSlugs(): string[] {
   const p = 'data/au-greenhouse-slugs.json';
   if (!existsSync(p)) return FALLBACK;
-  try { const d = JSON.parse(readFileSync(p, 'utf8')); return Array.isArray(d) ? d : FALLBACK; } catch { return FALLBACK; }
+  try {
+    const d = JSON.parse(readFileSync(p, 'utf8'));
+    return Array.isArray(d) ? d.filter(isValidSlug) : FALLBACK;
+  } catch { return FALLBACK; }
 }
 
 interface GreenhouseJob {
@@ -29,13 +37,9 @@ interface GreenhouseJob {
   content?: string;
 }
 
-/** Greenhouse HTML-escapes `content`; decode before stripping tags downstream. */
-function decodeEntities(s: string): string {
-  return s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
-}
-
 export async function fetchGreenhouseBoard(slug: string): Promise<RawSourceJob[]> {
-  const res = await fetch(`https://boards-api.greenhouse.io/v1/boards/${slug}/jobs?content=true`, {
+  if (!isValidSlug(slug)) return [];
+  const res = await fetch(`https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(slug)}/jobs?content=true`, {
     signal: AbortSignal.timeout(15000),
   });
   if (res.status === 404) return [];

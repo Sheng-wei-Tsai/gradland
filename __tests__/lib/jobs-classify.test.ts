@@ -160,3 +160,19 @@ describe('stripHtml / clusterKey', () => {
       .not.toBe(clusterKey('Software Engineer', 'Canva', 'VIC'));
   });
 });
+
+describe('HTML hardening (CodeQL regressions)', () => {
+  it('decodes entities once — "&amp;lt;" stays text, never becomes a tag', () => {
+    expect(stripHtml('a &amp;lt;script&amp;gt; b')).toBe('a &lt;script&gt; b');
+  });
+
+  it('removes nested tags that a single pass would leave behind', () => {
+    const out = stripHtml('<scr<script>ipt>alert(1)</script>Hello<<b>i>');
+    expect(out).not.toMatch(/[<>]/);
+    expect(out).toContain('Hello');
+  });
+
+  it('drops angle brackets produced by decoding', () => {
+    expect(stripHtml('&lt;img src=x onerror=alert(1)&gt;')).not.toMatch(/[<>]/);
+  });
+});
