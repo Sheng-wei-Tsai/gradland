@@ -9,6 +9,7 @@
  */
 
 import { fetchJSON, sleep, type RawSourceJob } from './types';
+import { stripHtml } from '../../lib/jobs/classify';
 
 interface AdzunaHit {
   id: string;
@@ -25,7 +26,7 @@ interface AdzunaHit {
   contract_time?: string;
 }
 
-const strip = (s: string | undefined) => (s ?? '').replace(/<[^>]+>/g, '').trim();
+const strip = (s: string | undefined) => stripHtml(s);
 
 export async function scrapeAdzuna(): Promise<RawSourceJob[]> {
   const appId = process.env.ADZUNA_APP_ID, appKey = process.env.ADZUNA_APP_KEY;

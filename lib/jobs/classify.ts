@@ -245,15 +245,37 @@ export function formatSalaryRange(min: number | null | undefined, max: number | 
 
 // ── Text + dedup ─────────────────────────────────────────────────────────────
 
+const ENTITIES: Record<string, string> = {
+  '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&apos;': "'",
+};
+
+/** Decode the common HTML entities in one pass, so "&amp;lt;" becomes "&lt;", not "<". */
+export function decodeEntities(s: string): string {
+  return s.replace(/&(?:nbsp|amp|lt|gt|quot|apos|#39);/g, m => ENTITIES[m]);
+}
+
+/** Remove every tag, repeating until stable so nested input like "<scr<script>ipt>" can't survive. */
+export function stripTags(s: string): string {
+  let prev: string;
+  let out = s;
+  do {
+    prev = out;
+    out = out.replace(/<(script|style)\b[\s\S]*?<\/\1\s*>/gi, ' ').replace(/<[^<>]*>/g, ' ');
+  } while (out !== prev);
+  return out.replace(/[<>]/g, ' ');
+}
+
+/**
+ * HTML → plain text for storage and display (rendered as text, never as HTML).
+ * Tags are removed before entities are decoded, and any "<" / ">" left after
+ * decoding is dropped, so the result never contains markup.
+ */
 export function stripHtml(html: string | null | undefined): string {
   if (!html) return '';
-  return html
-    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<br\s*\/?>|<\/(p|li|div|h\d)>/gi, '\n')
-    .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'")
-    .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n\n').trim();
+  const withBreaks = html.replace(/<br\s*\/?>|<\/(p|li|div|h\d)\s*>/gi, '\n');
+  return decodeEntities(stripTags(withBreaks))
+    .replace(/[<>]/g, ' ')
+    .replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }
 
 export function normaliseCompany(name: string): string {

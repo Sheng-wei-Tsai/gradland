@@ -12,10 +12,18 @@ import { isRemoteText, remoteOpenToAustralia } from '../../lib/jobs/classify';
 
 const FALLBACK = ['atlassian', 'carsales', 'deputy', 'airtasker', 'linktree', 'rokt', 'tyro', 'montu'];
 
+/** Board slugs are plain identifiers — reject anything that could change the request URL. */
+export function isValidSlug(slug: unknown): slug is string {
+  return typeof slug === 'string' && /^[a-z0-9][a-z0-9_-]{0,79}$/i.test(slug);
+}
+
 function loadSlugs(): string[] {
   const p = 'data/au-lever-slugs.json';
   if (!existsSync(p)) return FALLBACK;
-  try { const d = JSON.parse(readFileSync(p, 'utf8')); return Array.isArray(d) ? d : FALLBACK; } catch { return FALLBACK; }
+  try {
+    const d = JSON.parse(readFileSync(p, 'utf8'));
+    return Array.isArray(d) ? d.filter(isValidSlug) : FALLBACK;
+  } catch { return FALLBACK; }
 }
 
 interface LeverPosting {
@@ -32,7 +40,8 @@ interface LeverPosting {
 }
 
 export async function fetchLeverBoard(slug: string): Promise<RawSourceJob[]> {
-  const res = await fetch(`https://api.lever.co/v0/postings/${slug}?mode=json`, { signal: AbortSignal.timeout(15000) });
+  if (!isValidSlug(slug)) return [];
+  const res = await fetch(`https://api.lever.co/v0/postings/${encodeURIComponent(slug)}?mode=json`, { signal: AbortSignal.timeout(15000) });
   if (res.status === 404) return [];
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   const data = await res.json() as LeverPosting[];
