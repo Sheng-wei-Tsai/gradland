@@ -38,7 +38,7 @@ function normalizeJob(j: HatchJob): RawSourceJob | null {
     company:    j.companyName ?? j.company?.name ?? 'Unknown',
     location:   loc || 'Australia',
     url:        j.url ?? j.jobUrl ?? `https://app.hatch.team/jobs/${j.id}`,
-    created:    j.publishedAt ?? j.createdAt ?? new Date().toISOString(),
+    created:    j.publishedAt ?? j.createdAt ?? null,
   };
 }
 

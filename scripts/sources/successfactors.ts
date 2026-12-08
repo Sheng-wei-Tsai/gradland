@@ -47,10 +47,9 @@ function loadTenants(): SFTenant[] {
   catch { return []; }
 }
 
-function parseSFDate(raw: string | undefined): string {
-  if (!raw) return new Date().toISOString();
-  const ms = raw.match(/\/Date\((\d+)\)\//)?.[1];
-  return ms ? new Date(Number(ms)).toISOString() : new Date().toISOString();
+function parseSFDate(raw: string | undefined): number | null {
+  const ms = raw?.match(/\/Date\((\d+)\)\//)?.[1];
+  return ms ? Number(ms) : null;
 }
 
 async function fetchBoard(t: SFTenant): Promise<RawSourceJob[]> {
