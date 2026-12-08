@@ -203,6 +203,12 @@ async function main() {
     .lt('expires_at', now.toISOString());
   if (pruneErr) console.warn(`  Prune warning: ${pruneErr.message}`);
 
+  // Rows written by the pre-v3 scraper used per-source ids ("greenhouse-…",
+  // "jora-…"). v3 ids are "job-<hash>", so the same vacancy would otherwise
+  // appear twice until the old row expires.
+  const { error: legacyErr } = await db().from('scraped_jobs').delete().not('id', 'like', 'job-%');
+  if (legacyErr) console.warn(`  Legacy cleanup warning: ${legacyErr.message}`);
+
   writeSummary(stats, unique.length, saved, pruned ?? 0);
 
   if (failed > 0) {
