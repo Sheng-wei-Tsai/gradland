@@ -1,0 +1,69 @@
+---
+title: "Subagents — Fan out research"
+date: "2026-12-08"
+excerpt: "Learn how to spawn multiple subagents in parallel to research independent questions simultaneously, keeping tool noise out of your context. This pattern accelerates multi-dimensional investigations by an order of magnitude while preserving your working memory for synthesis."
+tags: ["Claude Code", "AI Workflow", "subagents"]
+topics: ["Agent", "subagents"]
+coverEmoji: "🌳"
+category: "subagents"
+short_label: "Agents"
+tier: 4
+position:
+  x: 320
+  y: 880
+prerequisites:
+  - agent-subagent-dispatch
+docs_url: "https://code.claude.com/docs/en/subagents"
+xp_reward: 60
+video_ids:
+  - DNGxMX7ym44
+  - uogzSxOw4LU
+auto_generated: true
+ai_enriched: true
+terminal_scenario:
+  prompt: 'Try the command for: Subagents — Fan out research'
+  hint: 'Need a nudge? The command starts with the symbol shown in the title.'
+  match: 'exact'
+  expectedInput: 'Agent'
+  successOutput: '✓ Recognised: Agent
+Good. Review the gotchas above before you use this in a real session.'
+quiz: [{"q":"When launching multiple independent agents to research different aspects of a codebase, what should you do?","options":["Launch them sequentially to avoid token overhead","Send them all in a single message with multiple tool uses so they run concurrently","Wait for the first agent to complete before launching the next","Pick the most important task and launch only that agent"],"answer":1,"explanation":"Parallel spawning maximizes efficiency by allowing independent work to run concurrently, reducing overall wall-clock time. Sequential or single-agent approaches waste time and execution potential."},{"q":"Which task is the Explore agent LEAST suitable for?","options":["Finding all files matching a pattern like src/**/*.tsx","Locating where a specific function is defined","Performing a comprehensive cross-file consistency audit of architectural patterns","Searching for files that reference a particular symbol"],"answer":2,"explanation":"The Explore agent reads excerpts and will miss content past its read window, making it unsuitable for deep architectural analysis. Use it for fast, targeted code location tasks instead."},{"q":"You need to find where a specific API endpoint is defined in a large codebase with multiple convention possibilities. Which search breadth should you specify when calling Explore?","options":["quick - for speed","very thorough - to search across multiple locations and naming conventions","medium - it's a good middle ground","The parameter is optional so you can skip it"],"answer":1,"explanation":"The search breadth parameter tells Explore how thoroughly to search. Very thorough is explicitly designed for finding things across multiple locations and naming conventions."}]
+---
+## What it does
+
+Subagents let you spawn independent Claude sessions that run in parallel. Each gets its own reasoning, tool access, and execution environment—useful when you have multiple non-blocking research questions or implementation tasks.
+
+There are two patterns:
+
+**Fork** (`subagent_type: "fork"`): Your fork inherits your full conversation context and runs at your model. Tool output stays out of your context (you receive only a completion notification). Use it when intermediate steps would bloat your context but future-you needs the finished result.
+
+**Fresh agent** (omit `subagent_type` or use `"general-purpose"` / `"claude"`): Starts with zero context. You brief it like a colleague joining the room—no prior conversation, no memory of what you tried before. The agent gets full tool access and returns its result.
+
+**Explore agent** (`subagent_type: "explore"`): Fast read-only searches for locating code. Specify search breadth (`quick`, `medium`, `very thorough`). It reads excerpts, not whole files, so it's fast for targeted lookups but can miss context past its read window.
+
+## When to use it
+
+Spawn parallel subagents when you have truly independent work:
+
+- **Research**: "Find all references to X in the codebase" and "search the docs for Y" can run simultaneously via two fresh agents.
+- **Code exploration**: Fork when you're debugging with complex intermediate steps (stack traces, inspection output) that you won't reuse.
+- **Fact-checking**: One agent verifies a security claim, another audits performance, both reporting back to you.
+- **Fast code location**: Use Explore (`medium` / `very thorough`) when you don't know exactly where something lives or want a comprehensive scan.
+
+Don't fork if the agent's work gates your next action. Use `run_in_background: false` only when you need the result before continuing.
+
+## Try it yourself
+
+Open a project where you'd want to investigate multiple areas in parallel—say, audit both API security and database schema changes in a single pass. Launch two fresh agents in one message, one for each domain. Each will work independently while you continue with other work. You'll get a notification when each completes.
+
+## Gotchas
+
+**Don't poll background work.** When you spawn a background agent, the system notifies you when it finishes. Polling wastes context—wait for the notification, don't check on progress every minute.
+
+**Explore reads excerpts, not whole files.** It's fast for targeted searches but can miss context if the answer spans multiple locations. If initial results seem thin, re-run with `very thorough` or switch to a fresh general-purpose agent.
+
+**Fresh agents don't inherit context.** If your agent needs to know what you tried before, say so in the prompt. Don't assume it saw your prior debugging—it didn't. This is a feature: independent reasoning without anchoring bias.
+
+**Fork output stays out of context.** You get a completion notification, but the fork's intermediate steps don't land in your conversation. If you need details, ask the fork explicitly (send it a message with its ID).
+
+**Dependent work doesn't parallelize.** If task B needs task A's result, run them sequentially. Parallelism only saves time when tasks don't block each other.
