@@ -990,7 +990,7 @@ export default function JobsPage() {
             )}
             {sponsorOnly && (
               <button className="active-filter-chip" onClick={() => setSponsorOnly(false)} aria-label="Clear sponsor-only filter">
-                482 sponsor <span aria-hidden>×</span>
+                Likely sponsor <span aria-hidden>×</span>
               </button>
             )}
             {salaryMin && (
@@ -1056,10 +1056,10 @@ export default function JobsPage() {
           <button
             onClick={() => setSponsorOnly(v => !v)}
             className={sponsorOnly ? 'search-chip active' : 'search-chip'}
-            title="Show only employers who sponsor visas (482 / TSS) — accredited sponsors plus listings that explicitly mention sponsorship"
+            title="Show only likely visa sponsors: known sponsors and listings that offer sponsorship, minus any listing that rules it out. Confirm with the employer before applying."
           >
             {sponsorOnly && <EIcon name="tick" size={12} />}
-            Sponsors visa
+            Likely sponsor
           </button>
 
           <button
@@ -1347,9 +1347,9 @@ export default function JobsPage() {
                 onClick={() => setSponsorOnly(v => !v)}
                 className={sponsorOnly ? 'search-chip active' : 'search-chip'}
                 style={{ fontSize: '0.9rem', padding: '0.55rem 1rem' }}
-                title="Sponsors visa (482 / TSS)"
+                title="Likely visa sponsor (482 / SID). Confirm with the employer before applying."
               >
-                {sponsorOnly && <EIcon name="tick" size={13} />}Sponsors visa
+                {sponsorOnly && <EIcon name="tick" size={13} />}Likely sponsor
               </button>
             </div>
 
