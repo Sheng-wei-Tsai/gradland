@@ -1,243 +1,129 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
-// ── Supabase mock (for fetchScrapedJobs via createSupabaseServer) ────────────
-// Chain: from().select().or().gt().gte().not().order().limit()
-const mockRange = vi.fn().mockResolvedValue({ data: [], error: null });
-const mockLimit = vi.fn().mockReturnValue({ range: mockRange });
-const mockIlike = vi.fn();
-const mockOrder  = vi.fn().mockReturnValue({ limit: mockLimit });
-const mockNot    = vi.fn().mockReturnValue({ order: mockOrder });
-const mockGte    = vi.fn().mockReturnValue({ not: mockNot });
-const mockGt     = vi.fn().mockReturnValue({ gte: mockGte });
-const mockOr     = vi.fn().mockReturnValue({ gt: mockGt });
-const mockSelect = vi.fn().mockReturnValue({ or: mockOr });
-const mockFrom   = vi.fn().mockReturnValue({ select: mockSelect });
+// ── Chainable Supabase mock that records every builder call ──────────────────
+type Call = [string, unknown[]];
+let calls: Call[][] = [];
+let listResult: { data: unknown[] | null; count: number | null; error: { message: string } | null };
+let latestResult: { data: unknown };
 
+function builder(index: number) {
+  const recorded: Call[] = [];
+  calls[index] = recorded;
+  const b: Record<string, unknown> = {};
+  for (const m of ['select', 'gt', 'gte', 'eq', 'in', 'or', 'order', 'limit']) {
+    b[m] = (...args: unknown[]) => { recorded.push([m, args]); return b; };
+  }
+  b.range = (...args: unknown[]) => { recorded.push(['range', args]); return Promise.resolve(listResult); };
+  b.maybeSingle = () => Promise.resolve(latestResult);
+  return b;
+}
+
+let fromCount = 0;
 vi.mock('@/lib/auth-server', () => ({
-  createSupabaseServer: vi.fn().mockResolvedValue({ from: mockFrom }),
+  createSupabaseServer: vi.fn(async () => ({ from: vi.fn(() => builder(fromCount++)) })),
 }));
-
-// RAPIDAPI_KEY / SCRAPERAPI_KEY / ADZUNA_APP_ID / ADZUNA_APP_KEY are NOT set in
-// the CI test env, so fetchGoogleJobs, fetchAdzuna, and fetchJSearch all
-// early-return [] without making any fetch calls. Only fetchScrapedJobs runs.
+vi.mock('@/lib/rate-limit-db', () => ({ checkRateLimit: vi.fn(async () => false) }));
 
 const { GET } = await import('@/app/api/jobs/route');
 
-function makeReq(params: Record<string, string> = {}): NextRequest {
-  const sp = new URLSearchParams({ location: 'Sydney', ...params });
-  return new NextRequest(`http://localhost/api/jobs?${sp}`);
-}
+const req = (params: Record<string, string> = {}) =>
+  new NextRequest(`http://localhost/api/jobs?${new URLSearchParams(params)}`);
+const listCalls = () => calls[0];
+const has = (method: string, ...args: unknown[]) =>
+  listCalls().some(([m, a]) => m === method && JSON.stringify(a.slice(0, args.length)) === JSON.stringify(args));
 
-function resetChain(data: unknown[] = [], error: null | { message: string } = null) {
-  mockRange.mockResolvedValue({ data, error });
-  mockLimit.mockReturnValue({ range: mockRange });
-  const query = { order: mockOrder, ilike: mockIlike, limit: mockLimit };
-  mockIlike.mockReturnValue(query);
-  mockOrder.mockReturnValue(query);
-  mockNot.mockReturnValue({ order: mockOrder });
-  mockGte.mockReturnValue({ not: mockNot });
-  mockGt.mockReturnValue({ gte: mockGte });
-  mockOr.mockReturnValue({ gt: mockGt });
-  mockSelect.mockReturnValue({ or: mockOr });
-  mockFrom.mockReturnValue({ select: mockSelect });
-}
-
-const IT_ROW = {
-  id: 'scraped-1', source: 'jora' as const, primary_source: 'jora',
-  sources: null, sponsor_signal: false,
-  title: 'Software Developer', company: 'Acme', location: 'Sydney NSW',
-  description: 'Build software', salary: '$120k',
-  salary_min: 120000, salary_max: 140000,
-  url: 'https://acme.com/jobs/1', category: 'IT', contract_type: 'full-time',
-  created: '2026-05-01T00:00:00Z',
+const ROW = {
+  id: 'job-1', title: 'Graduate Software Engineer', company: 'Canva', location: 'Sydney NSW',
+  state: 'NSW', is_remote: false, description: 'x'.repeat(5000), salary: '$90k – $110k',
+  salary_min: 90000, salary_max: 110000, url: 'https://boards.greenhouse.io/canva/jobs/1',
+  posted_at: '2026-12-07T00:00:00Z', employment_type: 'full-time', seniority: 'graduate',
+  work_rights: 'unspecified', sponsor_signal: false, sponsor_confirmed: false,
+  primary_source: 'greenhouse', source: 'greenhouse',
+  sources: [{ name: 'greenhouse', label: 'Greenhouse', apply_url: 'https://boards.greenhouse.io/canva/jobs/1' }],
+  publisher: null,
 };
 
-describe('GET /api/jobs — AU tab', () => {
-  beforeEach(() => { vi.clearAllMocks(); resetChain(); });
-
-  it('response always contains sources.{scraped,google,adzuna,jsearch} keys', async () => {
-    const res  = await GET(makeReq());
-    const body = await res.json();
-
-    expect(res.status).toBe(200);
-    expect(body).toHaveProperty('sources');
-    expect(body.sources).toHaveProperty('scraped');
-    expect(body.sources).toHaveProperty('google');
-    expect(body.sources).toHaveProperty('adzuna');
-    expect(body.sources).toHaveProperty('jsearch');
-  });
-
-  it('returns all-zero sources when Supabase has no rows', async () => {
-    resetChain([]);
-    const body = await (await GET(makeReq())).json();
-
-    expect(body.sources).toEqual({ scraped: 0, google: 0, adzuna: 0, jsearch: 0 });
-    expect(body.jobs).toEqual([]);
-    expect(body.total).toBe(0);
-  });
-
-  it('sources.scraped equals the number of IT rows returned by Supabase', async () => {
-    resetChain([IT_ROW]);
-    const body = await (await GET(makeReq())).json();
-
-    expect(body.sources.scraped).toBe(1);
-    expect(body.jobs).toHaveLength(1);
-    expect(body.jobs[0].title).toBe('Software Developer');
-  });
-
-  it('non-IT scraped rows are filtered out and not counted in sources.scraped', async () => {
-    const nonITRow = { ...IT_ROW, id: 'scraped-2', title: 'Receptionist', company: 'Hotel' };
-    resetChain([IT_ROW, nonITRow]);
-    const body = await (await GET(makeReq())).json();
-
-    // Receptionist does not match IT_TITLE_RE — only the developer row passes
-    expect(body.sources.scraped).toBe(1);
-    expect(body.jobs.every((j: { title: string }) => j.title !== 'Receptionist')).toBe(true);
-  });
-
-  it('returns 200 with zero sources when Supabase errors', async () => {
-    resetChain([], { message: 'connection refused' });
-    const res  = await GET(makeReq());
-    const body = await res.json();
-
-    expect(res.status).toBe(200);
-    expect(body.sources).toEqual({ scraped: 0, google: 0, adzuna: 0, jsearch: 0 });
-    expect(body.jobs).toEqual([]);
-  });
-
-  it('deduplicates identical title+company rows from Supabase', async () => {
-    const dup = { ...IT_ROW, id: 'scraped-dup', url: 'https://acme.com/jobs/2' };
-    resetChain([IT_ROW, dup]);
-    const body = await (await GET(makeReq())).json();
-
-    // Both rows have same title + company → only 1 survives dedup
-    expect(body.jobs).toHaveLength(1);
-    expect(body.sources.scraped).toBe(1);
-  });
-
-  it('response includes scrapedCount + googleCount + adzunaCount + jsearchCount', async () => {
-    resetChain([IT_ROW]);
-    const body = await (await GET(makeReq())).json();
-
-    expect(body).toHaveProperty('scrapedCount', 1);
-    expect(body).toHaveProperty('googleCount',  0);
-    expect(body).toHaveProperty('adzunaCount',  0);
-    expect(body).toHaveProperty('jsearchCount', 0);
-  });
-
-  it('sanitizes script tags in job descriptions', async () => {
-    const xssRow = { ...IT_ROW, id: 'xss-1', description: '<script>alert(1)</script>React dev' };
-    resetChain([xssRow]);
-    const body = await (await GET(makeReq())).json();
-
-    expect(body.jobs[0].description).not.toContain('<script>');
-    expect(body.jobs[0].description).toContain('React dev');
-  });
-
-  it('sanitizes single-quoted javascript: href in job descriptions', async () => {
-    const xssRow = { ...IT_ROW, id: 'xss-2', description: "<a href='javascript:alert(1)'>click</a>" };
-    resetChain([xssRow]);
-    const body = await (await GET(makeReq())).json();
-
-    expect(body.jobs[0].description).not.toContain("javascript:alert");
-    expect(body.jobs[0].description).toContain("href='#'");
-  });
-
-  it('sanitizes unquoted javascript: href in job descriptions', async () => {
-    const xssRow = { ...IT_ROW, id: 'xss-3', description: '<a href=javascript:alert(1)>click</a>' };
-    resetChain([xssRow]);
-    const body = await (await GET(makeReq())).json();
-
-    expect(body.jobs[0].description).not.toContain('javascript:alert');
-    expect(body.jobs[0].description).toContain('href="#"');
-  });
-
-  it('sanitizes unquoted event-handler attributes in job descriptions', async () => {
-    const xssRow = { ...IT_ROW, id: 'xss-4', description: '<a onclick=alert(1) href="https://example.com">click</a>' };
-    resetChain([xssRow]);
-    const body = await (await GET(makeReq())).json();
-
-    expect(body.jobs[0].description).not.toContain('onclick=');
-    expect(body.jobs[0].description).toContain('href="https://example.com"');
-  });
-
-  it('tab=au is selected by default when tab param is omitted', async () => {
-    resetChain([IT_ROW]);
-    const body = await (await GET(makeReq())).json();
-
-    // AU tab returns sources.scraped — if remote tab were selected it wouldn't call fetchScrapedJobs
-    expect(body.sources).toHaveProperty('scraped');
-    expect(body.sources).toHaveProperty('jsearch');
-  });
-
-  it('strips PostgREST .or() injection characters from location param before building filter', async () => {
-    resetChain([]);
-    await GET(makeReq({ location: 'Sydney,id.eq.foo' }));
-
-    // The .or() call must not contain the raw injection payload
-    const orArg: string = mockOr.mock.calls[0][0];
-    expect(orArg).not.toContain(',id.eq.foo');
-    expect(orArg).toContain('Sydney');
-  });
-
-  it('strips parentheses injection from location param', async () => {
-    resetChain([]);
-    await GET(makeReq({ location: 'Sydney(or(id.is.null))' }));
-
-    const orArg: string = mockOr.mock.calls[0][0];
-    expect(orArg).not.toContain('(or(');
-    expect(orArg).toContain('Sydney');
-  });
+beforeEach(() => {
+  calls = []; fromCount = 0;
+  listResult = { data: [ROW], count: 1, error: null };
+  latestResult = { data: { last_seen_at: '2026-12-08T08:00:00Z' } };
 });
 
- describe('jobs pagination regression', () => {
-  beforeEach(() => { vi.clearAllMocks(); resetChain(); });
-  it('filters keywords before requesting the next database page', async () => {
-    await GET(makeReq({ keywords: 'cloud engineer', page: '2' }));
-    expect(mockIlike).toHaveBeenCalledWith('title', '%cloud%');
-    expect(mockIlike).toHaveBeenCalledWith('title', '%engineer%');
-    expect(mockRange).toHaveBeenCalledWith(60, 119);
+describe('GET /api/jobs', () => {
+  it('returns newest-first jobs with an exact total and last-updated time', async () => {
+    const res = await GET(req());
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toMatchObject({ total: 1, page: 1, pageSize: 25, hasMore: false, lastUpdated: '2026-12-08T08:00:00Z' });
+    expect(body.jobs[0]).toMatchObject({ id: 'job-1', title: 'Graduate Software Engineer', posted_at: '2026-12-07T00:00:00Z' });
+    expect(has('order', 'posted_at', { ascending: false })).toBe(true);
+    expect(listCalls().find(([m]) => m === 'select')?.[1][1]).toEqual({ count: 'exact' });
+    expect(listCalls().some(([m, a]) => m === 'gt' && a[0] === 'expires_at')).toBe(true);
   });
-  it('preserves vacancies in different cities', async () => {
-    resetChain([IT_ROW, { ...IT_ROW, id: 'brisbane', location: 'Brisbane QLD' }]);
-    const body = await (await GET(makeReq())).json();
-    expect(body.jobs).toHaveLength(2);
-  });
-  it('allows another database page without Adzuna results', async () => {
-    resetChain(Array.from({ length: 60 }, (_, i) => ({ ...IT_ROW, id: String(i), company: `Company ${i}` })));
-    expect((await (await GET(makeReq())).json()).hasMore).toBe(true);
-    expect((await (await GET(makeReq({ page: '10' }))).json()).hasMore).toBe(false);
-  });
-});
 
-describe('JSearch pagination', () => {
-  it('advances the existing two-page request and exposes further results', async () => {
-    vi.resetModules();
-    vi.stubEnv('RAPIDAPI_KEY', 'test-only');
-    const fetchMock = vi.fn().mockResolvedValue({
-      ok: true,
-      json: async () => ({ data: Array.from({ length: 20 }, (_, i) => ({
-        job_id: String(i), job_title: 'Software Developer', employer_name: `Employer ${i}`,
-        job_city: 'Sydney', job_apply_link: `https://example.com/jobs/${i}`,
-      })) }),
-    });
-    vi.stubGlobal('fetch', fetchMock);
-    resetChain();
-    try {
-      const { GET: withJSearch } = await import('@/app/api/jobs/route');
-      const body = await (await withJSearch(makeReq({ page: '2' }))).json();
-      expect(fetchMock).toHaveBeenCalledTimes(1);
-      const url = new URL(fetchMock.mock.calls[0][0]);
-      expect(url.searchParams.get('page')).toBe('3');
-      expect(url.searchParams.get('num_pages')).toBe('2');
-      expect(url.searchParams.get('date_posted')).toBe('month');
-      expect(fetchMock.mock.calls[0][1].next.revalidate).toBe(3600);
-      expect(body.hasMore).toBe(true);
-    } finally {
-      vi.unstubAllGlobals();
-      vi.unstubAllEnvs();
-      vi.resetModules();
-    }
+  it('truncates long descriptions in list payloads', async () => {
+    const body = await (await GET(req())).json();
+    expect(body.jobs[0].description).toHaveLength(4000);
+  });
+
+  it('matches each keyword against title or company', async () => {
+    await GET(req({ q: 'react developer' }));
+    expect(has('or', 'title.ilike.%react%,company.ilike.%react%')).toBe(true);
+    expect(has('or', 'title.ilike.%developer%,company.ilike.%developer%')).toBe(true);
+  });
+
+  it('strips PostgREST syntax characters from keywords', async () => {
+    await GET(req({ q: 'dev,id.is.null) (x' }));
+    const ors = listCalls().filter(([m]) => m === 'or').map(([, a]) => String(a[0]));
+    expect(ors.every(o => !o.includes('(') && !o.includes(')') && (o.match(/,/g) ?? []).length === 1)).toBe(true);
+  });
+
+  it('filters by state, accepting city names', async () => {
+    await GET(req({ location: 'Brisbane' }));
+    expect(has('eq', 'state', 'QLD')).toBe(true);
+  });
+
+  it('includes remote roles alongside a state when remote=1', async () => {
+    await GET(req({ location: 'VIC', remote: '1' }));
+    expect(has('or', 'state.eq.VIC,is_remote.eq.true')).toBe(true);
+  });
+
+  it('applies entry-level, visa-holder, type and posted filters', async () => {
+    await GET(req({ level: 'entry', rights: 'visa', type: 'contract', posted: '7' }));
+    expect(has('in', 'seniority', ['intern', 'graduate', 'junior'])).toBe(true);
+    expect(has('in', 'work_rights', ['sponsorship', 'work_rights', 'unspecified'])).toBe(true);
+    expect(has('eq', 'employment_type', 'contract')).toBe(true);
+    expect(listCalls().some(([m, a]) => m === 'gte' && a[0] === 'posted_at')).toBe(true);
+  });
+
+  it('filters sponsorship roles', async () => {
+    await GET(req({ rights: 'sponsor' }));
+    expect(has('eq', 'sponsor_signal', true)).toBe(true);
+  });
+
+  it('ignores invalid filter values instead of passing them to the database', async () => {
+    await GET(req({ type: 'drop table', rights: 'x', posted: '999', salary_min: 'abc', location: 'Mars' }));
+    expect(listCalls().some(([m]) => m === 'eq')).toBe(false);
+    expect(listCalls().some(([m, a]) => m === 'gte' && a[0] === 'posted_at')).toBe(false);
+  });
+
+  it('sorts by salary when asked', async () => {
+    await GET(req({ sort: 'salary' }));
+    expect(has('order', 'salary_max', { ascending: false, nullsFirst: false })).toBe(true);
+  });
+
+  it('paginates with range and reports hasMore', async () => {
+    listResult = { data: [ROW], count: 60, error: null };
+    const body = await (await GET(req({ page: '2' }))).json();
+    expect(has('range', 25, 49)).toBe(true);
+    expect(body.hasMore).toBe(true);
+  });
+
+  it('returns 503 with a friendly message when the database errors', async () => {
+    listResult = { data: null, count: null, error: { message: 'boom' } };
+    const res = await GET(req());
+    expect(res.status).toBe(503);
+    expect((await res.json()).error).toMatch(/temporarily unavailable/);
   });
 });
