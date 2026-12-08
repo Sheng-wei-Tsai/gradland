@@ -1,0 +1,98 @@
+name: Discover Employer Job Boards
+
+# Grows and prunes the employer lists the job scraper reads
+# (data/au-{greenhouse,lever,ashby,smartrecruiters,workable}-slugs.json):
+#  - re-checks every listed board and removes ones that now 404
+#  - tries each company in data/au-employer-candidates.json on the five public
+#    ATS board APIs and adds boards that currently have Australian roles
+# Opens a PR with the changes for review. Add companies to the candidate file
+# to have them checked on the next run.
+
+on:
+  schedule:
+    - cron: '0 22 1 * *'   # 1st of each month, 08:00 AEST
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: discover-employers
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BOT_APP_ID: ${{ secrets.BOT_APP_ID }}
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Discover and verify employer boards
+        env:
+          REPORT_PATH: ${{ runner.temp }}/discovery-report.md
+        run: npx tsx scripts/discover-ats-employers.ts
+
+      - name: Detect changes
+        id: diff
+        run: |
+          if git diff --quiet -- data/; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No employer list changes."
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Verify lists still load (tests)
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: https://dummy.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: dummy-anon-key-ci
+          SUPABASE_SERVICE_ROLE_KEY: dummy-service-role-ci
+          NEXT_PUBLIC_APP_URL: https://gradland.au
+        run: npm test
+
+      # GITHUB_TOKEN-created PRs don't trigger workflows; use the bot app when
+      # configured so the required check runs (same pattern as audit-fix.yml).
+      - name: Mint bot token
+        if: ${{ steps.diff.outputs.changed == 'true' && env.BOT_APP_ID != '' }}
+        id: bot
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+
+      - name: Open PR with updated lists
+        if: steps.diff.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token || secrets.GITHUB_TOKEN }}
+        run: |
+          BRANCH="data/employer-boards-$(date -u +%Y%m%d)"
+          git config user.name "gradland-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add data/
+          git commit -m "chore(jobs): update employer job board lists $(date -u +%Y-%m-%d)" \
+            -m "- Automated by .github/workflows/discover-employers.yml
+          - Every added board had Australian roles when checked; removed boards returned 404"
+          git push -f origin "$BRANCH"
+          {
+            cat "$RUNNER_TEMP/discovery-report.md"
+            echo
+            echo "If the required **Security & Build Check** never starts (PR opened with \`GITHUB_TOKEN\`), close and reopen this PR to trigger it."
+          } > "$RUNNER_TEMP/pr-body.md"
+          gh pr create \
+            --title "chore(jobs): employer job board lists $(date -u +%Y-%m-%d)" \
+            --body-file "$RUNNER_TEMP/pr-body.md" \
+            || echo "PR may already exist for $BRANCH — skipping."
