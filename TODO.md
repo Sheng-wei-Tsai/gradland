@@ -3268,3 +3268,35 @@ The 2026-12-02 analyst ran against either an in-flight branch that never merged 
 - 2026-06-24 (166 days): `rateLimitResponse` + `account/delete` CSRF-ordering items.
 - 2026-06-19 (170 days): contact-route Sentry-capture + channel-videos `pageToken`-validator — pairs 1:1 with yesterday's `/api/learn/videos` sibling.
 - 2026-06-18 terminal-lab contrast; 2026-06-16 streaming try/catch; 2026-06-15 SVG aria-label; 2026-06-13 email try/catch.
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-08
+
+> Fresh scan — `tsc --noEmit` clean (exit 0), `npm audit --audit-level=moderate` reports `found 0 vulnerabilities`, every AI-calling route re-verified as guarded by `requireSubscription()` + `checkEndpointRateLimit()`, every mutating route has `assertSameOrigin`, every API route under `app/api/` has a corresponding `__tests__/api/*.test.ts` (44 route tests). No source-code changes since 2026-12-07 — all 5 commits (`a0c4f85` diagrams, `3fda6d5` digest, `88e4b27` post, `af91106` claude-skills, `23bc47d` githot) are content-only. The daily "NO LIMIT" grep hits all re-verified as false positives (`.maybeSingle()`, inserts, upserts, deletes, counted queries). CSP / HSTS / image remotePatterns / env-var diff all unchanged. The 2026-12-07 housekeeping item at TODO line 3251 — delete the 7 provably-dead 2026-12-02 items — is **still unfixed** and remains the single highest-value 2-minute change on the backlog (it unblocks every future analyst and implementation triage pass). **One genuinely new finding today**: two `<Image>` call sites render a user's profile picture with the redundant placeholder `alt="avatar"` next to the user's visible name — screen readers announce "avatar, image, [name]" which doubles up on the name already read from the adjacent text. The correct pattern (`alt=""` for decorative sibling imagery) is already used two directories over in `components/PersonalisedHero.tsx:202`, so this is a consistency fix, not a design decision.
+
+### Tasks added to TODO.md
+- One a11y consistency item — redundant `alt="avatar"` on profile-picture `<Image>` next to visible name text [a11y].
+
+### Accessibility (redundant alt text next to visible name)
+- [ ] Change `alt="avatar"` to `alt=""` on the profile `<Image>` at `app/dashboard/page.tsx:121` AND `components/Header.tsx:303` — in both call sites the user's full name or email is rendered as adjacent visible text (`app/dashboard/page.tsx:128` renders `{user.user_metadata?.full_name ?? user.email}` as the sibling heading; `components/Header.tsx` renders the user name beside/inside the same menu row), so the avatar is purely decorative and the current alt causes screen readers to announce "avatar, image, [name]" (redundant with the name they are about to read). The correct pattern is already in use at `components/PersonalisedHero.tsx:202` (`alt=""`). `app/dashboard/profile/page.tsx:200` uses the alternate correct pattern (`alt={fullName}`) because no sibling name text is rendered there — leave it. 2-char fix × 2 call sites, no test needed (visual re-render + VoiceOver/NVDA spot-check verifies) [a11y]
+
+### Reminders (still-open genuine backlog items confirmed by direct source inspection today — unchanged from 2026-12-07 since no source commits landed)
+- 2026-12-07: delete 7 stale 2026-12-02 items at TODO line 3251 — still unfixed; blocks every future triage pass with dead pointers. **HIGHEST-VALUE 2-minute change on the backlog.**
+- 2026-12-06: pageToken validator on `/api/learn/videos` at TODO line 3206 — still unfixed at `app/api/learn/videos/route.ts:65`.
+- 2026-12-04: dashboard alerts DELETE `res.ok` guard at TODO line 3174 — still unfixed at `app/dashboard/page.tsx:336-337`.
+- 2026-12-04: profile DELETE guard at TODO line 3175 — still unfixed at `app/dashboard/profile/page.tsx:165-168`.
+- 2026-12-03: HTML-entity bugs at `app/contact/ContactForm.tsx:56` + `app/cookies/page.tsx:15` (TODO lines 3140-3141) — still unfixed.
+- 2026-12-03: ✕ close button missing `aria-label` at `app/jobs/page.tsx:1260` (TODO line 3144) — still unfixed.
+- 2026-11-30: share-card `parseInt` NaN propagation at `app/api/interview/share-card/route.tsx:10-12` (TODO line 3033) — still open, 8 days old; public OG image can render literal `NaN`.
+- 2026-11-29: contact-route email subject CRLF strip at TODO line 2982 — still open, 9 days old.
+- 2026-11-29: log-error empty-message guard at TODO line 2985 — still open, 9 days old.
+- 2026-11-28: consolidated `setRole`+`banUser` try/finally + `res.ok` guard at TODO line 2937 — still open, 10 days old; sibling bug class spans FOUR routes (admin setRole, admin banUser, dashboard alerts DELETE, dashboard profile DELETE).
+- 2026-07-10 (151 days): AI SDK timeout sweep at TODO lines 2886-2889.
+- 2026-07-09 (152 days): OpenAI SDK timeout sweep at TODO lines 2844-2851 (8 sites).
+- 2026-07-07 (154 days): `hello@gradland.au` → `admin@gradland.au` at TODO line 2785.
+- 2026-07-04 (157 days): JSearch/ScraperAPI/Jobicy/Adzuna/Remotive timeout items at TODO lines 2694-2698 — **HIGHEST-VALUE unfixed backlog item**, 0 `AbortSignal.timeout` occurrences in `app/api/jobs/route.ts`.
+- 2026-07-03: Internet Archive RSS timeout at TODO line 2672.
+- 2026-06-24 (167 days): `rateLimitResponse` + `account/delete` CSRF-ordering items.
+- 2026-06-19 (171 days): contact-route Sentry-capture + channel-videos `pageToken`-validator — pairs 1:1 with the 2026-12-06 `/api/learn/videos` sibling.
+- 2026-06-18 terminal-lab contrast; 2026-06-16 streaming try/catch; 2026-06-15 SVG aria-label; 2026-06-13 email try/catch.
