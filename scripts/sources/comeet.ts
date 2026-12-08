@@ -75,7 +75,7 @@ async function fetchBoard(e: ComeetEntry): Promise<RawSourceJob[]> {
         company:    e.company,
         location:   isAULocation(loc) ? loc : (remote ? 'Remote (AU)' : 'Australia'),
         url,
-        created:    p.date_opened ?? p.created_at ?? new Date().toISOString(),
+        created:    p.date_opened ?? p.created_at ?? null,
       });
     }
     return out;

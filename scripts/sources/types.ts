@@ -1,42 +1,47 @@
 /**
  * Shared types + helpers for per-source scrapers in scripts/sources/.
  *
- * Each source returns `RawSourceJob[]` — the orchestrator (`scrape-au-jobs.ts`)
- * passes them through `makeJob()` to materialise full `ScrapedJob` records.
+ * Each source returns `RawSourceJob[]`. The orchestrator (`scrape-au-jobs.ts`)
+ * normalises them (IT filter, AU location, dates, salary, work rights) via
+ * lib/jobs/classify.ts and merges duplicates across sources.
  */
 
+import { isITTitle, isAustralianLocation } from '../../lib/jobs/classify';
+
 export interface RawSourceJob {
-  source:       string;
-  externalId:   string;
-  title:        string;
-  company:      string;
-  location:     string;
-  url:          string;
-  description?: string;
-  salary?:      string | null;
-  salary_min?:  number | null;
-  salary_max?:  number | null;
-  created?:     string;
+  source:          string;
+  externalId:      string;
+  title:           string;
+  company:         string;
+  location:        string;
+  url:             string;
+  description?:    string;
+  salary?:         string | null;
+  salary_min?:     number | null;
+  salary_max?:     number | null;
+  /** Posting date from the source: ISO, epoch, or relative text ("Posted 3 Days Ago"). */
+  created?:        string | number | null;
+  remote?:         boolean;
+  employmentType?: string | null;
+  /** Original job board when the source is an aggregator (e.g. "SEEK" via JSearch). */
+  publisher?:      string | null;
 }
 
-const IT_TITLE_RE = /\b(developer|engineer|devops|architect|analyst|scientist|dba|database|software|frontend|backend|fullstack|full.?stack|qa|tester|testing|security|cloud|aws|azure|gcp|machine.?learning|data|python|java|javascript|react|node|php|ruby|golang|kotlin|mobile|android|ios|sre|platform|infrastructure|network|systems|it.?support|helpdesk|cyber|soc|scrum|agile|product.?manager|ux|ui.?ux|devSecOps|ict|technology)\b/i;
-
+/** IT role title — the single shared rule (lib/jobs/classify.ts). */
 export function isITJob(title: string): boolean {
-  return IT_TITLE_RE.test(title);
+  return isITTitle(title);
 }
 
-const AU_LOC_RE = /\b(australia|sydney|melbourne|brisbane|perth|adelaide|canberra|hobart|darwin|gold.?coast|newcastle|wollongong|geelong|nsw|vic|qld|wa|sa|act|tas|nt|remote.*au|aus|au)\b/i;
-
-export function isAULocation(loc: string | undefined): boolean {
-  if (!loc) return false;
-  return AU_LOC_RE.test(loc);
+/** Australian location — strict, so "Seattle, WA" is not Western Australia. */
+export function isAULocation(loc: string | undefined | null): boolean {
+  return isAustralianLocation(loc);
 }
 
 export function sleep(ms: number): Promise<void> {
   return new Promise(r => setTimeout(r, ms));
 }
 
-const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36';
+const UA = 'Mozilla/5.0 (compatible; GradlandJobsBot/1.0; +https://gradland.au)';
 
 export async function fetchJSON<T>(url: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(url, {
@@ -48,6 +53,11 @@ export async function fetchJSON<T>(url: string, init: RequestInit = {}): Promise
       ...(init.headers ?? {}),
     },
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`);
+  if (!res.ok) throw new Error(`HTTP ${res.status} ${url.replace(/(app_key|api_key|app_id)=[^&]+/g, '$1=***')}`);
   return res.json() as Promise<T>;
+}
+
+/** Turn a board slug like "culture-amp" into "Culture Amp" when the API has no company name. */
+export function prettySlug(slug: string): string {
+  return slug.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 }
