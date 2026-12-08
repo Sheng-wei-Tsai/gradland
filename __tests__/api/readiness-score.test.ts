@@ -4,6 +4,7 @@ const mockGetUser = vi.fn().mockResolvedValue({ data: { user: null }, error: nul
 
 // Expose mockUpsert so the error-path test can override the .then() behaviour
 const mockUpsert = vi.fn().mockResolvedValue({ error: null });
+const mockMaybeSingle = vi.fn().mockResolvedValue({ data: null });
 
 vi.mock('@/lib/auth-server', () => ({
   createSupabaseServer: vi.fn().mockResolvedValue({
@@ -16,7 +17,7 @@ vi.mock('@/lib/auth-server', () => ({
       order:       vi.fn().mockReturnThis(),
       lte:         vi.fn().mockReturnThis(),
       limit:       vi.fn().mockReturnThis(),
-      maybeSingle: vi.fn().mockResolvedValue({ data: null }),
+      maybeSingle: mockMaybeSingle,
       upsert:      mockUpsert,
     }),
   }),
@@ -76,8 +77,21 @@ describe('GET /api/readiness-score', () => {
     });
   });
 
+  it('does not record a snapshot when every component is zero', async () => {
+    mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'test-user-id' } }, error: null });
+    mockUpsert.mockClear();
+
+    const res = await GET();
+    expect(res.status).toBe(200);
+    expect((await res.json()).score).toBe(0);
+    expect(mockUpsert).not.toHaveBeenCalled();
+  });
+
   it('logs console.error when readiness_snapshots upsert errors', async () => {
     mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'test-user-id' } }, error: null });
+    // First maybeSingle() is the profile lookup — give the user some interview XP
+    // so the score is non-zero and a snapshot is written.
+    mockMaybeSingle.mockResolvedValueOnce({ data: { onboarding_role: null, interview_xp: 250, interview_level: 2 } });
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
     // Synchronous thenable so the callback runs before the response is checked
     mockUpsert.mockImplementationOnce(() => ({
