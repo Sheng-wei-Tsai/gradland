@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
 import { supabase } from '@/lib/supabase';
 import { InterviewRole, getLevelFromXp, XP_LEVELS, STAGE_XP_VALUES } from '@/lib/interview-roles';
+import { formatSuperRate } from '@/lib/au-facts';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -1307,7 +1308,7 @@ I'm very open to discussing the full package — I want to find something that w
                 <div>
                   <p style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--gold)', marginBottom: '0.3rem' }}>AU salary benchmark for {role.title}</p>
                   <p style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--brown-dark)', marginBottom: '0.2rem' }}>{role.salaryRange} base</p>
-                  <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>+ 11.5% superannuation on top · quoted exclusive of super</p>
+                  <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>+ {formatSuperRate()} superannuation on top · quoted exclusive of super</p>
                 </div>
               </div>
 
@@ -1315,7 +1316,7 @@ I'm very open to discussing the full package — I want to find something that w
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.5rem', marginBottom: '1.25rem' }}>
                 {[
                   { item: 'Base salary', yes: true },
-                  { item: 'Superannuation (11.5%)', yes: false },
+                  { item: `Superannuation (${formatSuperRate()})`, yes: false },
                   { item: 'WFH / flexible hours', yes: true },
                   { item: 'Learning & conf budget', yes: true },
                   { item: 'Extra annual leave', yes: true },

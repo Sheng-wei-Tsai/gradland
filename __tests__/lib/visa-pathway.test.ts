@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { calculatePoints, analysePathways } from '@/lib/visa-pathway';
 import type { PathwayInput } from '@/lib/visa-pathway';
-import { CSIT_2025, SSIT_2025 } from '@/lib/visa-rules';
+import { CSIT_AMOUNT, SSIT_AMOUNT } from '@/lib/visa-rules';
 
 // Typical software-developer profile: 70 base points, on CSOL, NSW resident.
 // Base breakdown: age 25-32 (30) + proficient English (10) + bachelor (15)
@@ -13,7 +13,7 @@ const BASE: PathwayInput = {
   experienceYears: 3,
   englishLevel:   'proficient',
   educationLevel: 'bachelor-or-master',
-  salary:         CSIT_2025 + 5_000, // above CSIT, below SSIT → 5 bonus pts
+  salary:         CSIT_AMOUNT + 5_000, // above CSIT, below SSIT → 5 bonus pts
   state:          'NSW',
 };
 
@@ -111,12 +111,12 @@ describe('calculatePoints', () => {
   describe('salary bonus', () => {
     it('salary >= SSIT gives 10 bonus points', () => {
       // 30 + 10 + 15 + 10 + 10 = 75
-      expect(calculatePoints({ ...BASE, salary: SSIT_2025 }).base).toBe(75);
+      expect(calculatePoints({ ...BASE, salary: SSIT_AMOUNT }).base).toBe(75);
     });
 
     it('salary below CSIT gives 0 bonus and no Salary entry in breakdown', () => {
       // 30 + 10 + 15 + 10 + 0 = 65
-      const pts = calculatePoints({ ...BASE, salary: CSIT_2025 - 1 });
+      const pts = calculatePoints({ ...BASE, salary: CSIT_AMOUNT - 1 });
       expect(pts.base).toBe(65);
       expect(pts.breakdown.some(b => b.category.includes('Salary'))).toBe(false);
     });
@@ -150,7 +150,7 @@ describe('analysePathways', () => {
 
     it('close when base points in [60, 70)', () => {
       // salary below CSIT removes 5 bonus pts → base = 65 (close: ≥60 but <70)
-      const visa = analysePathways({ ...BASE, salary: CSIT_2025 - 1 })
+      const visa = analysePathways({ ...BASE, salary: CSIT_AMOUNT - 1 })
         .pathways.find(p => p.visa === '189')!;
       expect(visa.verdict).toBe('close');
     });
@@ -199,7 +199,7 @@ describe('analysePathways', () => {
     });
 
     it('blocked when salary < CSIT', () => {
-      const visa = analysePathways({ ...BASE, salary: CSIT_2025 - 1 })
+      const visa = analysePathways({ ...BASE, salary: CSIT_AMOUNT - 1 })
         .pathways.find(p => p.visa === '482')!;
       expect(visa.verdict).toBe('blocked');
       expect(visa.missing.some(m => m.includes('CSIT'))).toBe(true);
@@ -212,7 +212,7 @@ describe('analysePathways', () => {
     });
 
     it('visaName contains "Specialist Skills" when salary >= SSIT', () => {
-      const visa = analysePathways({ ...BASE, salary: SSIT_2025 })
+      const visa = analysePathways({ ...BASE, salary: SSIT_AMOUNT })
         .pathways.find(p => p.visa === '482')!;
       expect(visa.visaName).toContain('Specialist Skills');
     });
@@ -238,7 +238,7 @@ describe('analysePathways', () => {
     });
 
     it('blocked when experience < 1yr and salary < CSIT', () => {
-      const visa = analysePathways({ ...BASE, experienceYears: 0, salary: CSIT_2025 - 10_000 })
+      const visa = analysePathways({ ...BASE, experienceYears: 0, salary: CSIT_AMOUNT - 10_000 })
         .pathways.find(p => p.visa === '186')!;
       expect(visa.verdict).toBe('blocked');
     });

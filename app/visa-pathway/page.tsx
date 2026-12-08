@@ -1,6 +1,7 @@
 'use client';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { CSIT, audLabel, financialYearLabel } from '@/lib/au-facts';
 
 const PathwayPlanner = dynamic(() => import('./PathwayPlanner'), { ssr: false });
 
@@ -50,7 +51,7 @@ export default function VisaPathwayPage() {
         fontSize: '0.74rem', color: 'var(--text-muted)', lineHeight: 1.6,
       }}>
         <strong>Disclaimer:</strong> This is a planning tool, not migration advice. Visa rules change with each annual budget;
-        the engine reflects rules as of the 2025–26 program year (CSIT A$76,515; CSOL active from 7 Dec 2024). For binding
+        salary thresholds use the {financialYearLabel(CSIT)} values (CSIT {audLabel(CSIT)}), but occupation lists and points rules can lag behind each program year. For binding
         guidance, consult a registered migration agent (MARA). Always cross-check at{' '}
         <a href="https://immi.homeaffairs.gov.au/visas/working-in-australia" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--terracotta)' }}>
           immi.homeaffairs.gov.au

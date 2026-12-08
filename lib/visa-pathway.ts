@@ -15,14 +15,14 @@
  *     https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-independent-189/points-table
  *   - Core Skills Occupation List (CSOL) — replaced MLTSSL/STSOL on 7 Dec 2024
  *     https://immi.homeaffairs.gov.au/visas/working-in-australia/skills-in-demand-visa/core-skills-occupation-list
- *   - 482 SID Core Skills stream (CSIT $76,515 from 7 Jul 2025)
+ *   - 482 SID Core Skills stream (CSIT from lib/au-facts.ts, indexed each 1 July)
  *   - State nomination occupation lists — refreshed each ~Jul/Sep
  *
  * The data tables below are deliberately small and explicit so review is
  * cheap when annual rule changes land. Update notes in supabase/README.md.
  */
 
-import { CSIT_2025, SSIT_2025 } from './visa-rules';
+import { CSIT_AMOUNT, SSIT_AMOUNT } from './visa-rules';
 import type { VisaStatus } from './visa-rules';
 
 // ── INPUT ────────────────────────────────────────────────────────────────
@@ -147,8 +147,8 @@ function experiencePoints(years: number): number {
 function salaryBonusPoints(salary: number): number {
   // Not a points-test category but used by 491/186 viability: salaries above
   // CSIT clear sponsor floor; SSIT salaries unlock Specialist Skills stream.
-  if (salary >= SSIT_2025) return 10;
-  if (salary >= CSIT_2025) return 5;
+  if (salary >= SSIT_AMOUNT) return 10;
+  if (salary >= CSIT_AMOUNT) return 5;
   return 0;
 }
 
@@ -305,15 +305,15 @@ export function analysePathways(input: PathwayInput): PathwayAnalysis {
   pathways.push((() => {
     const missing: string[] = [];
     if (!onCSOL)                       missing.push('Occupation not on CSOL — ineligible for Core Skills 482');
-    if (input.salary < CSIT_2025)      missing.push(`Salary A$${input.salary.toLocaleString()} below CSIT A$${CSIT_2025.toLocaleString()}`);
+    if (input.salary < CSIT_AMOUNT)      missing.push(`Salary A$${input.salary.toLocaleString()} below CSIT A$${CSIT_AMOUNT.toLocaleString()}`);
     if (input.experienceYears < 1)     missing.push('Need at least 1 year of relevant skilled experience');
 
-    const blocked = !onCSOL || input.salary < CSIT_2025 || input.experienceYears < 1;
-    const close   = !blocked && input.salary < CSIT_2025 * 1.05;
+    const blocked = !onCSOL || input.salary < CSIT_AMOUNT || input.experienceYears < 1;
+    const close   = !blocked && input.salary < CSIT_AMOUNT * 1.05;
 
     const verdict: PathwayVerdict = blocked ? 'blocked' : close ? 'close' : 'eligible';
 
-    const stream = input.salary >= SSIT_2025 ? 'Specialist Skills' : 'Core Skills';
+    const stream = input.salary >= SSIT_AMOUNT ? 'Specialist Skills' : 'Core Skills';
 
     return {
       visa: '482' as const,
@@ -323,7 +323,7 @@ export function analysePathways(input: PathwayInput): PathwayAnalysis {
       pointsRequired: null,
       missing,
       next: verdict === 'eligible'
-        ? `Find an accredited sponsor — push your offer above A$${CSIT_2025.toLocaleString()} (CSIT) and lock in ${stream} stream.`
+        ? `Find an accredited sponsor — push your offer above A$${CSIT_AMOUNT.toLocaleString()} (CSIT) and lock in ${stream} stream.`
         : verdict === 'close'
           ? 'Negotiate offer above CSIT to clear the threshold with margin (10% buffer recommended).'
           : !onCSOL
@@ -339,15 +339,15 @@ export function analysePathways(input: PathwayInput): PathwayAnalysis {
   pathways.push((() => {
     const missing: string[] = [];
     const onTRT = input.currentVisa === 'working' && input.experienceYears >= 2;
-    const directEntry = input.experienceYears >= 3 && onCSOL && input.salary >= CSIT_2025;
+    const directEntry = input.experienceYears >= 3 && onCSOL && input.salary >= CSIT_AMOUNT;
 
     if (!onCSOL && !onTRT)               missing.push('Occupation not on CSOL (Direct Entry route)');
-    if (input.salary < CSIT_2025)        missing.push(`Salary below CSIT A$${CSIT_2025.toLocaleString()}`);
+    if (input.salary < CSIT_AMOUNT)        missing.push(`Salary below CSIT A$${CSIT_AMOUNT.toLocaleString()}`);
     if (!directEntry && !onTRT)          missing.push('Need 2 yr at a 482 sponsor (TRT) or 3+ yr experience (Direct Entry)');
 
     const verdict: PathwayVerdict =
       onTRT || directEntry ? 'eligible' :
-      input.experienceYears >= 1 && input.salary >= CSIT_2025 * 0.95 ? 'close' : 'blocked';
+      input.experienceYears >= 1 && input.salary >= CSIT_AMOUNT * 0.95 ? 'close' : 'blocked';
 
     return {
       visa: '186' as const,
