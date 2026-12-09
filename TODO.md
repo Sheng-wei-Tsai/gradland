@@ -277,7 +277,8 @@
 - [x] Baseline run ✅ 2026-11-30. Found: Sonnet 4.6 with `max_tokens: 2048` cut off 34/36 outputs (6% pass, US$0.04/analysis). Fix: Claude Haiku 5.5, thinking off, `max_tokens: 4096` → 83% pass (30/36), every valid output passed all quality checks, prompt injection resisted 3/3, mean score spread 1.8 points, US$0.002/analysis. Report: `evals/resume-analyser/results/baseline.md`
 - [x] Structured outputs (`output_config.format` JSON schema); readiness and label are now computed in code, so the model can no longer return a bad `interviewReadiness` ✅ 2026-12-09
 - [x] `temperature: 0` comparison dropped: Haiku 5.5 rejects non-default sampling parameters on API version 2026-10-21, and the score spread is already low ✅ 2026-12-09
-- [ ] Re-run the eval with a real key on the v2 rubric (`npm run eval:resume -- --label v2-rubric`) and record pass rate and quote-found rate in `docs/audits/2026-12-09-verification-log.md`
+- [x] Eval on the v2 rubric with real Claude in CI: 12/12 pass, 100% schema-valid, 100% quotes found, US$0.001 per analysis ✅ 2026-12-09
+- [ ] Run 3 per case to measure score spread (two single CI runs differed by up to 7 points)
 
 ### Resume analyser v2 — explainable, sourced scoring (audit 2026-12-08 item 7)
 **Why:** The score was whatever the model said, with no rules, no quotes and unsourced claims ("6 seconds", "beat 90%", JSA 2024 shortage data). Users could not check any of it.
