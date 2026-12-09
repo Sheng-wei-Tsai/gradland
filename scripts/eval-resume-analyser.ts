@@ -14,7 +14,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import Anthropic from '@anthropic-ai/sdk';
-import { RESUME_ANALYSER_MODEL } from '../lib/resume-analyser';
+import { RESUME_ANALYSER_MODEL, type ResumeAnalysis } from '../lib/resume-analyser';
 import { analyseResumePdf } from '../lib/resume-analysis-run';
 import { costUsd, gradeRun, summarise, type EvalCase, type GradeInput, type RunGrade } from '../evals/resume-analyser/graders';
 
@@ -48,7 +48,7 @@ const client = new Anthropic();
 const jobs = cases.flatMap((c) => Array.from({ length: runs }, (_, i) => ({ c, i })));
 const grades: RunGrade[] = [];
 /** Full analyses, kept so a reviewer can read what each run told the user. */
-const results: Array<{ caseId: string; run: number; analysis: unknown }> = [];
+const results: Array<{ caseId: string; run: number; analysis: ResumeAnalysis }> = [];
 let inputTokens = 0;
 let outputTokens = 0;
 const started = Date.now();
@@ -128,6 +128,30 @@ async function main() {
     '|---|---|---|---|---|',
     ...s.cases.map((c) => `| ${c.caseId} | ${c.passes}/${c.runs} | ${c.scores.join(', ') || '-'} | ${c.spread} | ${c.failedChecks.join('<br>') || ''} |`),
     '',
+    '## What the analyser said (first run of each case)',
+    '',
+    'Ratings are 0–3. A quote marked ✗ was not found in the PDF text.',
+    '',
+    ...cases.flatMap((c) => {
+      const a = results.find((r) => r.caseId === c.id)?.analysis;
+      if (!a) return [`### ${c.id}`, '', 'No valid analysis.', ''];
+      const cell = (t: string) => t.replace(/\|/g, '\\|').replace(/\n/g, ' ');
+      const flagged = a.checks.filter((k) => k.status !== 'pass').map((k) => `${k.status} ${k.id}`);
+      return [
+        `### ${c.id}: ${a.overallScore} (${a.scoreLabel}, ${a.interviewReadiness})`,
+        '',
+        `Content ${a.contentScore} · checks ${a.checksScore} · flagged: ${flagged.join(', ') || 'none'}`,
+        '',
+        `> ${cell(a.summary)}`,
+        '',
+        '| Criterion | Rating | Feedback | Quote |',
+        '|---|---|---|---|',
+        ...a.criteria.map((k) => `| ${k.label} | ${k.rating} | ${cell(k.feedback)} | ${k.evidence.map((q) => `${q.found ? '✓' : '✗'} "${cell(q.quote)}"`).join('<br>')} |`),
+        '',
+        `Actions: ${a.actionItems.map((x) => `[${x.priority}] ${cell(x.action)}`).join(' · ')}`,
+        '',
+      ];
+    }),
   ].join('\n');
 
   fs.mkdirSync(path.join(EVAL_DIR, 'results'), { recursive: true });
