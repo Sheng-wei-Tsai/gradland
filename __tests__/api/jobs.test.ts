@@ -86,6 +86,20 @@ describe('GET /api/jobs — AU tab', () => {
     expect(body.jobs[0].title).toBe('Software Developer');
   });
 
+  it('drops the sponsor flag from a listed sponsor whose ad says sponsorship is not available', async () => {
+    resetChain([{ ...IT_ROW, sponsor_signal: true, description: 'Visa sponsorship is not available for this role.' }]);
+    const body = await (await GET(makeReq())).json();
+
+    expect(body.jobs[0].sponsor_signal).toBe(false);
+  });
+
+  it('keeps the sponsor flag on a listed sponsor whose ad is silent about visas', async () => {
+    resetChain([{ ...IT_ROW, sponsor_signal: true }]);
+    const body = await (await GET(makeReq())).json();
+
+    expect(body.jobs[0].sponsor_signal).toBe(true);
+  });
+
   it('non-IT scraped rows are filtered out and not counted in sources.scraped', async () => {
     const nonITRow = { ...IT_ROW, id: 'scraped-2', title: 'Receptionist', company: 'Hotel' };
     resetChain([IT_ROW, nonITRow]);

@@ -33,6 +33,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${BASE_URL}/interview-prep`,  lastModified: now, priority: 0.8 },
     { url: `${BASE_URL}/cover-letter`,    lastModified: now, priority: 0.7 },
     { url: `${BASE_URL}/resume`,          lastModified: now, priority: 0.7 },
+    { url: `${BASE_URL}/resume-analyser/how-it-works`, lastModified: now, priority: 0.6 },
     { url: `${BASE_URL}/learn`,           lastModified: now, priority: 0.7 },
   ];
 

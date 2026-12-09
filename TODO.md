@@ -80,6 +80,18 @@
 
 ## 🔴 Priority 0 — Blocking Launch
 
+### Visa points calculator rebuilt on official data (2026-12-09) — audit item 5 — ✅ Done 2026-12-09 (PR #825)
+- **Why:** the Pathway Planner added salary "bonus points" (salary is not a points category), skipped half the points table, let 45+ score, allowed 189 for STSOL occupations (Web Developer, Software Tester), invented a per-state nomination list, and told a Software Engineer at 70 points to "lodge an EOI now" although the 15 Oct 2026 round invited no software occupations at all.
+- **What:** full Home Affairs points table (partner, Australian study, Professional Year, NAATI, regional study, specialist education; separate Australian / overseas employment ladders capped at 20); under-45 and Competent English gates; real per-visa occupation lists; 189 verdict from the latest round cutoffs; state nomination counts instead of a made-up state list; new `eoi-only` verdict; points breakdown shown in the UI; PTE labels for tests from 7 Aug 2025; dated data covered by a freshness test.
+- **Files:** `lib/skilled-migration-data.ts` (new), `lib/visa-pathway.ts`, `lib/au-facts.ts`, `app/api/visa/pathway/route.ts`, `app/visa-pathway/PathwayPlanner.tsx`, `app/visa-pathway/page.tsx`, tests.
+
+### Trust audit fixes (2026-12-08) — top 4 of `docs/audits/2026-12-08-feature-trust-audit.md` — ✅ Done 2026-12-08 (PR #825)
+- **Why:** tools gave wrong answers on the questions international grads care about most (will they sponsor, does my salary clear the threshold).
+1. Sponsor detection: listings that deny sponsorship ("not available", "unable to offer", citizenship / clearance required) were tagged as sponsors; badge promised "Sponsors visa". Files: `lib/sponsor-detect.ts`, `app/api/jobs/route.ts`, `components/SponsorBadge.tsx`, `app/jobs/page.tsx`.
+2. Dated AU facts: CSIT / SSIT were 2025–26 values (now A$79,423 / A$146,576 for 2026–27), super was 11.5% (12% since 1 July 2025). Move to one module with source and validity dates. Files: `lib/au-facts.ts`, `lib/visa-rules.ts`, UI copy that hardcodes them.
+3. Freshness gate: a test fails once any fact passes its `validUntil`, so stale figures can't ship silently.
+4. Nav "Check my resume" went to the owner's personal resume; point it at `/dashboard/resume-analyser`, and make the `/resume` job-match copy say whose resume it scores.
+
 ### Weekly audit workflow validation repair — ✅ Done 2026-11-15
 - Repair invalid YAML in multiline commit/PR text and use an environment variable for the optional bot-token condition so GitHub can start the workflow.
 - Files: `.github/workflows/audit-fix.yml`, `__tests__/scripts/audit-workflow.test.ts`, `TODO.md`. Validated YAML and embedded shell syntax; `npm run check` passed with 1,043 tests and production build. Awaiting commit/push and GitHub execution.
@@ -263,8 +275,19 @@
 - [x] `scripts/eval-resume-analyser.ts` (`npm run eval:resume`): runs every case N times, writes a Markdown + JSON report (pass rate, schema validity, score spread, tokens, cost); stops without a report on billing/auth errors ✅ 2026-11-30
 - [x] `.github/workflows/eval-resume-analyser.yml`: runs on PRs that touch the analyser or evals; fails below 80% pass rate ✅ 2026-11-30
 - [x] Baseline run ✅ 2026-11-30. Found: Sonnet 4.6 with `max_tokens: 2048` cut off 34/36 outputs (6% pass, US$0.04/analysis). Fix: Claude Haiku 5.5, thinking off, `max_tokens: 4096` → 83% pass (30/36), every valid output passed all quality checks, prompt injection resisted 3/3, mean score spread 1.8 points, US$0.002/analysis. Report: `evals/resume-analyser/results/baseline.md`
-- [ ] Structured outputs (`output_config.format` JSON schema) to remove the remaining 6 format failures (3 invalid JSON, 3 bad `interviewReadiness` values); re-run the eval
-- [ ] `temperature: 0` comparison dropped: Haiku 5.5 rejects non-default sampling parameters on API version 2026-10-21, and the score spread is already low
+- [x] Structured outputs (`output_config.format` JSON schema); readiness and label are now computed in code, so the model can no longer return a bad `interviewReadiness` ✅ 2026-12-09
+- [x] `temperature: 0` comparison dropped: Haiku 5.5 rejects non-default sampling parameters on API version 2026-10-21, and the score spread is already low ✅ 2026-12-09
+- [x] Eval on the v2 rubric with real Claude in CI: 12/12 pass, 100% schema-valid, 100% quotes found, US$0.001 per analysis ✅ 2026-12-09
+- [ ] Run 3 per case to measure score spread (two single CI runs differed by up to 7 points)
+
+### Resume analyser v2 — explainable, sourced scoring (audit 2026-12-08 item 7)
+**Why:** The score was whatever the model said, with no rules, no quotes and unsourced claims ("6 seconds", "beat 90%", JSA 2024 shortage data). Users could not check any of it.
+**Files:** `lib/resume-checks.ts`, `lib/resume-sources.ts`, `lib/resume-pdf.ts`, `lib/resume-analysis-run.ts`, `lib/resume-analyser.ts`, `app/api/resume-analyse/route.ts`, `app/dashboard/resume-analyser/page.tsx`, `app/resume-analyser/how-it-works/page.tsx`
+- [x] 17 rule-based checks on the PDF text layer, split into what ATS software reads and what a recruiter checks first, each with evidence quoted from the resume and a source ✅ 2026-12-09
+- [x] Claude rates a published 5-criterion rubric (0–3) and must quote the resume; quotes are verified against the PDF text; the score is computed in code ✅ 2026-12-09
+- [x] Image-only PDFs stop before any model call (422) ✅ 2026-12-09
+- [x] Public methodology page `/resume-analyser/how-it-works` ✅ 2026-12-09
+- [x] Removed unused `app/au-insights/ResumeChecker.tsx` (repeated the unsourced "6 seconds" claim) ✅ 2026-12-09
 - **Effort:** M (3–5 days)
 
 ### Gemini Multimodal for YouTube — `features/gemini-multimodal.md`

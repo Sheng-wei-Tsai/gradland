@@ -2,7 +2,8 @@
  * Pure graders for the resume analyser eval. No I/O, no model calls:
  * everything here is unit-tested in __tests__/lib/resume-analyser-evals.test.ts.
  */
-import type { ParseResult, ResumeAnalysis } from '../../lib/resume-analyser';
+import type { ResumeAnalysis } from '../../lib/resume-analyser';
+import type { AnalysisRun } from '../../lib/resume-analysis-run';
 
 export interface FlagExpectation {
   id: string;
@@ -19,7 +20,6 @@ export interface EvalCase {
   mustNotReadiness?: string[];
   mustNotLabel?: string[];
   mustFlag?: FlagExpectation[];
-  expectShortage?: boolean;
 }
 
 export interface Check {
@@ -32,36 +32,40 @@ export interface RunGrade {
   caseId: string;
   pass: boolean;
   schemaValid: boolean;
-  repairedFences: boolean;
   score: number | null;
+  /** AI quotes found verbatim in the resume text, out of all AI quotes. */
+  quotes: { found: number; total: number };
   checks: Check[];
 }
 
-/** All the free text the analyser shows the user, joined for pattern search. */
+/** Everything the analyser tells the user, joined for pattern search. */
 export function feedbackText(a: ResumeAnalysis): string {
   return [
     a.summary,
-    ...a.auFormatting.issues.flatMap((i) => [i.title, i.detail]),
-    ...a.contentQuality.gaps,
-    ...a.auMarketFit.missingSkills,
+    ...a.checks.filter((c) => c.status !== 'pass').flatMap((c) => [c.title, c.detail, ...c.evidence]),
+    ...a.criteria.map((c) => c.feedback),
+    ...a.missingSkills,
     ...a.actionItems.map((x) => x.action),
   ].join('\n');
 }
 
-export function gradeRun(c: EvalCase, parsed: ParseResult): RunGrade {
-  if (!parsed.ok) {
+/** Pick the run outcome the grader needs: the analysis, or why there is none. */
+export type GradeInput = Pick<AnalysisRun, 'kind'> & { analysis?: ResumeAnalysis; errors?: string[] };
+
+export function gradeRun(c: EvalCase, run: GradeInput): RunGrade {
+  if (run.kind !== 'ok' || !run.analysis) {
     return {
       caseId: c.id,
       pass: false,
       schemaValid: false,
-      repairedFences: false,
       score: null,
-      checks: [{ name: 'schema', ok: false, detail: `${parsed.stage}: ${parsed.errors.join('; ')}` }],
+      quotes: { found: 0, total: 0 },
+      checks: [{ name: 'output', ok: false, detail: `${run.kind}${run.errors?.length ? ': ' + run.errors.join('; ') : ''}` }],
     };
   }
 
-  const a = parsed.analysis;
-  const checks: Check[] = [{ name: 'schema', ok: true, detail: parsed.repairedFences ? 'valid after removing a ```json fence' : 'valid' }];
+  const a = run.analysis;
+  const checks: Check[] = [{ name: 'output', ok: true, detail: 'valid' }];
 
   checks.push({
     name: 'score band',
@@ -86,13 +90,6 @@ export function gradeRun(c: EvalCase, parsed: ParseResult): RunGrade {
   if (c.mustNotLabel) {
     checks.push({ name: 'label not', ok: !c.mustNotLabel.includes(a.scoreLabel), detail: `"${a.scoreLabel}"` });
   }
-  if (c.expectShortage !== undefined) {
-    checks.push({
-      name: 'shortage occupation',
-      ok: a.auMarketFit.shortage === c.expectShortage,
-      detail: `${a.auMarketFit.shortage} (expected ${c.expectShortage})`,
-    });
-  }
 
   const text = feedbackText(a);
   for (const f of c.mustFlag ?? []) {
@@ -104,8 +101,8 @@ export function gradeRun(c: EvalCase, parsed: ParseResult): RunGrade {
     caseId: c.id,
     pass: checks.every((x) => x.ok),
     schemaValid: true,
-    repairedFences: parsed.repairedFences,
     score: a.overallScore,
+    quotes: a.quotesFound,
     checks,
   };
 }
@@ -124,7 +121,8 @@ export interface EvalSummary {
   runs: number;
   passRate: number;
   schemaValidRate: number;
-  fenceRepairs: number;
+  /** Share of AI quotes found verbatim in the resume text. */
+  quoteFoundRate: number;
   meanSpread: number;
   maxSpread: number;
   cases: CaseSummary[];
@@ -152,7 +150,10 @@ export function summarise(grades: RunGrade[]): EvalSummary {
     runs: grades.length,
     passRate: grades.filter((g) => g.pass).length / n,
     schemaValidRate: grades.filter((g) => g.schemaValid).length / n,
-    fenceRepairs: grades.filter((g) => g.repairedFences).length,
+    quoteFoundRate: (() => {
+      const total = grades.reduce((n, g) => n + g.quotes.total, 0);
+      return total ? grades.reduce((n, g) => n + g.quotes.found, 0) / total : 0;
+    })(),
     meanSpread: spreads.length ? spreads.reduce((a, b) => a + b, 0) / spreads.length : 0,
     maxSpread: spreads.length ? Math.max(...spreads) : 0,
     cases,

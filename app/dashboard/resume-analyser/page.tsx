@@ -1,29 +1,23 @@
 'use client';
 import React, { useState, useRef, useEffect } from 'react';
-import { motion } from 'framer-motion';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
+import { CRITERIA, CHECKS_WEIGHT, INJECTION_CAP, type Quote, type ResumeAnalysis } from '@/lib/resume-analyser';
+import { CHECK_RULES, type ResumeCheck } from '@/lib/resume-checks';
+import { RESUME_SOURCES } from '@/lib/resume-sources';
 
-interface Issue { severity: 'critical' | 'warning' | 'pass'; title: string; detail: string }
-interface ActionItem { priority: 'high' | 'medium' | 'low'; action: string }
+const METHOD_HREF = '/resume-analyser/how-it-works';
 
-interface Analysis {
-  overallScore: number;
-  scoreLabel: string;
-  summary: string;
-  auFormatting: { score: number; issues: Issue[] };
-  contentQuality: { score: number; strengths: string[]; gaps: string[] };
-  auMarketFit: { score: number; topRolesMatch: string[]; missingSkills: string[]; shortage: boolean };
-  actionItems: ActionItem[];
-  interviewReadiness: string;
+function scoreColour(score: number) {
+  return score >= 80 ? 'var(--jade)' : score >= 60 ? 'var(--gold)' : 'var(--terracotta)';
 }
 
 function ScoreRing({ score, size = 80 }: { score: number; size?: number }) {
-  const color = score >= 80 ? 'var(--jade)' : score >= 60 ? 'var(--gold)' : 'var(--terracotta)';
+  const color = scoreColour(score);
   return (
     <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
-      <svg width={size} height={size} viewBox="0 0 80 80">
+      <svg width={size} height={size} viewBox="0 0 80 80" aria-hidden="true">
         <circle cx="40" cy="40" r="34" fill="none" stroke="var(--parchment)" strokeWidth="7" />
         <circle
           cx="40" cy="40" r="34" fill="none"
@@ -34,119 +28,162 @@ function ScoreRing({ score, size = 80 }: { score: number; size?: number }) {
           style={{ transition: 'stroke-dasharray 0.8s ease' }}
         />
       </svg>
-      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
+      <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <span style={{ fontSize: size > 60 ? '1.3rem' : '0.9rem', fontWeight: 700, color, lineHeight: 1 }}>{score}</span>
       </div>
     </div>
   );
 }
 
-function SectionScore({ label, score }: { label: string; score: number }) {
-  const color = score >= 80 ? 'var(--jade)' : score >= 60 ? 'var(--gold)' : 'var(--terracotta)';
-  return (
-    <div style={{ flex: 1, minWidth: 0 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
-        <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>{label}</span>
-        <span style={{ fontSize: '0.75rem', fontWeight: 700, color }}>{score}</span>
-      </div>
-      <div style={{ height: 6, background: 'var(--parchment)', borderRadius: 99, overflow: 'hidden' }}>
-        <div style={{ height: '100%', width: `${score}%`, background: color, borderRadius: 99, transition: 'width 0.8s ease' }} />
-      </div>
-    </div>
-  );
-}
+const STATUS = {
+  pass: { icon: '✓', label: 'Pass',    color: 'var(--jade)',       bg: 'rgba(30,122,82,0.06)',  border: 'rgba(30,122,82,0.2)' },
+  warn: { icon: '!', label: 'Warning', color: 'var(--gold)',       bg: 'rgba(200,138,20,0.07)', border: 'rgba(200,138,20,0.25)' },
+  fail: { icon: '✕', label: 'Fail',    color: 'var(--terracotta)', bg: 'rgba(192,40,28,0.06)',  border: 'rgba(192,40,28,0.2)' },
+} as const;
 
-function ResumeRadar({ analysis }: { analysis: Analysis }) {
-  const criticalCount = analysis.auFormatting.issues.filter(i => i.severity === 'critical').length;
-  const missingCount  = analysis.auMarketFit.missingSkills.length;
-
-  const axes = [
-    { label: 'AU Formatting',  value: analysis.auFormatting.score },
-    { label: 'Content Quality', value: analysis.contentQuality.score },
-    { label: 'Market Fit',     value: analysis.auMarketFit.score },
-    { label: 'ATS Readiness',  value: Math.max(0, 100 - criticalCount * 20) },
-    { label: 'Completeness',   value: Math.max(0, 100 - missingCount * 8) },
-  ];
-
-  const cx = 120, cy = 120, r = 76;
-
-  function pt(angleDeg: number, radius: number) {
-    const rad = (angleDeg - 90) * (Math.PI / 180);
-    return { x: cx + radius * Math.cos(rad), y: cy + radius * Math.sin(rad) };
-  }
-
-  const axisData = axes.map((a, i) => ({
-    ...a,
-    angle: (360 / 5) * i,
-    tip: pt((360 / 5) * i, r),
-    dp:  pt((360 / 5) * i, r * a.value / 100),
-  }));
-
-  const dataPoints = axisData.map(a => `${a.dp.x},${a.dp.y}`).join(' ');
-  const overall    = analysis.overallScore;
-  const color      = overall >= 70 ? 'var(--jade)' : overall >= 40 ? 'var(--gold)' : 'var(--terracotta)';
-  const fillColor  = overall >= 70 ? 'rgba(30,122,82,0.18)' : overall >= 40 ? 'rgba(200,138,20,0.18)' : 'rgba(192,40,28,0.18)';
-
-  return (
-    <div style={{ marginTop: '1.5rem', borderTop: '1px solid var(--parchment)', paddingTop: '1.2rem' }}>
-      <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.5rem' }}>
-        Resume Radar
-      </div>
-      <svg viewBox="0 0 240 240" style={{ width: '100%', maxWidth: 240, display: 'block', margin: '0 auto' }}>
-        {[0.25, 0.5, 0.75, 1.0].map(level => (
-          <polygon key={level}
-            points={axisData.map(a => { const p = pt(a.angle, r * level); return `${p.x},${p.y}`; }).join(' ')}
-            fill="none" stroke="var(--parchment)" strokeWidth="1"
-          />
-        ))}
-        {axisData.map((a, i) => (
-          <line key={i} x1={cx} y1={cy} x2={a.tip.x} y2={a.tip.y} stroke="var(--parchment)" strokeWidth="1" />
-        ))}
-        <motion.polygon
-          points={dataPoints}
-          fill={fillColor} stroke={color} strokeWidth="2" strokeLinejoin="round"
-          initial={{ opacity: 0, scale: 0.15 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.6, ease: 'easeOut' }}
-          style={{ transformOrigin: `${cx}px ${cy}px` }}
-        />
-        {axisData.map((a, i) => (
-          <circle key={i} cx={a.dp.x} cy={a.dp.y} r={3.5} fill={color} />
-        ))}
-        {axisData.map((a, i) => {
-          const lp = pt(a.angle, r + 22);
-          return (
-            <text key={i} x={lp.x} y={lp.y}
-              textAnchor="middle" dominantBaseline="middle"
-              fontSize="9" fill="var(--text-muted)"
-              fontFamily="'Space Grotesk', sans-serif"
-            >
-              {a.label}
-            </text>
-          );
-        })}
-      </svg>
-    </div>
-  );
-}
-
-const SEVERITY_CONFIG = {
-  critical: { icon: '❌', color: 'var(--terracotta)', bg: 'rgba(192,40,28,0.06)', border: 'rgba(192,40,28,0.2)' },
-  warning:  { icon: '⚠️', color: 'var(--gold)',       bg: 'rgba(200,138,20,0.07)', border: 'rgba(200,138,20,0.25)' },
-  pass:     { icon: '✅', color: 'var(--jade)',        bg: 'rgba(30,122,82,0.06)',  border: 'rgba(30,122,82,0.2)' },
-};
-
-const PRIORITY_COLOR = {
-  high:   'var(--terracotta)',
-  medium: 'var(--gold)',
-  low:    'var(--text-muted)',
-};
+const PRIORITY_COLOR = { high: 'var(--terracotta)', medium: 'var(--gold)', low: 'var(--text-muted)' };
 
 const PROGRESS_STEPS = [
-  { icon: '📤', label: 'Uploading resume',        detail: 'Sending your file securely…' },
-  { icon: '🔍', label: 'Reading against AU market', detail: 'Checking format, content & skills against AU IT standards…' },
-  { icon: '📊', label: 'Calculating score',        detail: 'Scoring resume fit, ATS readiness & market alignment…' },
+  { icon: '📤', label: 'Reading your PDF',         detail: 'Extracting the text an applicant tracking system would see…' },
+  { icon: '🔍', label: 'Running automatic checks', detail: 'Length, contact details, work rights, dates, numbers, spelling…' },
+  { icon: '📊', label: 'Rating content',           detail: 'Claude rates five criteria against the rubric and quotes your resume…' },
 ];
+
+const card: React.CSSProperties = {
+  background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '14px', padding: '1.2rem 1.4rem',
+};
+const h2: React.CSSProperties = {
+  fontFamily: "'Lora', serif", fontSize: '1rem', fontWeight: 700, color: 'var(--brown-dark)', margin: '0 0 0.35rem',
+};
+const sub: React.CSSProperties = { fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0 0 0.9rem', lineHeight: 1.5 };
+
+function Quoted({ text }: { text: string }) {
+  return (
+    <span style={{
+      display: 'inline-block', fontSize: '0.78rem', padding: '0.15rem 0.5rem', borderRadius: '6px',
+      background: 'var(--parchment)', color: 'var(--text-secondary)', lineHeight: 1.45,
+    }}>
+      “{text}”
+    </span>
+  );
+}
+
+function QuoteLine({ q }: { q: Quote }) {
+  return (
+    <li style={{ display: 'flex', gap: '0.5rem', alignItems: 'baseline', flexWrap: 'wrap', marginBottom: '0.3rem' }}>
+      <Quoted text={q.quote} />
+      <span style={{ fontSize: '0.68rem', fontWeight: 700, color: q.found ? 'var(--jade)' : 'var(--terracotta)' }}>
+        {q.found ? 'found in your PDF' : 'not found in your PDF text — treat with caution'}
+      </span>
+    </li>
+  );
+}
+
+function CheckRow({ c }: { c: ResumeCheck }) {
+  const cfg = STATUS[c.status];
+  return (
+    <div style={{ background: cfg.bg, border: `1px solid ${cfg.border}`, borderRadius: '8px', padding: '0.7rem 0.9rem' }}>
+      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'baseline' }}>
+        <span aria-hidden="true" style={{ fontWeight: 800, color: cfg.color, width: '1rem', textAlign: 'center' }}>{cfg.icon}</span>
+        <span style={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--brown-dark)' }}>{c.title}</span>
+        <span style={{ marginLeft: 'auto', fontSize: '0.68rem', fontWeight: 700, color: cfg.color }}>{cfg.label}</span>
+      </div>
+      <p style={{ margin: '0.2rem 0 0', fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.5, paddingLeft: '1.5rem' }}>{c.detail}</p>
+      {c.evidence.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem', margin: '0.4rem 0 0', paddingLeft: '1.5rem' }}>
+          {c.evidence.map((e, i) => <Quoted key={i} text={e} />)}
+        </div>
+      )}
+      <details style={{ paddingLeft: '1.5rem', marginTop: '0.35rem' }}>
+        <summary style={{ fontSize: '0.72rem', color: 'var(--text-muted)', cursor: 'pointer' }}>Why this check</summary>
+        <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', lineHeight: 1.5, margin: '0.3rem 0 0' }}>{c.basis}</p>
+        {c.sources.length > 0 && (
+          <ul style={{ margin: '0.3rem 0 0', paddingLeft: '1rem' }}>
+            {c.sources.map((id) => {
+              const src = RESUME_SOURCES[id];
+              return (
+                <li key={id} style={{ fontSize: '0.72rem', lineHeight: 1.5 }}>
+                  <a href={src.url} target="_blank" rel="noopener noreferrer" className="resume-external-link" style={{ color: 'var(--terracotta)' }}>
+                    {src.publisher}: {src.title}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </details>
+    </div>
+  );
+}
+
+function CheckGroup({ title, intro, checks }: { title: string; intro: string; checks: ResumeCheck[] }) {
+  const open = checks.filter((c) => c.status !== 'pass');
+  const passed = checks.filter((c) => c.status === 'pass');
+  return (
+    <div style={card}>
+      <h2 style={h2}>{title}</h2>
+      <p style={sub}>{intro}</p>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+        {open.map((c) => <CheckRow key={c.id} c={c} />)}
+        {passed.length > 0 && (
+          <details>
+            <summary style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--jade)', cursor: 'pointer', padding: '0.3rem 0' }}>
+              {passed.length} check{passed.length === 1 ? '' : 's'} passed
+            </summary>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.4rem' }}>
+              {passed.map((c) => <CheckRow key={c.id} c={c} />)}
+            </div>
+          </details>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function RatingBar({ rating }: { rating: number }) {
+  return (
+    <span aria-label={`${rating} out of 3`} style={{ display: 'inline-flex', gap: '3px' }}>
+      {[1, 2, 3].map((n) => (
+        <span key={n} style={{
+          width: 18, height: 6, borderRadius: 99,
+          background: n <= rating ? scoreColour((rating / 3) * 100) : 'var(--parchment)',
+        }} />
+      ))}
+    </span>
+  );
+}
+
+function ScoreBreakdown({ a }: { a: ResumeAnalysis }) {
+  const counts = { pass: 0, warn: 0, fail: 0 };
+  a.checks.forEach((c) => counts[c.status]++);
+  const multiplier = 1 - CHECKS_WEIGHT + CHECKS_WEIGHT * (a.checksScore / 100);
+  const capped = a.checks.some((c) => c.id === 'hidden-instructions' && c.status === 'fail');
+  const row: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', gap: '1rem', fontSize: '0.8rem', padding: '0.25rem 0' };
+  return (
+    <div style={{ marginTop: '1rem', borderTop: '1px solid var(--parchment)', paddingTop: '0.9rem' }}>
+      <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.4rem' }}>
+        How this score was worked out
+      </div>
+      <div style={row}>
+        <span style={{ color: 'var(--text-secondary)' }}>Content: 5 criteria rated 0–3 by Claude</span>
+        <strong style={{ color: scoreColour(a.contentScore) }}>{a.contentScore}/100</strong>
+      </div>
+      <div style={row}>
+        <span style={{ color: 'var(--text-secondary)' }}>
+          Automatic checks: {counts.pass} passed, {counts.warn} warning{counts.warn === 1 ? '' : 's'}, {counts.fail} failed
+        </span>
+        <strong style={{ color: scoreColour(a.checksScore) }}>{a.checksScore}/100</strong>
+      </div>
+      <p style={{ fontSize: '0.76rem', color: 'var(--text-muted)', margin: '0.4rem 0 0', lineHeight: 1.55 }}>
+        Score = content × ({(1 - CHECKS_WEIGHT).toFixed(1)} + {CHECKS_WEIGHT.toFixed(1)} × checks) = {a.contentScore} × {multiplier.toFixed(2)}
+        {capped ? `, capped at ${INJECTION_CAP} because the resume contains instructions aimed at AI screeners` : ''} = <strong>{a.overallScore}</strong>.
+        {' '}Content decides the score; failed checks take up to {Math.round(CHECKS_WEIGHT * 100)}% off it.
+        {' '}{a.quotesFound.found} of {a.quotesFound.total} quotes Claude gave were found word for word in your PDF.
+        {' '}<Link href={METHOD_HREF} style={{ color: 'var(--terracotta)', fontWeight: 600 }}>How the analyser works →</Link>
+      </p>
+    </div>
+  );
+}
 
 export default function ResumeAnalyserPage() {
   const { user, loading } = useAuth();
@@ -155,9 +192,9 @@ export default function ResumeAnalyserPage() {
   const [file, setFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
   const [analysing, setAnalysing] = useState(false);
-  const [progStep, setProgStep] = useState(0); // 0=idle 1=uploading 2=reading 3=scoring
+  const [progStep, setProgStep] = useState(0);
   const [error, setError] = useState('');
-  const [result, setResult] = useState<Analysis | null>(null);
+  const [result, setResult] = useState<ResumeAnalysis | null>(null);
 
   useEffect(() => {
     if (!loading && !user) router.push('/login');
@@ -172,15 +209,15 @@ export default function ResumeAnalyserPage() {
   async function analyse() {
     if (!file) return;
     setAnalysing(true); setError(''); setResult(null); setProgStep(1);
-    const stepTimer = setTimeout(() => setProgStep(2), 2500);
-    const stepTimer2 = setTimeout(() => setProgStep(3), 7000);
+    const stepTimer = setTimeout(() => setProgStep(2), 1500);
+    const stepTimer2 = setTimeout(() => setProgStep(3), 3000);
     try {
       const form = new FormData();
       form.append('resume', file);
       const res = await fetch('/api/resume-analyse', { method: 'POST', body: form });
       const data = await res.json();
       if (!res.ok) { setError(data.error ?? 'Analysis failed.'); return; }
-      setResult(data as Analysis);
+      setResult(data as ResumeAnalysis);
     } catch {
       setError('Network error — please try again.');
     } finally {
@@ -194,25 +231,23 @@ export default function ResumeAnalyserPage() {
   return (
     <div style={{ maxWidth: '720px', margin: '0 auto', padding: '0 1.5rem', paddingBottom: '5rem' }}>
 
-      {/* Back */}
       <div style={{ paddingTop: '2.5rem' }}>
         <Link href="/dashboard" style={{ fontSize: '0.85rem', color: 'var(--terracotta)', textDecoration: 'none', fontWeight: 600 }}>
           ← Dashboard
         </Link>
       </div>
 
-      {/* Header */}
       <div style={{ paddingTop: '1.5rem', paddingBottom: '2rem' }}>
         <h1 style={{ fontFamily: "'Lora', serif", fontSize: 'clamp(1.6rem, 4vw, 2.2rem)', fontWeight: 700, color: 'var(--brown-dark)', lineHeight: 1.15, marginBottom: '0.6rem' }}>
           AU Resume Analyser
         </h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.7, maxWidth: '52ch', margin: 0 }}>
-          Upload your resume PDF — Claude analyses it against Australian IT industry standards
-          and tells you exactly what to fix to get an interview.
+        <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.7, maxWidth: '58ch', margin: 0 }}>
+          Upload your resume PDF. We run {Object.keys(CHECK_RULES).length} automatic checks on the text an applicant tracking
+          system would read, then Claude rates the content against a five-part rubric, quoting your resume for every rating.{' '}
+          <Link href={METHOD_HREF} style={{ color: 'var(--terracotta)', fontWeight: 600 }}>What we check and why</Link>
         </p>
       </div>
 
-      {/* Upload */}
       <div
         onDragOver={e => { e.preventDefault(); setDragging(true); }}
         onDragLeave={() => setDragging(false)}
@@ -227,7 +262,7 @@ export default function ResumeAnalyserPage() {
           marginBottom: '1rem',
         }}
       >
-        <input ref={fileRef} type="file" accept=".pdf" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
+        <input ref={fileRef} type="file" accept=".pdf" aria-label="Resume PDF" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
         <div style={{ fontSize: '2rem', marginBottom: '0.5rem' }}>{file ? '📄' : '⬆️'}</div>
         {file ? (
           <>
@@ -237,13 +272,15 @@ export default function ResumeAnalyserPage() {
         ) : (
           <>
             <p style={{ fontWeight: 600, color: 'var(--brown-dark)', margin: '0 0 0.2rem' }}>Drop your PDF here, or click to browse</p>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', margin: 0 }}>PDF only · max 5 MB · analysed by Claude AI</p>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', margin: 0 }}>
+              PDF only · max 5 MB · sent to Anthropic&apos;s Claude for rating; Gradland keeps only the scores, not the file
+            </p>
           </>
         )}
       </div>
 
       {error && (
-        <p style={{ color: 'var(--terracotta)', fontSize: '0.85rem', marginBottom: '1rem' }}>{error}</p>
+        <p role="alert" style={{ color: 'var(--terracotta)', fontSize: '0.85rem', marginBottom: '1rem', lineHeight: 1.55 }}>{error}</p>
       )}
 
       <button
@@ -260,20 +297,17 @@ export default function ResumeAnalyserPage() {
         {analysing ? '🔍 Analysing your resume...' : '🚀 Analyse My Resume'}
       </button>
 
-      {/* Progress steps */}
       {analysing && (
-        <div style={{ padding: '2rem 0' }}>
+        <div style={{ padding: '2rem 0' }} aria-live="polite">
           {PROGRESS_STEPS.map((step, i) => {
-            const done    = progStep > i + 1;
-            const active  = progStep === i + 1;
+            const done = progStep > i + 1;
+            const active = progStep === i + 1;
             return (
               <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.9rem', padding: '0.65rem 0', opacity: active ? 1 : done ? 0.5 : 0.25 }}>
                 <div style={{
                   width: 32, height: 32, borderRadius: '50%', flexShrink: 0,
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   background: done ? 'rgba(30,122,82,0.12)' : active ? 'var(--terracotta)' : 'var(--parchment)',
-                  fontSize: done ? '0.9rem' : '1rem',
-                  border: active ? 'none' : done ? '1.5px solid rgba(30,122,82,0.3)' : 'none',
                 }}>
                   {done ? '✓' : step.icon}
                 </div>
@@ -281,61 +315,40 @@ export default function ResumeAnalyserPage() {
                   <div style={{ fontSize: '0.88rem', fontWeight: 600, color: active ? 'var(--brown-dark)' : 'var(--text-muted)' }}>{step.label}</div>
                   {active && <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.1rem' }}>{step.detail}</div>}
                 </div>
-                {active && (
-                  <div style={{ marginLeft: 'auto', display: 'flex', gap: '3px' }}>
-                    {[0, 1, 2].map(d => (
-                      <div key={d} style={{
-                        width: 5, height: 5, borderRadius: '50%', background: 'var(--terracotta)',
-                        animation: `pulse 1.2s ease-in-out ${d * 0.2}s infinite`,
-                      }} />
-                    ))}
-                  </div>
-                )}
               </div>
             );
           })}
         </div>
       )}
 
-      {/* Results */}
       {result && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
 
-          {/* Overall score */}
-          <div style={{ background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '14px', padding: '1.5rem' }}>
-            <div style={{ display: 'flex', gap: '1.2rem', alignItems: 'center', marginBottom: '1rem' }}>
+          {/* Overall score and how it was reached */}
+          <div style={{ ...card, padding: '1.5rem' }}>
+            <div style={{ display: 'flex', gap: '1.2rem', alignItems: 'center' }}>
               <ScoreRing score={result.overallScore} size={76} />
               <div>
                 <div style={{ fontFamily: "'Lora', serif", fontWeight: 700, fontSize: '1.2rem', color: 'var(--brown-dark)', marginBottom: '0.2rem' }}>
                   {result.scoreLabel}
                 </div>
-                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: result.overallScore >= 80 ? 'var(--jade)' : result.overallScore >= 60 ? 'var(--gold)' : 'var(--terracotta)', marginBottom: '0.4rem' }}>
+                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: scoreColour(result.overallScore), marginBottom: '0.4rem' }}>
                   {result.interviewReadiness}
                 </div>
                 <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.6 }}>{result.summary}</p>
               </div>
             </div>
-
-            {/* Section scores */}
-            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
-              <SectionScore label="AU Formatting" score={result.auFormatting.score} />
-              <SectionScore label="Content Quality" score={result.contentQuality.score} />
-              <SectionScore label="AU Market Fit" score={result.auMarketFit.score} />
-            </div>
-
-            <ResumeRadar analysis={result} />
+            <ScoreBreakdown a={result} />
           </div>
 
-          {/* Action items */}
           {result.actionItems.length > 0 && (
-            <div style={{ background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '14px', padding: '1.2rem 1.4rem' }}>
-              <h2 style={{ fontFamily: "'Lora', serif", fontSize: '1rem', fontWeight: 700, color: 'var(--brown-dark)', marginBottom: '0.9rem', marginTop: 0 }}>
-                🎯 Priority Actions
-              </h2>
+            <div style={card}>
+              <h2 style={h2}>🎯 What to change first</h2>
+              <p style={sub}>Suggested by Claude from the ratings below.</p>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
                 {result.actionItems.map((item, i) => (
-                  <div key={i} style={{ display: 'flex', gap: '0.7rem', alignItems: 'flex-start', padding: '0.5rem 0.7rem', borderRadius: '8px', background: 'rgba(192,40,28,0.04)', border: `1px solid ${item.priority === 'high' ? 'rgba(192,40,28,0.15)' : 'var(--parchment)'}` }}>
-                    <span style={{ fontSize: '0.65rem', fontWeight: 700, padding: '0.15rem 0.55rem', borderRadius: '99px', background: item.priority === 'high' ? 'rgba(192,40,28,0.08)' : item.priority === 'medium' ? 'rgba(200,138,20,0.08)' : 'var(--parchment)', color: PRIORITY_COLOR[item.priority], whiteSpace: 'nowrap', flexShrink: 0, marginTop: '0.1rem' }}>
+                  <div key={i} style={{ display: 'flex', gap: '0.7rem', alignItems: 'flex-start', padding: '0.5rem 0.7rem', borderRadius: '8px', border: '1px solid var(--parchment)' }}>
+                    <span style={{ fontSize: '0.65rem', fontWeight: 700, padding: '0.15rem 0.55rem', borderRadius: '99px', background: 'var(--parchment)', color: PRIORITY_COLOR[item.priority], whiteSpace: 'nowrap', flexShrink: 0, marginTop: '0.1rem' }}>
                       {item.priority.toUpperCase()}
                     </span>
                     <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>{item.action}</span>
@@ -345,99 +358,103 @@ export default function ResumeAnalyserPage() {
             </div>
           )}
 
-          {/* AU Formatting */}
-          <div style={{ background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '14px', padding: '1.2rem 1.4rem' }}>
-            <h2 style={{ fontFamily: "'Lora', serif", fontSize: '1rem', fontWeight: 700, color: 'var(--brown-dark)', marginBottom: '0.9rem', marginTop: 0 }}>
-              📋 AU Formatting Check
-            </h2>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {result.auFormatting.issues.map((issue, i) => {
-                const cfg = SEVERITY_CONFIG[issue.severity];
+          <CheckGroup
+            title="What an applicant tracking system reads"
+            intro="Rule-based checks on the text inside your PDF — the same text recruitment software parses. No AI involved."
+            checks={result.checks.filter((c) => c.audience === 'ats')}
+          />
+          <CheckGroup
+            title="What a recruiter checks first"
+            intro="Rule-based checks for what Australian recruiters look for on a first skim. Expand “Why this check” for the source."
+            checks={result.checks.filter((c) => c.audience === 'recruiter')}
+          />
+
+          {/* Rubric ratings */}
+          <div style={card}>
+            <h2 style={h2}>✍️ Content, rated against the rubric</h2>
+            <p style={sub}>
+              Claude rated each criterion 0–3 using the fixed descriptions on the{' '}
+              <Link href={METHOD_HREF} style={{ color: 'var(--terracotta)' }}>methodology page</Link>. Every quote is checked against your PDF&apos;s text.
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+              {result.criteria.map((c) => {
+                const def = CRITERIA.find((x) => x.id === c.id);
                 return (
-                  <div key={i} style={{ background: cfg.bg, border: `1px solid ${cfg.border}`, borderRadius: '8px', padding: '0.7rem 0.9rem' }}>
-                    <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: '0.2rem' }}>
-                      <span>{cfg.icon}</span>
-                      <span style={{ fontWeight: 700, fontSize: '0.85rem', color: cfg.color }}>{issue.title}</span>
+                  <div key={c.id} style={{ borderTop: '1px solid var(--parchment)', paddingTop: '0.8rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.25rem' }}>
+                      <span style={{ fontWeight: 700, fontSize: '0.88rem', color: 'var(--brown-dark)' }}>{c.label}</span>
+                      <RatingBar rating={c.rating} />
+                      <span style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)' }}>{c.rating}/3</span>
                     </div>
-                    <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)', lineHeight: 1.5, paddingLeft: '1.5rem' }}>{issue.detail}</p>
+                    {def && (
+                      <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontStyle: 'italic', margin: '0 0 0.3rem' }}>
+                        Rubric {c.rating}: {def.anchors[c.rating]}
+                      </p>
+                    )}
+                    <p style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', margin: '0 0 0.4rem', lineHeight: 1.55 }}>{c.feedback}</p>
+                    {c.evidence.length > 0 && (
+                      <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                        {c.evidence.map((q, i) => <QuoteLine key={i} q={q} />)}
+                      </ul>
+                    )}
                   </div>
                 );
               })}
             </div>
           </div>
 
-          {/* Content quality */}
-          <div style={{ background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '14px', padding: '1.2rem 1.4rem' }}>
-            <h2 style={{ fontFamily: "'Lora', serif", fontSize: '1rem', fontWeight: 700, color: 'var(--brown-dark)', marginBottom: '0.9rem', marginTop: 0 }}>
-              ✍️ Content Quality
-            </h2>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '0.8rem' }}>
-              <div style={{ background: 'rgba(30,122,82,0.06)', border: '1px solid rgba(30,122,82,0.2)', borderRadius: '8px', padding: '0.9rem 1rem' }}>
-                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--jade)', marginBottom: '0.5rem' }}>✓ Strengths</div>
-                <ul style={{ margin: 0, paddingLeft: '1.1rem' }}>
-                  {result.contentQuality.strengths.map((s, i) => (
-                    <li key={i} style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '0.3rem', lineHeight: 1.5 }}>{s}</li>
-                  ))}
-                </ul>
-              </div>
-              <div style={{ background: 'rgba(192,40,28,0.05)', border: '1px solid rgba(192,40,28,0.2)', borderRadius: '8px', padding: '0.9rem 1rem' }}>
-                <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--terracotta)', marginBottom: '0.5rem' }}>✗ Gaps to address</div>
-                <ul style={{ margin: 0, paddingLeft: '1.1rem' }}>
-                  {result.contentQuality.gaps.map((g, i) => (
-                    <li key={i} style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', marginBottom: '0.3rem', lineHeight: 1.5 }}>{g}</li>
-                  ))}
-                </ul>
-              </div>
+          {result.strengths.length > 0 && (
+            <div style={card}>
+              <h2 style={h2}>✓ Strengths</h2>
+              <ul style={{ margin: 0, paddingLeft: '1.1rem' }}>
+                {result.strengths.map((s, i) => (
+                  <li key={i} style={{ fontSize: '0.84rem', color: 'var(--text-secondary)', marginBottom: '0.5rem', lineHeight: 1.5 }}>
+                    {s.point}
+                    {s.evidence.length > 0 && (
+                      <ul style={{ listStyle: 'none', padding: 0, margin: '0.3rem 0 0' }}>
+                        {s.evidence.map((q, j) => <QuoteLine key={j} q={q} />)}
+                      </ul>
+                    )}
+                  </li>
+                ))}
+              </ul>
             </div>
-          </div>
+          )}
 
-          {/* AU Market Fit */}
-          <div style={{ background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '14px', padding: '1.2rem 1.4rem' }}>
-            <h2 style={{ fontFamily: "'Lora', serif", fontSize: '1rem', fontWeight: 700, color: 'var(--brown-dark)', marginBottom: '0.9rem', marginTop: 0 }}>
-              🇦🇺 AU Market Fit
-            </h2>
-            {result.auMarketFit.shortage && (
-              <div style={{ background: 'rgba(30,122,82,0.07)', border: '1px solid rgba(30,122,82,0.2)', borderRadius: '8px', padding: '0.65rem 0.9rem', marginBottom: '0.8rem', fontSize: '0.82rem', color: 'var(--jade)', fontWeight: 600 }}>
-                💪 Your skills align with JSA national shortage occupations — strong negotiating position.
-              </div>
-            )}
+          <div style={card}>
+            <h2 style={h2}>🇦🇺 Roles and skills</h2>
+            <p style={sub}>Claude&apos;s suggestion from your resume alone. It is not based on job-ad data.</p>
             <div style={{ marginBottom: '0.8rem' }}>
-              <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.4rem' }}>Best-fit AU roles</div>
+              <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.4rem' }}>Roles this resume fits now</div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem' }}>
-                {result.auMarketFit.topRolesMatch.map((r, i) => (
-                  <span key={i} style={{ fontSize: '0.8rem', fontWeight: 600, padding: '0.2rem 0.7rem', borderRadius: '99px', background: 'rgba(192,40,28,0.06)', border: '1px solid rgba(192,40,28,0.18)', color: 'var(--terracotta)' }}>{r}</span>
+                {result.topRolesMatch.map((r, i) => (
+                  <span key={i} style={{ fontSize: '0.8rem', fontWeight: 600, padding: '0.2rem 0.7rem', borderRadius: '99px', border: '1px solid var(--parchment)', color: 'var(--terracotta)' }}>{r}</span>
                 ))}
               </div>
             </div>
-            {result.auMarketFit.missingSkills.length > 0 && (
+            {result.missingSkills.length > 0 && (
               <div>
-                <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.4rem' }}>Skills to add for AU market</div>
+                <div style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.4rem' }}>Often asked for in those roles, not shown in your resume</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem' }}>
-                  {result.auMarketFit.missingSkills.map((s, i) => (
-                    <span key={i} style={{ fontSize: '0.8rem', padding: '0.2rem 0.7rem', borderRadius: '99px', background: 'var(--warm-white)', border: '1px solid var(--parchment)', color: 'var(--text-secondary)' }}>{s}</span>
+                  {result.missingSkills.map((s, i) => (
+                    <span key={i} style={{ fontSize: '0.8rem', padding: '0.2rem 0.7rem', borderRadius: '99px', border: '1px solid var(--parchment)', color: 'var(--text-secondary)' }}>{s}</span>
                   ))}
                 </div>
               </div>
             )}
           </div>
 
-          {/* What now? */}
-          <div style={{
-            background: 'var(--warm-white)', border: '1px solid var(--parchment)',
-            borderLeft: '4px solid var(--terracotta)',
-            borderRadius: '14px', padding: '1.2rem 1.4rem',
-          }}>
+          <div style={{ ...card, borderLeft: '4px solid var(--terracotta)' }}>
             <p style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--terracotta)', textTransform: 'uppercase', letterSpacing: '0.06em', margin: '0 0 0.75rem' }}>
               ⚡ What to do next
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-              {result.auMarketFit.topRolesMatch.length > 0 && (
-                <Link href={`/jobs?keywords=${encodeURIComponent(result.auMarketFit.topRolesMatch[0])}`}
-                  style={whatNowLink}>
+              {result.topRolesMatch.length > 0 && (
+                <Link href={`/jobs?keywords=${encodeURIComponent(result.topRolesMatch[0])}`} style={whatNowLink}>
                   <span style={whatNowEmoji}>💼</span>
                   <div>
                     <div style={whatNowTitle}>Search jobs matching your profile</div>
-                    <div style={whatNowDesc}>{result.auMarketFit.topRolesMatch[0]} roles in Australia</div>
+                    <div style={whatNowDesc}>{result.topRolesMatch[0]} roles in Australia</div>
                   </div>
                   <span style={whatNowArrow}>→</span>
                 </Link>
@@ -445,17 +462,17 @@ export default function ResumeAnalyserPage() {
               <Link href="/interview-prep" style={whatNowLink}>
                 <span style={whatNowEmoji}>🎯</span>
                 <div>
-                  <div style={whatNowTitle}>Practice your interview</div>
-                  <div style={whatNowDesc}>Your resume is ready — now make sure you can talk to it</div>
+                  <div style={whatNowTitle}>Practise your interview</div>
+                  <div style={whatNowDesc}>Be ready to talk through every bullet on your resume</div>
                 </div>
                 <span style={whatNowArrow}>→</span>
               </Link>
-              {result.auMarketFit.missingSkills.length > 0 && (
+              {result.missingSkills.length > 0 && (
                 <Link href="/learn" style={whatNowLink}>
                   <span style={whatNowEmoji}>📚</span>
                   <div>
                     <div style={whatNowTitle}>Close your skill gaps</div>
-                    <div style={whatNowDesc}>Missing: {result.auMarketFit.missingSkills.slice(0, 3).join(', ')}</div>
+                    <div style={whatNowDesc}>Missing: {result.missingSkills.slice(0, 3).join(', ')}</div>
                   </div>
                   <span style={whatNowArrow}>→</span>
                 </Link>
@@ -463,7 +480,6 @@ export default function ResumeAnalyserPage() {
             </div>
           </div>
 
-          {/* Analyse another */}
           <button
             onClick={() => { setFile(null); setResult(null); setError(''); if (fileRef.current) fileRef.current.value = ''; }}
             style={{ background: 'none', border: '1px solid var(--parchment)', borderRadius: '8px', padding: '0.6rem 1.2rem', color: 'var(--text-muted)', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.85rem' }}
@@ -479,7 +495,7 @@ export default function ResumeAnalyserPage() {
 const whatNowLink: React.CSSProperties = {
   display: 'flex', alignItems: 'center', gap: '0.75rem',
   padding: '0.65rem 0.8rem', borderRadius: '8px',
-  background: 'white', border: '1px solid var(--parchment)',
+  background: 'var(--warm-white)', border: '1px solid var(--parchment)',
   textDecoration: 'none', color: 'inherit',
   transition: 'border-color 0.15s ease',
 };

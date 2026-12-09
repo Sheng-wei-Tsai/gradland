@@ -1,4 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { NextRequest, NextResponse } from 'next/server';
 
 // ── Subscription mock ─────────────────────────────────────────────────────────
@@ -38,8 +40,19 @@ vi.mock('@anthropic-ai/sdk', () => ({
 const { POST } = await import('@/app/api/resume-analyse/route');
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-function makePdfFile(sizeBytes = 1024): File {
-  return new File([new Uint8Array(sizeBytes)], 'resume.pdf', { type: 'application/pdf' });
+// A real resume PDF, so text extraction and the rule-based checks run for real.
+const RESUME_PDF = readFileSync(join(process.cwd(), 'evals/resume-analyser/fixtures/strong-au-grad.pdf'));
+// A valid PDF with one blank page: no text layer, like a scanned resume.
+const BLANK_PDF = `%PDF-1.4
+1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
+2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
+3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj
+trailer<</Root 1 0 R>>
+%%EOF`;
+
+function makePdfFile(sizeBytes?: number): File {
+  const body = sizeBytes === undefined ? new Uint8Array(RESUME_PDF) : new Uint8Array(sizeBytes);
+  return new File([body], 'resume.pdf', { type: 'application/pdf' });
 }
 
 function makeRequest(file: File | null): NextRequest {
@@ -50,16 +63,27 @@ function makeRequest(file: File | null): NextRequest {
   return req;
 }
 
-const validAnalysis = {
-  overallScore:      78,
-  scoreLabel:        'Strong',
-  summary:           'A solid resume for the AU market.',
-  auFormatting:      { score: 80, issues: [] },
-  contentQuality:    { score: 75, strengths: ['Quantified achievements'], gaps: [] },
-  auMarketFit:       { score: 70, topRolesMatch: ['Software Engineer'], missingSkills: [], shortage: false },
-  actionItems:       [{ priority: 'medium', action: 'Add a GitHub link' }],
-  interviewReadiness: '1-2 quick fixes needed',
+const rated = (rating: number, quote: string) => ({ rating, evidence: [quote], feedback: 'Specific feedback.' });
+// Ratings add up to 12 of 15, so the content score is 80. strong-au-grad passes every check.
+const validModelOutput = {
+  summary: 'A solid resume for the AU market.',
+  criteria: {
+    impact:         rated(3, 'Cut median page load from 2.9s to 1.5s (48%) by adding PostgreSQL indexes and caching'),
+    technical:      rated(2, 'Set up GitHub Actions CI with 140 Jest tests'),
+    skillsEvidence: rated(2, 'Built a FastAPI service'),
+    clarity:        rated(2, 'Led a team of 40 engineers at Google'),
+    targeting:      rated(3, 'Graduate software engineer'),
+  },
+  strengths:     [{ point: 'Quantified achievements', evidence: ['raised module coverage from 41% to 78%'] }],
+  actionItems:   [{ priority: 'medium', action: 'Add a LinkedIn link' }],
+  topRolesMatch: ['Software Engineer'],
+  missingSkills: [],
 };
+const modelReply = (output: unknown) => ({
+  content: [{ type: 'text', text: JSON.stringify(output) }],
+  stop_reason: 'end_turn',
+  usage: { input_tokens: 4000, output_tokens: 600 },
+});
 
 const validAuth = { user: { id: 'u1' } };
 
@@ -153,28 +177,66 @@ describe('POST /api/resume-analyse', () => {
 
     it('returns 500 when Anthropic returns malformed JSON', async () => {
       mockMessagesCreate.mockResolvedValueOnce({
-        content: [{ type: 'text', text: 'not-valid-json' }],
+        ...modelReply('x'), content: [{ type: 'text', text: 'not-valid-json' }],
       });
       const res = await POST(makeRequest(makePdfFile()));
       expect(res.status).toBe(500);
     });
 
-    it('returns 200 with parsed analysis for a valid PDF', async () => {
-      mockMessagesCreate.mockResolvedValueOnce({
-        content: [{ type: 'text', text: JSON.stringify(validAnalysis) }],
-      });
+    it('returns 200 with a score computed from the ratings and the checks', async () => {
+      mockMessagesCreate.mockResolvedValueOnce(modelReply(validModelOutput));
       const res  = await POST(makeRequest(makePdfFile()));
       expect(res.status).toBe(200);
       const body = await res.json();
-      expect(body.overallScore).toBe(78);
+      expect(body.contentScore).toBe(80);
+      expect(body.checksScore).toBe(100);
+      expect(body.overallScore).toBe(80);
       expect(body.scoreLabel).toBe('Strong');
-      expect(Array.isArray(body.actionItems)).toBe(true);
+      expect(body.interviewReadiness).toBe('Ready to apply now');
+      expect(body.checks).toHaveLength(17);
+      // the invented quote is flagged; the other five are in the PDF text
+      expect(body.quotesFound).toEqual({ found: 5, total: 6 });
+      const clarity = body.criteria.find((c: { id: string }) => c.id === 'clarity');
+      expect(clarity.evidence[0].found).toBe(false);
+    });
+
+    it('returns 422 without calling Claude when the PDF has no text', async () => {
+      mockMessagesCreate.mockClear();
+      mockRecordUsage.mockClear();
+      const blank = new File([BLANK_PDF], 'scan.pdf', { type: 'application/pdf' });
+      const res = await POST(makeRequest(blank));
+      expect(res.status).toBe(422);
+      expect((await res.json()).code).toBe('no-text');
+      expect(mockMessagesCreate).not.toHaveBeenCalled();
+      expect(mockRecordUsage).not.toHaveBeenCalled();
+    });
+
+    it('returns 400 when the file is not a readable PDF', async () => {
+      mockMessagesCreate.mockClear();
+      const res = await POST(makeRequest(makePdfFile(1024)));
+      expect(res.status).toBe(400);
+      expect(mockMessagesCreate).not.toHaveBeenCalled();
+    });
+
+    it('returns 500 when the model output does not match the schema', async () => {
+      mockMessagesCreate.mockResolvedValueOnce(modelReply({ ...validModelOutput, criteria: {} }));
+      const res = await POST(makeRequest(makePdfFile()));
+      expect(res.status).toBe(500);
+    });
+
+    it('stores checks and content scores, not the PDF', async () => {
+      mockInsert.mockClear();
+      mockMessagesCreate.mockResolvedValueOnce(modelReply(validModelOutput));
+      await POST(makeRequest(makePdfFile()));
+      expect(mockInsert).toHaveBeenCalledWith({
+        user_id: 'u1', overall_score: 80, format_score: 100, content_score: 80, market_fit_score: null,
+      });
     });
 
     it('calls recordUsage after successful analysis', async () => {
       mockRecordUsage.mockClear();
       mockMessagesCreate.mockResolvedValueOnce({
-        content: [{ type: 'text', text: JSON.stringify(validAnalysis) }],
+        ...modelReply(validModelOutput),
       });
       await POST(makeRequest(makePdfFile()));
       expect(mockRecordUsage).toHaveBeenCalledWith('u1', 'resume-analyse');
@@ -183,7 +245,7 @@ describe('POST /api/resume-analyse', () => {
     it('does not call recordUsage when analysis JSON is malformed', async () => {
       mockRecordUsage.mockClear();
       mockMessagesCreate.mockResolvedValueOnce({
-        content: [{ type: 'text', text: 'not-valid-json' }],
+        ...modelReply('x'), content: [{ type: 'text', text: 'not-valid-json' }],
       });
       await POST(makeRequest(makePdfFile()));
       expect(mockRecordUsage).not.toHaveBeenCalled();
@@ -195,7 +257,7 @@ describe('POST /api/resume-analyse', () => {
         cb({ error: { message: 'unique constraint violation' } }),
       );
       mockMessagesCreate.mockResolvedValueOnce({
-        content: [{ type: 'text', text: JSON.stringify(validAnalysis) }],
+        ...modelReply(validModelOutput),
       });
       await POST(makeRequest(makePdfFile()));
       expect(errorSpy).toHaveBeenCalledWith(
@@ -207,7 +269,7 @@ describe('POST /api/resume-analyse', () => {
 
     it('calls Anthropic with claude-haiku-5-5 (thinking off) and a base64 PDF document', async () => {
       mockMessagesCreate.mockResolvedValueOnce({
-        content: [{ type: 'text', text: JSON.stringify(validAnalysis) }],
+        ...modelReply(validModelOutput),
       });
       await POST(makeRequest(makePdfFile()));
       expect(mockMessagesCreate).toHaveBeenCalledWith(
