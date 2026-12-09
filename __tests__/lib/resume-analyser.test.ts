@@ -37,7 +37,7 @@ describe('quoteFound', () => {
     expect(quoteFound('used by 1,200 students across 3 campuses', TEXT)).toBe(true);
   });
   it('ignores case, curly quotes and dash styles', () => {
-    expect(quoteFound('BUILT A ROOM–BOOKING WEB APP', TEXT.replace('-', '-'))).toBe(true);
+    expect(quoteFound('BUILT A ROOM–BOOKING WEB APP', TEXT)).toBe(true);
   });
   it('rejects a quote that is not in the resume', () => {
     expect(quoteFound('Led a team of 12 engineers', TEXT)).toBe(false);
