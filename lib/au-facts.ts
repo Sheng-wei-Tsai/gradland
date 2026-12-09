@@ -14,16 +14,20 @@
  * Do not hardcode these figures in copy: import them from here.
  */
 
-export interface DatedFact {
+/** Anything quoted from an official source that goes stale on a known date. */
+export interface DatedSource {
   name:       string;
+  /** Last day the data applies, or the date by which to re-check it (ISO date). */
+  validUntil: string;
+  /** Day the data was last checked against `source` (ISO date). */
+  verifiedAt: string;
+  source:     string;
+}
+
+export interface DatedFact extends DatedSource {
   value:      number;
   /** First day the value applies (ISO date). */
   validFrom:  string;
-  /** Last day the value applies, or the date by which to re-check it (ISO date). */
-  validUntil: string;
-  /** Day the value was last checked against `source` (ISO date). */
-  verifiedAt: string;
-  source:     string;
 }
 
 const HOME_AFFAIRS_SALARY_REQUIREMENTS =
@@ -64,11 +68,24 @@ export const SUPER_GUARANTEE: DatedFact = {
 
 export const AU_FACTS: readonly DatedFact[] = [CSIT, SSIT, SUPER_GUARANTEE];
 
-/** Facts whose validUntil day has fully passed on `today` (compared in Australian Eastern time). */
-export function expiredFacts(today: Date): DatedFact[] {
+/** Sources whose validUntil day has fully passed on `today` (compared in Australian Eastern time). */
+export function expiredSources<T extends DatedSource>(sources: readonly T[], today: Date): T[] {
   // en-CA gives YYYY-MM-DD, which compares correctly as a string.
   const day = today.toLocaleDateString('en-CA', { timeZone: 'Australia/Sydney' });
-  return AU_FACTS.filter(f => day > f.validUntil);
+  return sources.filter(s => day > s.validUntil);
+}
+
+/** AU facts whose validUntil day has fully passed on `today`. */
+export function expiredFacts(today: Date): DatedFact[] {
+  return expiredSources(AU_FACTS, today);
+}
+
+/** "9 December 2026" for an ISO date. */
+export function longDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 'July',
+    'August', 'September', 'October', 'November', 'December'];
+  return `${d} ${months[m - 1]} ${y}`;
 }
 
 /** "12%" */
