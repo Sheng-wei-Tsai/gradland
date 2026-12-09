@@ -62,7 +62,7 @@
 
 ## 修復 6（部分）：薪資檢查器與沒有來源的市場數據
 
-職業短缺（OSL）評級要等官方 xlsx。jobsandskills.gov.au 擋掉了這個雲端環境，所以那部分還沒修。以下是不需要那份檔案就能修的部分。
+職業短缺（OSL）評級要等官方 xlsx。jobsandskills.gov.au 擋掉了這個雲端環境，所以那部分當時還沒修（用戶上傳檔案後已修好，見下一節「修復 6（續）」）。以下是不需要那份檔案就能修的部分。
 
 ### 移除沒有來源的數字
 - `GRAD_BY_UNI`（12 所大學的就業率和起薪）：沒有來源，QILT 也沒有用這種格式公布，整張表移除。
@@ -89,6 +89,103 @@
 ### 還沒驗證的
 - `SALARIES_BY_ROLE` 的數字來自 ACS / Think & Grow 2025 薪資指南。我在這個環境打不開 ACS 網站，沒辦法逐一核對，頁面上已註明「2025 數字，未調整到 2026」。
 - 職缺指數（IVI）只到 2025 Q1，2024 年起都是推估值。頁面有標示，但需要拿 JSA 的新資料更新。
+
+---
+
+## 修復 6（續）：職業短缺清單改用官方 2026 OSL
+
+### 為什麼之前下載不到
+jobsandskills.gov.au 的連線有建立（proxy 回 `HTTP/1.1 200 Connection Established`），但網站之後一直不回應，直到逾時。最可能的原因是網站對自動化請求有防護。所以改由用戶從瀏覽器下載 4 個官方 xlsx 再上傳：
+
+| 檔案 | 用到的內容 |
+|---|---|
+| 2026 Occupation Shortage List – 6 digit ANZSCO and OSCA | 「2026 OSL (ANZSCO 2022)」工作表，915 個職業，每個都有評級和信心標籤 |
+| 2026 Unit Group Shortage List – 4 digit ANZSCO | 4 位數單位組評級 |
+| 2026 OSL Key Findings Report – Figures and Tables | 圖 1–2（2022–2026 短缺比例）、表 1（2025→2026 變動）、附錄 B1（持續短缺） |
+| 2026 OSD Report – Figures and Tables | 短缺成因；ICT 單位組全部是 No shortage，所以沒有成因可用 |
+
+### 舊資料錯在哪
+舊的 `JSA_ICT_OCCUPATIONS` 有 18 列，標示「JSA 2024 OSL」，但錯誤很多：
+- **ANZSCO 代碼是假的。** 只寫 4 位數（例如 2634、2635、2639、2619），其中好幾個根本不存在。DevOps 被放在 2631（網路專業人員），ICT Manager 被放在 2639。
+- **列了不屬於 ANZSCO 的職稱**，例如「Cloud Architect」「ML / AI Engineer」「Data Engineer」，並附上 2022–2024 的「官方評級」。
+- **「需求指數」和薪資沒有來源**，卻用在泡泡圖上，引用來源寫「JSA/ACS combined data」。
+- **技能地圖把 Software Engineer 標為「Shortage」。** 2026 OSL 的 261313 Software Engineer 是 **No shortage**（On-balance）。
+
+### 改了什麼
+- **新增 `lib/osl-2026.ts`**：用 Python 直接從 xlsx 產生，沒有手動輸入評級。內容包括：
+  - 38 個 ICT 相關的 6 位數職業（1351、224114/224115、26xxxx、3131）
+  - 10 個 4 位數單位組
+  - 2022–2026 短缺比例
+  - 2025→2026 變動
+  - 出處網址和資料擷取日期（2026-08-25）
+- **就業市場分頁**：
+  - 刪除假的 2022–2024 矩陣和泡泡圖。
+  - 換成官方表格：ANZSCO、職業名稱、2026 評級、信心標籤，短缺的排在前面。
+  - 加上 2022–2026「專業人士 vs 全部職業」短缺比例的長條圖。
+  - 說明文字由資料產生，不寫死。
+  - 註明 OSL 不是簽證職業清單，要以 CSOL 為準。
+- **技能地圖**：
+  - 每個角色對應到它常用的 ANZSCO 代碼。
+  - 短缺標籤由 OSL 資料算出，並寫出是哪個代碼，例如「Shortage · 261316 Devops Engineer」。
+  - 每張卡片列出所有代碼和評級。
+  - 註明代碼對應是我們的判斷，以實際提名的代碼為準。
+- **測試 `__tests__/lib/osl-2026.test.ts`**（8 個），檢查：
+  - 6 個短缺代碼完全符合官方。
+  - 261313 是 No shortage。
+  - 總數加總一致：表 1 的 (251 + 28) / 1021 = 27.3%，等於圖 1 的 2026 數字。
+  - 技能地圖的每個代碼都存在於 OSL 資料。
+  - 資料超過 15 個月就讓測試失敗，提醒要更新。
+
+### 官方數字（2026 OSL，ICT）
+- 38 個 ICT 職業中，只有 **6 個**是 Shortage，而且信心標籤全部是 On-balance（證據接近門檻，或者混雜、有限）：
+
+  | 代碼 | 職業 |
+  |---|---|
+  | 261312 | Developer Programmer |
+  | 261316 | Devops Engineer |
+  | 261317 | Penetration Tester |
+  | 262114 | Cyber Governance Risk and Compliance Specialist |
+  | 262115 | Cyber Security Advice and Assessment Specialist |
+  | 262117 | Cyber Security Architect |
+
+- 以下是 **No shortage**：
+  - Software Engineer 261313、Web Developer 261212、Data Analyst 224114、Data Scientist 224115、Cyber Security Engineer 261315、Cyber Security Analyst 262116
+  - 所有網路、測試、支援職業
+- **10 個 ICT 單位組（4 位數）全部是 No shortage。**
+- **全部 915 個 6 位數職業**：S 239、R 13、M 0、NS 663。
+- **短缺比例（Key Findings 圖 1–2）**：
+
+  | 年份 | 全部職業 | 專業人士 |
+  |---|---|---|
+  | 2022 | 31.2% | 39.3% |
+  | 2023 | 36.2% | 48.1% |
+  | 2024 | 32.6% | 44.9% |
+  | 2025 | 28.7% | 38.7% |
+  | 2026 | 27.3% | 37.0% |
+
+- **2025→2026**：42 個職業移出短缺，28 個移入（共 1,021 個）。2021–2026 每年都短缺的 ICT 專業職業只有 4 個。
+
+### 實際操作結果（2026-12-09，本機網站，Chromium）
+- **就業市場分頁 `/au-insights?tab=market`**：
+  - 表格 38 列，順序和評級都和 xlsx 一致。
+  - 舊內容（Bubble、Demand index、2022–2024、ML / AI Engineer、Cloud Architect）已經不在頁面上。
+  - 主控台沒有錯誤。
+- **手機寬度 390 px**：頁面沒有橫向溢出（0 px）。表格在自己的容器內左右捲動。
+- **技能地圖 `/au-insights?tab=skillmap`**：選了 Python、TypeScript、React、AWS、Docker/Kubernetes、Network Security、Penetration Testing 之後：
+
+  | 角色 | 顯示的短缺標籤 |
+  |---|---|
+  | Software Engineer | 沒有（261313 No shortage），舊版會錯誤顯示「Shortage」 |
+  | Backend Engineer | Shortage · 261312 Developer Programmer |
+  | Cyber Security | Shortage · 261317 Penetration Tester、Shortage · 262114 Cyber GRC Specialist |
+  | DevOps / Cloud | Shortage · 261316 Devops Engineer |
+  | Solutions Architect | 沒有（261112、263111 都是 No shortage） |
+
+- `npm run check` 通過。
+
+### 還沒驗證的
+- 角色到 ANZSCO 代碼的對應（例如 Frontend → 261212/261312、ML Engineer → 224115/261313）是我們的判斷，JSA 沒有公布這種對應。頁面上已經註明。
+- 職缺指數（IVI）仍然只到 2025 Q1。Key Findings 的資料到 2026 年 7 月，但沒有附 ICT 的季度數列，所以這部分還沒更新。
 
 ---
 

@@ -2,7 +2,8 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
-import { SKILL_CATEGORIES, ROLE_REQUIREMENTS, ROLE_COMPANY_MAP } from './data/skill-requirements';
+import { SKILL_CATEGORIES, ROLE_REQUIREMENTS, ROLE_COMPANY_MAP, shortageOccupations } from './data/skill-requirements';
+import { OSL_2026_META, OSL_RATING_LABEL, getOsl2026 } from '@/lib/osl-2026';
 
 function scoreRole(selectedSkills: Set<string>, role: (typeof ROLE_REQUIREMENTS)[0]) {
   const requiredGroups = role.required;
@@ -162,11 +163,15 @@ export default function SkillMap() {
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.5rem', flexWrap: 'wrap' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                       <span style={{ fontWeight: 700, color: 'var(--brown-dark)', fontSize: '0.95rem' }}>{role.role}</span>
-                      {role.shortage && (
-                        <span style={{ background: 'var(--terracotta)', color: 'white', fontSize: '0.7rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '99px' }}>
-                          Shortage
+                      {shortageOccupations(role).map(o => (
+                        <span
+                          key={o.anzsco}
+                          title={`Rated Shortage (${o.confidence}) on the ${OSL_2026_META.edition}`}
+                          style={{ background: 'var(--terracotta)', color: 'white', fontSize: '0.7rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '99px' }}
+                        >
+                          Shortage · {o.anzsco} {o.title}
                         </span>
-                      )}
+                      ))}
                     </div>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
                       <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{role.salaryRange}</span>
@@ -178,6 +183,13 @@ export default function SkillMap() {
                         {role.score}%
                       </span>
                     </div>
+                  </div>
+                  <div style={{ marginTop: '0.3rem', fontSize: '0.72rem', color: 'var(--text-muted)' }}>
+                    ANZSCO{' '}
+                    {role.anzsco.map(code => {
+                      const o = getOsl2026(code);
+                      return o ? `${code} ${o.title} (${OSL_RATING_LABEL[o.rating]})` : code;
+                    }).join(' · ')}
                   </div>
                   <div style={{ marginTop: '0.5rem', background: 'rgba(0,0,0,0.06)', borderRadius: '99px', height: '6px', overflow: 'hidden' }}>
                     <motion.div
@@ -199,6 +211,11 @@ export default function SkillMap() {
               );
             })}
           </motion.div>
+          <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', lineHeight: 1.5, margin: '-0.5rem 0 1.5rem' }}>
+            Shortage badges show which of the ANZSCO codes commonly used for each role are rated Shortage on the{' '}
+            {OSL_2026_META.publisher} {OSL_2026_META.edition}. The codes listed under each role are our
+            mapping, not JSA&rsquo;s — the code you are nominated under is what counts.
+          </p>
 
           {/* Unlock skills */}
           {unlockSkills.length > 0 && (
