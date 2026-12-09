@@ -1,0 +1,54 @@
+name: GitHub Hot Preview
+
+# Dry-runs the GitHub Hot pipeline when a PR changes it: live GitHub data,
+# the real selection rules and the real LLM write-up, but nothing is
+# committed or published. The selection log and the post it would have
+# written go to the job summary so a reviewer can check them.
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/run-githot.ts'
+      - 'scripts/lib/githot-select.ts'
+      - '.github/workflows/githot-preview.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: githot-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  models: read
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Install Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Dry run
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          GH_MODELS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          export CLAUDE_CODE_OAUTH_TOKEN=$(printf '%s' "${CLAUDE_CODE_OAUTH_TOKEN}" | tr -d '\r\n')
+          npx tsx scripts/run-githot.ts --dry-run --out=githot-preview.md 2>&1 | tee githot.log
+      - name: Add selection log and post to the job summary
+        if: always()
+        run: |
+          {
+            echo '## Selection log'
+            echo '```'
+            sed -n '/candidates →/,/Writing up/p' githot.log 2>/dev/null || true
+            echo '```'
+            if [ -f githot-preview.md ]; then echo '## Post preview'; cat githot-preview.md; else echo '_No post: fewer repos than the minimum passed the rules._'; fi
+          } >> "$GITHUB_STEP_SUMMARY"
