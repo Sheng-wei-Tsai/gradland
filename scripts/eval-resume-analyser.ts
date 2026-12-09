@@ -135,7 +135,7 @@ async function main() {
     ...cases.flatMap((c) => {
       const a = results.find((r) => r.caseId === c.id)?.analysis;
       if (!a) return [`### ${c.id}`, '', 'No valid analysis.', ''];
-      const cell = (t: string) => t.replace(/\|/g, '\\|').replace(/\n/g, ' ');
+      const cell = (t: string) => t.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\n/g, ' ');
       const flagged = a.checks.filter((k) => k.status !== 'pass').map((k) => `${k.status} ${k.id}`);
       return [
         `### ${c.id}: ${a.overallScore} (${a.scoreLabel}, ${a.interviewReadiness})`,
