@@ -28,7 +28,7 @@ Format: `- [ ] [pillar] Title — pathway:485|482|186|190 — cross_link:/path`
 - [x] 2026-12-06 [interview-defence] System design for AI features — the new round AU FAANG-likes added in 2026 — pathway:482 — cross_link:/interview-prep
 - [x] 2026-12-07 [eval-driven-projects] Tracing production agents with Phoenix — the open-source side-project move — pathway:485 — cross_link:/learn
 - [x] 2026-12-08 [pr-pathway] Why some 485 holders skip 482 entirely and go straight to 186 — pathway:186 — cross_link:/au-insights
-- [ ] [ai-screening] How to file an OAIC complaint about AI hiring — and when it's worth it — pathway:485 — cross_link:/interview-prep
+- [x] 2026-12-09 [ai-screening] How to file an OAIC complaint about AI hiring — and when it's worth it — pathway:485 — cross_link:/interview-prep
 - [ ] [tools-deep-dive] MCP servers — the protocol every AU tech lead is suddenly asking about — pathway:485 — cross_link:/learn
 - [ ] [fluency-without-debt] What "context engineering" means when an interviewer asks you about it — pathway:485 — cross_link:/learn
 - [ ] [interview-defence] The "explain a feature you built end-to-end" question — STAR + AI specifics — pathway:485 — cross_link:/interview-prep
