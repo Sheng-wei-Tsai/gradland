@@ -126,7 +126,7 @@ const difficultyBg: Record<string, string> = {
 // ── Tool cards config ─────────────────────────────────────────────────────────
 const TOOL_CARDS = [
   {
-    href:        '/resume',
+    href:        '/dashboard/resume-analyser',
     emoji:       '📄',
     label:       'Resume Analyser',
     tagLine:     'AI-POWERED · CLAUDE',

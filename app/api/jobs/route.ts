@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/auth-server';
 import { sourceLabel, makeSingleSource, formatAttribution, type SourceRef } from '@/lib/jobs-sources';
 import { checkRateLimit } from '@/lib/rate-limit-db';
-import { detectSponsorSignal } from '@/lib/sponsor-detect';
+import { resolveSponsorSignal } from '@/lib/sponsor-detect';
 
 function getIp(req: NextRequest): string {
   return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
@@ -130,9 +130,9 @@ interface RemotiveHit {
 
 function withAttribution(jobs: AdzunaJob[]): AdzunaJob[] {
   return jobs.map(j => {
-    // Keyword-detect sponsorship from title + description — covers sources that
-    // don't tag accredited-sponsor status. scraped_jobs already arrives tagged.
-    const detected = j.sponsor_signal || detectSponsorSignal(`${j.title} ${j.description}`);
+    // Merge the scraper's known-sponsor flag with what the listing says: an ad
+    // that rules out sponsorship wins, and an untagged ad that offers it counts.
+    const detected = resolveSponsorSignal(j.sponsor_signal, `${j.title} ${j.description}`);
     if (j.sources?.length) {
       return j.sponsor_signal === detected ? j : { ...j, sponsor_signal: detected };
     }
@@ -457,7 +457,7 @@ async function fetchScrapedJobs(location: string, keywords: string, page: number
         primary_source: primary,
         sources:        srcs,
         attribution:    formatAttribution(srcs),
-        sponsor_signal: r.sponsor_signal ?? false,
+        sponsor_signal: resolveSponsorSignal(r.sponsor_signal ?? false, `${r.title} ${r.description ?? ''}`),
       };
     });
   } catch (e) {

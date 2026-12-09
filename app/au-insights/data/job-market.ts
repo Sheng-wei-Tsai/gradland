@@ -118,21 +118,6 @@ export const GRAD_EMPLOYMENT: {
   { year: 2024, it_rate: 74.2, all_rate: 74.0, it_salary: 73000, all_salary: 66000, est: false }, // from 2024 report
 ];
 
-export const GRAD_BY_UNI: { uni: string; rate: number; salary: number }[] = [
-  { uni: 'ANU',          rate: 83, salary: 78000 },
-  { uni: 'UNSW',         rate: 81, salary: 76500 },
-  { uni: 'University of Melbourne', rate: 80, salary: 75000 },
-  { uni: 'University of Sydney',    rate: 78, salary: 74000 },
-  { uni: 'Monash',       rate: 76, salary: 73000 },
-  { uni: 'QUT',          rate: 75, salary: 71500 },
-  { uni: 'UQ',           rate: 74, salary: 71000 },
-  { uni: 'UTS',          rate: 73, salary: 70500 },
-  { uni: 'Deakin',       rate: 70, salary: 68500 },
-  { uni: 'RMIT',         rate: 68, salary: 67000 },
-  { uni: 'Griffith',     rate: 66, salary: 65500 },
-  { uni: 'Western Sydney', rate: 64, salary: 64000 },
-];
-
 export const GRAD_BY_FIELD: { field: string; rate: number; salary: number; color: string }[] = [
   { field: 'Computing & IT',      rate: 74.2, salary: 73000, color: 'var(--vermilion)' },
   { field: 'Engineering',         rate: 78.1, salary: 76000, color: 'var(--jade)' },

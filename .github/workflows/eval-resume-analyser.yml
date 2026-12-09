@@ -9,6 +9,9 @@ on:
   pull_request:
     paths:
       - 'lib/resume-analyser.ts'
+      - 'lib/resume-analysis-run.ts'
+      - 'lib/resume-checks.ts'
+      - 'lib/resume-pdf.ts'
       - 'app/api/resume-analyse/**'
       - 'evals/resume-analyser/**'
       - 'scripts/eval-resume-analyser.ts'

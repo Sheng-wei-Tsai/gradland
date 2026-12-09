@@ -1,7 +1,8 @@
 'use client';
 import { useState, useMemo, useEffect } from 'react';
-import { SALARIES_BY_ROLE, JSA_ICT_OCCUPATIONS } from '../data/job-market';
-import { checkSalaryCompliance, SALARY_THRESHOLD_EDITION, type VisaStatus } from '@/lib/visa-rules';
+import { SALARIES_BY_ROLE } from '../data/job-market';
+import { assessOffer, EXPERIENCE_LABEL } from './assess';
+import { checkSalaryCompliance, getVisaSalaryFloor, SALARY_THRESHOLD_EDITION, type VisaStatus } from '@/lib/visa-rules';
 
 const EXPERIENCE_BANDS = [
   { id: 'junior', label: '0–2 yrs (Graduate)', key: 'junior' as const },
@@ -9,34 +10,6 @@ const EXPERIENCE_BANDS = [
   { id: 'senior', label: '5+ yrs (Senior)',     key: 'senior' as const },
 ];
 
-const COMPANY_TIER_MULTIPLIERS: Record<string, number> = {
-  'faang':       1.20,
-  'product':     1.05,
-  'bank':        0.95,
-  'consulting':  0.85,
-  'it-services': 0.72,
-};
-
-const COMPANY_TIER_LABELS: Record<string, string> = {
-  'faang':       'FAANG / Top Product (Google, Atlassian, Canva)',
-  'product':     'Product Company (SafetyCulture, WiseTech etc.)',
-  'bank':        'Big Bank (CBA, ANZ, NAB, Westpac)',
-  'consulting':  'Big Consulting (Accenture, Deloitte, IBM)',
-  'it-services': 'IT Services (TCS, Infosys, Wipro)',
-};
-
-// Map JSA roles to salary roles by keyword
-const JSA_SHORTAGE_ROLES = new Set(
-  JSA_ICT_OCCUPATIONS
-    .filter(o => o.status2024 === 'Shortage' || o.status2024 === 'Regional')
-    .map(o => o.role.toLowerCase())
-);
-
-function isInShortage(role: string): boolean {
-  const lower = role.toLowerCase();
-  return JSA_SHORTAGE_ROLES.has(lower) ||
-    Array.from(JSA_SHORTAGE_ROLES).some(r => lower.includes(r.split(' ')[0].toLowerCase()));
-}
 
 const VISA_LABELS: Record<VisaStatus, string> = {
   outside:  "Outside Australia, planning to move",
@@ -56,17 +29,10 @@ const VISA_OPTIONS: { value: VisaStatus | ''; label: string }[] = [
   { value: 'resident', label: VISA_LABELS.resident },
 ];
 
-const NEGOTIATION_SCRIPTS: Record<'above' | 'fair' | 'below' | 'low', string> = {
-  above: `Thank you so much for the offer — I'm really excited about this opportunity. The compensation looks strong and I'm happy to accept.`,
-  fair:  `Thank you for the offer. I'm very interested in the role. Based on market data I've reviewed, I was hoping we could get to [counter-offer]. Is there any flexibility on the base salary?`,
-  below: `Thank you for the offer — I'm genuinely excited about this opportunity. Based on ACS salary data for [role] at [experience] level, the market median sits around [median]. Could we revisit the base to get closer to [counter]? I'm confident I can deliver strong results from day one.`,
-  low:   `I appreciate the offer and I'm very interested in the role. However, the base salary is below the market range for this role in Australia. ACS data shows [role] at [experience] level typically ranges from [min]k to [max]k. Would the team be able to come up to [counter]? Without that, I'd need to continue my search.`,
-};
 
 export default function SalaryChecker() {
   const [role, setRole] = useState('');
   const [experience, setExperience] = useState<'junior' | 'mid' | 'senior'>('junior');
-  const [companyTier, setCompanyTier] = useState('');
   const [offerStr, setOfferStr] = useState('');
   const [copied, setCopied] = useState(false);
   const [visa, setVisa] = useState<VisaStatus | ''>('');
@@ -97,71 +63,26 @@ export default function SalaryChecker() {
   }, [offer, visa]);
 
   const result = useMemo(() => {
-    if (!roleData || offer <= 0) return null;
-
-    const baseMedian = {
-      junior: (roleData.junior + roleData.mid) / 2,
-      mid:    roleData.mid,
-      senior: (roleData.mid + roleData.senior) / 2,
-    }[experience];
-
-    const multiplier = companyTier ? COMPANY_TIER_MULTIPLIERS[companyTier] : 1.0;
-    const adjustedMedian = Math.round(baseMedian * multiplier);
-
-    const bandMin = roleData[experience === 'junior' ? 'junior' : experience === 'mid' ? 'junior' : 'mid'];
-    const bandMax = roleData[experience === 'junior' ? 'mid' : experience === 'mid' ? 'senior' : 'senior'];
-    const adjustedMin = Math.round(bandMin * multiplier);
-    const adjustedMax = Math.round(bandMax * multiplier);
-
-    const pct = (offer / adjustedMedian) * 100;
-    const percentile = Math.round(Math.max(0, Math.min(100,
-      ((offer - adjustedMin) / (adjustedMax - adjustedMin)) * 100
-    )));
-
-    const counterTarget = Math.round(adjustedMedian * 1.05 / 1000) * 1000;
-    const counterLow  = counterTarget - 2000;
-    const counterHigh = counterTarget + 2000;
-
-    type Verdict = 'above' | 'fair' | 'below' | 'low';
-    const verdict: Verdict =
-      pct >= 108 ? 'above' :
-      pct >= 93  ? 'fair'  :
-      pct >= 80  ? 'below' : 'low';
-
+    const floor = visa ? getVisaSalaryFloor(visa) : null;
+    const a = assessOffer({ role, experience, offer, ...(floor ? { visaFloor: floor } : {}) });
+    if (!a) return null;
     const verdictLabel = {
       above: '🟢 Above Market',
       fair:  '🟢 Fair Offer',
       below: '🟡 Below Market',
       low:   '🔴 Significantly Below Market',
-    }[verdict];
-
+    }[a.verdict];
     const verdictColor = {
       above: 'var(--jade)', fair: 'var(--jade)', below: 'var(--gold)', low: 'var(--terracotta)',
-    }[verdict];
+    }[a.verdict];
     const verdictBg = {
       above: 'rgba(30,122,82,0.07)', fair: 'rgba(30,122,82,0.07)', below: 'rgba(200,138,20,0.07)', low: 'rgba(192,40,28,0.06)',
-    }[verdict];
+    }[a.verdict];
     const verdictBorder = {
       above: 'rgba(30,122,82,0.3)', fair: 'rgba(30,122,82,0.3)', below: 'rgba(200,138,20,0.3)', low: 'rgba(192,40,28,0.25)',
-    }[verdict];
-
-    const script = NEGOTIATION_SCRIPTS[verdict]
-      .replace('[role]', role)
-      .replace('[experience]', EXPERIENCE_BANDS.find(e => e.key === experience)?.label ?? experience)
-      .replace('[median]', `$${adjustedMedian.toLocaleString()}`)
-      .replace('[counter]', `$${counterTarget.toLocaleString()}`)
-      .replace('[counter-offer]', `$${counterTarget.toLocaleString()}`)
-      .replace('[min]', String(adjustedMin))
-      .replace('[max]', String(adjustedMax));
-
-    const shortage = isInShortage(role);
-
-    return {
-      offer, adjustedMedian, adjustedMin, adjustedMax,
-      pct, percentile, verdict, verdictLabel, verdictColor, verdictBg, verdictBorder,
-      counterLow, counterHigh, counterTarget, script, shortage,
-    };
-  }, [roleData, offer, experience, companyTier, role]);
+    }[a.verdict];
+    return { ...a, verdictLabel, verdictColor, verdictBg, verdictBorder };
+  }, [offer, experience, role, visa]);
 
   function copyScript() {
     if (!result) return;
@@ -245,17 +166,6 @@ export default function SalaryChecker() {
             />
           </div>
           <div>
-            <label htmlFor="salary-company-type" style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--brown-dark)', display: 'block', marginBottom: '0.35rem' }}>
-              Company type <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>(optional — improves accuracy)</span>
-            </label>
-            <select id="salary-company-type" value={companyTier} onChange={e => setCompanyTier(e.target.value)} style={inputStyle}>
-              <option value="">Any / Unknown</option>
-              {Object.entries(COMPANY_TIER_LABELS).map(([k, v]) => (
-                <option key={k} value={k}>{v}</option>
-              ))}
-            </select>
-          </div>
-          <div>
             <label htmlFor="salary-visa" style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--brown-dark)', display: 'block', marginBottom: '0.35rem' }}>
               Your visa status <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>(unlocks visa-pathway compliance check)</span>
             </label>
@@ -313,8 +223,7 @@ export default function SalaryChecker() {
               {result.verdictLabel}
             </div>
             <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>
-              {role} · {EXPERIENCE_BANDS.find(e => e.key === experience)?.label}
-              {companyTier ? ` · ${COMPANY_TIER_LABELS[companyTier].split(' (')[0]}` : ''}
+              {role} · {EXPERIENCE_LABEL[experience]}
             </div>
           </div>
 
@@ -323,8 +232,8 @@ export default function SalaryChecker() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               {[
                 { label: 'Your offer', value: `$${result.offer.toLocaleString()}`, bold: true, color: result.verdictColor },
-                { label: 'Market median', value: `$${result.adjustedMedian.toLocaleString()}`, bold: false, color: 'var(--brown-dark)' },
-                { label: 'Typical range', value: `$${result.adjustedMin.toLocaleString()} – $${result.adjustedMax.toLocaleString()}`, bold: false, color: 'var(--text-muted)' },
+                { label: 'Guide figure for this level', value: `$${result.median.toLocaleString()}`, bold: false, color: 'var(--brown-dark)' },
+                { label: 'Typical range', value: `$${result.rangeMin.toLocaleString()} – $${result.rangeMax.toLocaleString()}`, bold: false, color: 'var(--text-muted)' },
               ].map(row => (
                 <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{row.label}</span>
@@ -336,12 +245,12 @@ export default function SalaryChecker() {
             {/* Bar */}
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
-                <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Percentile</span>
-                <span style={{ fontSize: '0.72rem', fontWeight: 700, color: result.verdictColor }}>{result.percentile}th</span>
+                <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Position in the guide&apos;s range</span>
+                <span style={{ fontSize: '0.72rem', fontWeight: 700, color: result.verdictColor }}>{result.rangePosition}%</span>
               </div>
               <div style={{ height: 10, background: 'var(--parchment)', borderRadius: 99, overflow: 'hidden' }}>
                 <div style={{
-                  width: `${Math.max(2, result.percentile)}%`,
+                  width: `${Math.max(2, result.rangePosition)}%`,
                   height: '100%', borderRadius: 99,
                   background: result.verdictColor, transition: 'width 0.4s ease',
                 }} />
@@ -353,7 +262,7 @@ export default function SalaryChecker() {
             </div>
 
             {/* Counter suggestion (if below) */}
-            {(result.verdict === 'below' || result.verdict === 'low') && (
+            {(result.verdict === 'below' || result.verdict === 'low' || result.counterReason === 'visa-floor') && (
               <div style={{ background: 'rgba(200,138,20,0.07)', border: '1px solid rgba(200,138,20,0.25)', borderRadius: '8px', padding: '0.8rem 1rem' }}>
                 <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--brown-mid)', marginBottom: '0.2rem' }}>
                   Suggested counter-offer
@@ -362,18 +271,11 @@ export default function SalaryChecker() {
                   ${result.counterLow.toLocaleString()} – ${result.counterHigh.toLocaleString()}
                 </div>
                 <div style={{ fontSize: '0.72rem', color: 'var(--brown-mid)', marginTop: '0.1rem' }}>
-                  Target ${result.counterTarget.toLocaleString()} — 5% above market median
+                  Target ${result.counterTarget.toLocaleString()} — {result.counterReason === 'visa-floor' ? 'the lowest round figure that clears the visa salary threshold' : '5% above the guide figure'}
                 </div>
               </div>
             )}
 
-            {/* Shortage alert */}
-            {result.shortage && (
-              <div style={{ background: 'rgba(192,40,28,0.06)', border: '1px solid rgba(192,40,28,0.2)', borderRadius: '8px', padding: '0.75rem 1rem', fontSize: '0.78rem', color: 'var(--terracotta)', lineHeight: 1.55 }}>
-                <strong>💪 Strong negotiating position:</strong> {role} is listed as a national shortage
-                occupation by Jobs & Skills Australia (2024). Skilled candidates have leverage — don't be afraid to push back.
-              </div>
-            )}
 
             {/* Script */}
             <div style={{ border: '1px solid var(--parchment)', borderRadius: '8px', overflow: 'hidden' }}>
@@ -399,8 +301,8 @@ export default function SalaryChecker() {
             </div>
 
             <p style={{ fontSize: '0.68rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.55 }}>
-              Data: ACS / Think & Grow Australian Tech Salary Guide 2025.
-              Ranges adjusted by company type based on sector premium data. All figures AUD base salary (super not included).
+              Data: ACS / Think & Grow Australian Tech Salary Guide 2025 (2025 figures, not adjusted for 2026).
+              All figures AUD base salary (super not included).
             </p>
           </div>
         </div>

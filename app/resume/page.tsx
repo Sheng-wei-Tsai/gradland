@@ -72,7 +72,11 @@ function JobMatchWidget() {
         🎯 Match This Job
       </h3>
       <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: 0 }}>
-        Paste a job description — AI scores your resume against it and tells you exactly what to improve before applying.
+        Paste a job description — AI scores Henry&apos;s resume (this page) against it, to show how well he fits the role.
+      </p>
+      <p style={{ fontSize: '0.8rem', color: 'var(--text-muted)', margin: 0 }}>
+        Want feedback on your own resume?{' '}
+        <Link href="/dashboard/resume-analyser" style={{ color: 'var(--terracotta)' }}>Use the Resume Analyser</Link>.
       </p>
       <textarea
         value={jd} onChange={e => setJd(e.target.value)}

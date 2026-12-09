@@ -1,6 +1,8 @@
 // Hardcoded universal questions for international IT graduates in Australia.
 // These are NOT AI-generated — accuracy matters for visa and salary advice.
 
+import { formatSuperRate } from './au-facts';
+
 export type UniversalQuestion = {
   id:           string;
   text:         string;
@@ -53,8 +55,8 @@ export const UNIVERSAL_QUESTIONS: UniversalQuestion[] = [
     text:     'What are your salary expectations?',
     scenario: 'Australian employers often ask this early — sometimes in the job ad itself. International graduates frequently undersell themselves by anchoring to their home country\'s rates or being afraid to name a number.',
     focus:    'Market awareness and confidence. Knowing your worth in the AU market and being able to state it without apologizing.',
-    concepts: ['AU salary benchmarks', 'Superannuation (11.5% on top)', 'Total remuneration vs base', 'Anchoring and negotiation'],
-    framework: 'Always quote a range based on research, not feelings. "Based on my research and roles at this level in [city], I\'m targeting $[X]–$[Y] base, exclusive of super." Key fact: Australian salaries are quoted exclusive of superannuation (11.5% employer contribution on top). Sources: SEEK Salary Insights, LinkedIn Salary, the role\'s listed range if visible. Don\'t lowball to seem humble — Australian interviewers expect you to know your worth. If pushed below your range, ask what flexibility exists in other benefits.',
+    concepts: ['AU salary benchmarks', `Superannuation (${formatSuperRate()} on top)`, 'Total remuneration vs base', 'Anchoring and negotiation'],
+    framework: 'Always quote a range based on research, not feelings. "Based on my research and roles at this level in [city], I\'m targeting $[X]–$[Y] base, exclusive of super." Key fact: Australian salaries are quoted exclusive of superannuation (' + formatSuperRate() + ' employer contribution on top). Sources: SEEK Salary Insights, LinkedIn Salary, the role\'s listed range if visible. Don\'t lowball to seem humble — Australian interviewers expect you to know your worth. If pushed below your range, ask what flexibility exists in other benefits.',
     questionType: 'text',
   },
   {
