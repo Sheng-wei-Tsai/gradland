@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { normaliseJob, mergeDuplicates, jobId, type RawJob } from '@/lib/jobs/ingest';
+import { normaliseJob, mergeDuplicates, markKnownSponsor, jobId, type RawJob } from '@/lib/jobs/ingest';
 
 const NOW = new Date('2026-12-08T00:00:00Z');
 
@@ -86,5 +86,26 @@ describe('mergeDuplicates', () => {
   it('keeps the same title in different states as separate jobs', () => {
     const vic = normaliseJob({ ...RAW, location: 'Melbourne VIC' }, NOW)!;
     expect(mergeDuplicates([gh, vic])).toHaveLength(2);
+  });
+});
+
+describe('markKnownSponsor', () => {
+  const base = (description: string) => normaliseJob({ ...RAW, description }, NOW)!;
+
+  it('flags a known sponsor whose ad is silent about visas', () => {
+    const row = markKnownSponsor(base('Build payments infrastructure with our platform team.'));
+    expect(row).toMatchObject({ work_rights: 'unspecified', sponsor_signal: true, sponsor_confirmed: true });
+  });
+
+  it('does not flag a known sponsor whose ad rules sponsorship out', () => {
+    for (const d of [
+      'Visa sponsorship is not available for this role.',
+      'You must have full working rights in Australia.',
+      'Australian citizens only. Baseline clearance required.',
+    ]) {
+      const row = markKnownSponsor(base(d));
+      expect(row.sponsor_signal, d).toBe(false);
+      expect(row.sponsor_confirmed, d).toBe(false);
+    }
   });
 });

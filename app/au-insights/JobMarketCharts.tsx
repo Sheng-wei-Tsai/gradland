@@ -5,9 +5,12 @@ import {
   IVI_QUARTERLY, IVI_BY_STATE,
   SALARIES_BY_ROLE,
   GRAD_EMPLOYMENT, GRAD_BY_FIELD,
-  JSA_ICT_OCCUPATIONS,
-  type ShortageStatus,
 } from './data/job-market';
+import {
+  OSL_2026_META, OSL_2026_ICT, OSL_RATING_LABEL, OSL_SHARE_IN_SHORTAGE,
+  OSL_2025_TO_2026_CHANGES, OSL_ICT_PROFESSIONALS_PERSISTENT_2021_2026,
+  isInShortage, type OslRating,
+} from '@/lib/osl-2026';
 import DigitalPulseCard from './DigitalPulseCard';
 
 /* ─── responsive width hook ─────────────────────────────────────────── */
@@ -424,59 +427,54 @@ function GradFieldChart() {
 }
 
 /* ══════════════════════════════════════════════════════════════════════
-   6. JSA Skills Matrix — CSS grid (no D3 needed)
+   6. JSA 2026 OSL — ICT occupations table (official 6-digit ratings)
    ══════════════════════════════════════════════════════════════════════ */
-const STATUS_COLOR: Record<ShortageStatus, { bg: string; text: string; label: string }> = {
-  Shortage:  { bg: 'rgba(232,64,64,0.08)',  text: 'var(--vermilion)', label: 'Shortage' },
-  Regional:  { bg: 'rgba(200,138,20,0.08)', text: 'var(--gold)',      label: 'Regional' },
-  Balanced:  { bg: 'rgba(30,122,82,0.08)',  text: 'var(--jade)',      label: 'Balanced' },
-  Surplus:   { bg: 'rgba(122,80,48,0.06)',  text: 'var(--text-muted)', label: 'Surplus' },
-  NA:        { bg: 'transparent',            text: 'var(--text-muted)', label: '—' },
+const RATING_STYLE: Record<OslRating, { bg: string; text: string }> = {
+  S:  { bg: 'color-mix(in srgb, var(--vermilion) 10%, transparent)', text: 'var(--vermilion)' },
+  R:  { bg: 'color-mix(in srgb, var(--gold) 12%, transparent)',      text: 'var(--gold)' },
+  M:  { bg: 'color-mix(in srgb, var(--gold) 12%, transparent)',      text: 'var(--gold)' },
+  NS: { bg: 'color-mix(in srgb, var(--jade) 8%, transparent)',       text: 'var(--jade)' },
 };
 
-function JSAMatrix() {
-  const years = ['2022', '2023', '2024'] as const;
-  const statusKey = { '2022': 'status2022', '2023': 'status2023', '2024': 'status2024' } as const;
+// Shortage rows first, then by ANZSCO code — so the handful of shortage roles are visible at a glance.
+const OSL_ROWS = [...OSL_2026_ICT].sort((a, b) =>
+  Number(isInShortage(b)) - Number(isInShortage(a)) || a.anzsco.localeCompare(b.anzsco));
 
+const ICT_SHORTAGE = OSL_ROWS.filter(isInShortage);
+
+function OSLTable() {
+  const th: React.CSSProperties = { padding: '0.4rem 0.5rem', color: 'var(--text-muted)', fontWeight: 600 };
   return (
     <div style={{ overflowX: 'auto' }}>
       <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.72rem' }}>
         <thead>
           <tr style={{ borderBottom: '2px solid var(--parchment)' }}>
-            <th style={{ textAlign: 'left', padding: '0.4rem 0.5rem', color: 'var(--text-muted)', fontWeight: 600, minWidth: 160 }}>Role</th>
-            {years.map(y => (
-              <th key={y} style={{ textAlign: 'center', padding: '0.4rem 0.5rem', color: 'var(--text-muted)', fontWeight: 600, minWidth: 72 }}>{y}</th>
-            ))}
-            <th style={{ textAlign: 'right', padding: '0.4rem 0.5rem', color: 'var(--text-muted)', fontWeight: 600, minWidth: 64 }}>Salary</th>
+            <th style={{ ...th, textAlign: 'left', minWidth: 64 }}>ANZSCO</th>
+            <th style={{ ...th, textAlign: 'left', minWidth: 180 }}>Occupation</th>
+            <th style={{ ...th, textAlign: 'center', minWidth: 96 }}>2026 rating</th>
+            <th style={{ ...th, textAlign: 'center', minWidth: 80 }}>Confidence</th>
           </tr>
         </thead>
         <tbody>
-          {JSA_ICT_OCCUPATIONS.map((occ, i) => (
-            <tr key={i} style={{ borderBottom: '1px solid var(--parchment)', background: i % 2 === 0 ? 'transparent' : 'var(--cream)' }}>
-              <td style={{ padding: '0.45rem 0.5rem', color: 'var(--brown-dark)', fontWeight: 500 }}>
-                {occ.role}
-                {occ.note && <span style={{ display: 'block', fontSize: '0.62rem', color: 'var(--text-muted)', fontWeight: 400 }}>{occ.note}</span>}
-              </td>
-              {years.map(y => {
-                const s = occ[statusKey[y]];
-                const c = STATUS_COLOR[s];
-                return (
-                  <td key={y} style={{ padding: '0.3rem 0.4rem', textAlign: 'center' }}>
-                    <span style={{
-                      display: 'inline-block', padding: '0.15rem 0.45rem', borderRadius: '99px',
-                      background: c.bg, color: c.text, fontWeight: 600, fontSize: '0.65rem',
-                      border: `1px solid ${c.text}25`,
-                    }}>
-                      {c.label}
-                    </span>
-                  </td>
-                );
-              })}
-              <td style={{ padding: '0.45rem 0.5rem', textAlign: 'right', color: 'var(--text-secondary)', fontWeight: 500 }}>
-                ${(occ.salary / 1000).toFixed(0)}k
-              </td>
-            </tr>
-          ))}
+          {OSL_ROWS.map((occ, i) => {
+            const c = RATING_STYLE[occ.rating];
+            return (
+              <tr key={occ.anzsco} style={{ borderBottom: '1px solid var(--parchment)', background: i % 2 === 0 ? 'transparent' : 'var(--cream)' }}>
+                <td style={{ padding: '0.45rem 0.5rem', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>{occ.anzsco}</td>
+                <td style={{ padding: '0.45rem 0.5rem', color: 'var(--brown-dark)', fontWeight: 500 }}>{occ.title}</td>
+                <td style={{ padding: '0.3rem 0.4rem', textAlign: 'center' }}>
+                  <span style={{
+                    display: 'inline-block', padding: '0.15rem 0.5rem', borderRadius: '99px',
+                    background: c.bg, color: c.text, fontWeight: 600, fontSize: '0.65rem',
+                    border: '1px solid currentColor',
+                  }}>
+                    {OSL_RATING_LABEL[occ.rating]}
+                  </span>
+                </td>
+                <td style={{ padding: '0.45rem 0.5rem', textAlign: 'center', color: 'var(--text-muted)' }}>{occ.confidence}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -484,82 +482,39 @@ function JSAMatrix() {
 }
 
 /* ══════════════════════════════════════════════════════════════════════
-   7. JSA Bubble — shortage level vs salary
+   7. Share of occupations in shortage, 2022–2026 (Key Findings Fig 1–2)
    ══════════════════════════════════════════════════════════════════════ */
-function JSABubble() {
-  const ref = useRef<HTMLDivElement>(null);
-  const w = useWidth(ref);
-  const H = 240, MT = 30, MB = 50, ML = 55, MR = 20;
-  const iW = w - ML - MR, iH = H - MT - MB;
-
-  const shortageNum: Record<ShortageStatus, number> = { Shortage: 3, Regional: 2, Balanced: 1, Surplus: 0, NA: 0 };
-  const data = JSA_ICT_OCCUPATIONS.map(o => ({ ...o, sx: shortageNum[o.status2024] }));
-
-  const [hovered, setHovered] = useState<typeof data[0] | null>(null);
-
-  useEffect(() => {
-    const svg = d3.select(ref.current).select<SVGSVGElement>('svg');
-    svg.selectAll('*').remove();
-    const g = svg.append('g').attr('transform', `translate(${ML},${MT})`);
-
-    const xScale = d3.scaleLinear().domain([-0.5, 3.5]).range([0, iW]);
-    const yScale = d3.scaleLinear().domain([50000, 320000]).range([iH, 0]);
-    const rScale = d3.scaleSqrt().domain([0, 100]).range([4, 14]);
-
-    // grid
-    g.append('g').call(d3.axisLeft(yScale).ticks(5).tickFormat(d => `$${(+d / 1000).toFixed(0)}k`).tickSize(-iW))
-      .call(gx => { gx.select('.domain').remove(); gx.selectAll('line').attr('stroke', 'var(--parchment)'); gx.selectAll('text').style('font-size', '0.62rem').attr('fill', 'var(--text-muted)'); });
-
-    // quadrant labels
-    const quadrants = [
-      { x: iW * 0.75, y: 16, text: '🎯 Target', color: 'var(--vermilion)' },
-      { x: iW * 0.1,  y: iH - 6, text: 'Avoid', color: 'var(--text-muted)' },
-    ];
-    quadrants.forEach(q => g.append('text').attr('x', q.x).attr('y', q.y).style('font-size', '0.65rem').attr('fill', q.color).attr('font-weight', 600).text(q.text));
-
-    // x-axis labels
-    const xLabels = ['Surplus', 'Balanced', 'Regional', 'Shortage'];
-    xLabels.forEach((lbl, i) => {
-      g.append('text').attr('x', xScale(i)).attr('y', iH + 18)
-        .attr('text-anchor', 'middle').style('font-size', '0.62rem').attr('fill', 'var(--text-muted)').text(lbl);
-    });
-    g.append('text').attr('x', iW / 2).attr('y', iH + 36)
-      .attr('text-anchor', 'middle').style('font-size', '0.65rem').attr('fill', 'var(--text-muted)').text('2024 Shortage Status →');
-
-    g.append('text').attr('transform', 'rotate(-90)').attr('x', -iH / 2).attr('y', -40)
-      .attr('text-anchor', 'middle').style('font-size', '0.65rem').attr('fill', 'var(--text-muted)').text('Median Salary');
-
-    g.selectAll('.bubble').data(data).join('circle')
-      .attr('cx', d => xScale(d.sx))
-      .attr('cy', d => yScale(d.salary))
-      .attr('r', d => rScale(d.demand))
-      .attr('fill', d => STATUS_COLOR[d.status2024].text)
-      .attr('opacity', 0.75)
-      .attr('stroke', 'white').attr('stroke-width', 1.5)
-      .style('cursor', 'pointer')
-      .on('mouseenter', (event: MouseEvent, d) => setHovered(d))
-      .on('mouseleave', () => setHovered(null));
-
-  }, [w]);
-
+function OSLTrend() {
+  const max = 50;
+  const series = [
+    { key: 'professionals' as const, label: 'Professionals (incl. ICT)', color: 'var(--vermilion)' },
+    { key: 'all' as const,           label: 'All occupations',          color: 'var(--text-muted)' },
+  ];
   return (
-    <div style={{ position: 'relative' }}>
-      <div ref={ref} style={{ width: '100%' }}>
-        <svg width={w} height={H} />
+    <div>
+      <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginBottom: '0.6rem', fontSize: '0.7rem', color: 'var(--text-secondary)' }}>
+        {series.map(s => (
+          <span key={s.key} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+            <span aria-hidden style={{ width: 10, height: 10, borderRadius: 2, background: s.color, display: 'inline-block' }} />
+            {s.label}
+          </span>
+        ))}
       </div>
-      {hovered && (
-        <div style={{
-          position: 'absolute', bottom: 0, right: 0,
-          background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '8px',
-          padding: '0.5rem 0.75rem', fontSize: '0.75rem',
-          boxShadow: '0 2px 8px rgba(0,0,0,0.08)', zIndex: 10, maxWidth: 180,
-        }}>
-          <div style={{ fontWeight: 700, marginBottom: '0.2rem', color: 'var(--brown-dark)' }}>{hovered.role}</div>
-          <div style={{ color: STATUS_COLOR[hovered.status2024].text }}>{STATUS_COLOR[hovered.status2024].label}</div>
-          <div style={{ color: 'var(--text-secondary)' }}>Salary: ${(hovered.salary / 1000).toFixed(0)}k</div>
-          <div style={{ color: 'var(--text-muted)', fontSize: '0.68rem' }}>Demand index: {hovered.demand}</div>
-        </div>
-      )}
+      <div role="table" aria-label="Share of occupations in shortage by OSL year" style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+        {OSL_SHARE_IN_SHORTAGE.map(row => (
+          <div role="row" key={row.year} style={{ display: 'grid', gridTemplateColumns: '3rem 1fr', gap: '0.6rem', alignItems: 'center' }}>
+            <span role="rowheader" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>{row.year}</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
+              {series.map(s => (
+                <div role="cell" key={s.key} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <div style={{ height: 8, width: `${(row[s.key] / max) * 100}%`, background: s.color, borderRadius: 2 }} />
+                  <span style={{ fontSize: '0.65rem', color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>{row[s.key].toFixed(1)}%</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -649,56 +604,51 @@ export default function JobMarketCharts() {
         </Citation>
       </section>
 
-      {/* ── 4. JSA Skills ────────────────────────────────── */}
+      {/* ── 4. JSA 2026 Occupation Shortage List ─────────── */}
       <section>
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.4rem', marginBottom: '0.3rem' }}>
           <h3 style={{ fontFamily: "'Lora', serif", fontSize: '1rem', fontWeight: 700,
             color: 'var(--brown-dark)', margin: 0 }}>
-            ICT Skills Shortage Matrix
+            ICT Occupation Shortage List 2026
           </h3>
           <span style={{
             fontSize: '0.63rem', fontWeight: 600, padding: '0.15rem 0.55rem',
-            borderRadius: '99px', background: 'rgba(30,122,82,0.08)', color: 'var(--jade)',
-            border: '1px solid rgba(30,122,82,0.25)',
+            borderRadius: '99px', background: 'color-mix(in srgb, var(--jade) 8%, transparent)', color: 'var(--jade)',
+            border: '1px solid currentColor',
           }}>
-            Last updated: Oct 2024
+            {OSL_2026_META.edition}
           </span>
         </div>
         <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '1rem', marginTop: 0 }}>
-          Software Developers, Cyber Security Engineers, DevOps and ML/AI Engineers remain in
-          national shortage. 2024 saw many roles exit shortage as the post-COVID hiring wave normalised —
-          but AI-adjacent roles are still tight.
+          Only {ICT_SHORTAGE.length} of {OSL_2026_ICT.length} ICT occupations are rated in national shortage in 2026:{' '}
+          {ICT_SHORTAGE.map(o => `${o.title} (${o.anzsco})`).join(', ')}.
+          Software Engineer (261313), Web Developer (261212) and every network, data and support role are rated
+          No shortage — and every ICT unit group is No shortage at the 4-digit level.
+          {ICT_SHORTAGE.every(o => o.confidence === 'On-balance') &&
+            <> All {ICT_SHORTAGE.length} shortage ratings carry JSA&rsquo;s &ldquo;On-balance&rdquo; confidence label: the evidence is close to the threshold, mixed or limited.</>}
         </p>
 
-        {/* Legend */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '1rem' }}>
-          {(Object.entries(STATUS_COLOR) as [ShortageStatus, typeof STATUS_COLOR[ShortageStatus]][])
-            .filter(([k]) => k !== 'NA')
-            .map(([status, c]) => (
-              <span key={status} style={{
-                fontSize: '0.7rem', padding: '0.15rem 0.6rem', borderRadius: '99px',
-                background: c.bg, color: c.text, border: `1px solid ${c.text}30`, fontWeight: 600,
-              }}>
-                {c.label}
-              </span>
-            ))}
-        </div>
-
-        <Label>ICT Occupation Shortage Status 2022–2024 (JSA OSL)</Label>
-        <JSAMatrix />
+        <Label>ICT occupations — 2026 OSL rating (ANZSCO 2022, 6-digit)</Label>
+        <OSLTable />
 
         <div style={{ marginTop: '1.5rem' }}>
-          <Label>Shortage vs Salary — Bubble Chart (2024, bubble = demand index)</Label>
-          <JSABubble />
+          <Label>Share of occupations in shortage, 2022–2026 OSLs</Label>
+          <OSLTrend />
+          <p style={{ fontSize: '0.75rem', color: 'var(--text-secondary)', lineHeight: 1.55, margin: '0.8rem 0 0' }}>
+            From 2025 to 2026, {OSL_2025_TO_2026_CHANGES.movedOutOfShortage} occupations moved out of shortage and{' '}
+            {OSL_2025_TO_2026_CHANGES.movedIntoShortage} moved in (of {OSL_2025_TO_2026_CHANGES.total.toLocaleString('en-AU')} assessed).
+            Only {OSL_ICT_PROFESSIONALS_PERSISTENT_2021_2026} ICT Professional occupations have been in shortage on every list since 2021.
+          </p>
         </div>
 
         <Citation>
           Source:{' '}
-          <a href="https://www.jobsandskills.gov.au/data/skills-priority-list" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--terracotta)' }}>
-            Jobs & Skills Australia — Occupation Shortage List 2024
+          <a href={OSL_2026_META.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--terracotta)' }}>
+            {OSL_2026_META.publisher} — {OSL_2026_META.edition}
           </a>
-          {' '}(October 2024). ANZSCO Sub-Major Group 26 — ICT Professionals.
-          Salary figures from JSA/ACS combined data. Demand index = relative online job ad volume (0–100).
+          {' '}(6-digit ANZSCO 2022 workbook, unit-group workbook and Key Findings figures/tables; latest input data extracted 25 Aug 2026).
+          The OSL measures labour-market shortage — it is not a visa occupation list. Check your exact ANZSCO code against the
+          Core Skills Occupation List before relying on it for a visa.
         </Citation>
       </section>
 

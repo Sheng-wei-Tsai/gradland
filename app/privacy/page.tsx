@@ -7,16 +7,16 @@ export const metadata: Metadata = {
   alternates:  { canonical: '/privacy' },
 };
 
-const LAST_UPDATED = '9 May 2026';
+const LAST_UPDATED = '9 December 2026';
 const CONTACT_EMAIL = 'admin@gradland.au';
 
 const SUBPROCESSORS: { name: string; purpose: string; region: string; url: string }[] = [
   { name: 'Vercel Inc.',          purpose: 'Hosting, edge delivery, serverless compute',  region: 'Global (default region: Sydney, AU)', url: 'https://vercel.com/legal/privacy-policy' },
   { name: 'Supabase Inc.',        purpose: 'Authentication, database, file storage',     region: 'Sydney, AU',                          url: 'https://supabase.com/privacy' },
   { name: 'Stripe Payments Australia Pty Ltd', purpose: 'Subscription billing + payment processing', region: 'AU + US',                            url: 'https://stripe.com/au/privacy' },
-  { name: 'Anthropic PBC',        purpose: 'Generative-AI inference (Claude models)',    region: 'United States',                       url: 'https://www.anthropic.com/legal/privacy' },
-  { name: 'OpenAI L.L.C.',        purpose: 'Generative-AI inference (GPT models — cover letter, quiz)', region: 'United States',       url: 'https://openai.com/policies/privacy-policy' },
-  { name: 'Google LLC',           purpose: 'YouTube Data API v3 — learning-path video content', region: 'United States',               url: 'https://policies.google.com/privacy' },
+  { name: 'Anthropic PBC',        purpose: 'Generative AI (Claude): resume analyser, which receives up to 5 bullet points and your summary as text (not the PDF); company research', region: 'United States',                       url: 'https://www.anthropic.com/legal/privacy' },
+  { name: 'OpenAI L.L.C.',        purpose: 'Generative AI (GPT): cover letters, interview practice (your answers), skill-gap analysis, job-ad match, quizzes and diagrams', region: 'United States',       url: 'https://openai.com/policies/privacy-policy' },
+  { name: 'Google LLC',           purpose: 'YouTube Data API v3 (learning-path videos) and Gemini API (study guides from public YouTube videos; no personal information is sent)', region: 'United States',               url: 'https://policies.google.com/privacy' },
   { name: 'Resend Inc.',          purpose: 'Transactional email delivery',               region: 'United States',                       url: 'https://resend.com/legal/privacy-policy' },
   { name: 'Logo.dev',             purpose: 'Company-logo image proxy',                   region: 'United States',                       url: 'https://logo.dev/privacy' },
   { name: 'Adzuna Ltd',           purpose: 'Job listing search (AU market)',             region: 'United Kingdom / AU',                 url: 'https://www.adzuna.com.au/about/privacy-policy' },
@@ -85,7 +85,7 @@ export default function PrivacyPage() {
       <ul>
         <li><strong>Account data</strong> — email address, display name, avatar, and OAuth identifier (provided by GitHub or Google when you sign in).</li>
         <li><strong>Profile inputs</strong> — career stage, target role, visa type, location preferences, skills, and study notes you choose to enter.</li>
-        <li><strong>Generated content</strong> — resumes you upload (PDF), cover letters, gap-analysis results, interview answers, and quiz responses.</li>
+        <li><strong>Generated content</strong> — resumes you upload (PDF; read to produce your analysis and not stored — we keep only the scores), cover letters, gap-analysis results, interview answers, and quiz responses.</li>
         <li><strong>Usage telemetry</strong> — page views, anonymised device/country derived from your IP address (truncated, never stored in raw form), and AI-call counts for fair-use enforcement.</li>
         <li><strong>Payment records</strong> — Stripe customer ID and subscription status. Card details are handled exclusively by Stripe and never reach our servers.</li>
         <li><strong>Communications</strong> — content of any email, contact-form, or in-app message you send us.</li>
@@ -103,9 +103,10 @@ export default function PrivacyPage() {
       </ul>
       <p>
         We do <strong>not</strong> sell or rent your personal information, and we do not use your
-        generated content (resumes, cover letters, etc.) to train AI models. Calls to our AI
-        sub-processors are made under <em>zero-data-retention</em> terms where the provider supports
-        them.
+        generated content (resumes, cover letters, etc.) to train AI models. Anthropic&apos;s and
+        OpenAI&apos;s API terms say they do not train their models on API inputs by default. They may
+        keep inputs for a limited time, for example to detect abuse, under their own privacy policies
+        linked below.
       </p>
 
       <h2 style={h2Style}>3. Sub-processors</h2>

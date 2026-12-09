@@ -1,9 +1,11 @@
 import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
-  // pdf-parse loads pdf.js and its worker from node_modules at runtime; bundling
-  // them breaks the worker path (used by the resume analyser).
-  serverExternalPackages: ['pdf-parse'],
+  // pdf-parse loads pdfjs-dist and its worker at runtime; bundling it breaks the
+  // module (TypeError: Object.defineProperty called on non-object), so the
+  // resume analyser route loads it from node_modules instead.
+  serverExternalPackages: ['pdf-parse', 'pdfjs-dist'],
+
   // ── Image optimisation ──────────────────────────────────────────────────────
   // Removed `unoptimized: true` — Next.js now handles WebP conversion, resizing,
   // and lazy loading. Remote hostnames must be explicitly allowed.

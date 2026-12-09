@@ -7,7 +7,9 @@
  * Run manually or monthly cron:
  *   npx tsx scripts/fetch-au-sponsors.ts
  *
- * Output: data/au-sponsors.json  (~150KB, ~3,500 entries)
+ * Output: data/au-sponsors.json. The committed file is a 30-employer seed
+ * list: this script has not produced the full list, so treat the file as
+ * a small hand-picked sample until a run succeeds.
  */
 
 import * as fs    from 'fs';

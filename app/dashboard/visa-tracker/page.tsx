@@ -3,7 +3,6 @@ import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
-import { CSIT_LABEL, SALARY_THRESHOLD_EDITION } from '@/lib/visa-rules';
 
 // ── Step data (mirrors VisaGuide.tsx) ──────────────────────────────────────────
 interface StepDef {
@@ -40,8 +39,8 @@ const STEPS: StepDef[] = [
     timeRange: '4–12 weeks', cost: '~$330 + SAF levy (employer pays)',
     description: 'Employer nominates you for a specific position. The role must be on the Skills in Demand occupation list. SAF levy applies.',
     documents: ['Position description', 'Organisation chart', 'Labour Market Testing evidence (if required)', 'SAF levy payment'],
-    tips: [`Salary must meet CSIT (${CSIT_LABEL} for ${SALARY_THRESHOLD_EDITION}, replacing legacy TSMIT) and the market salary rate.`, 'SAF levy is $1,200–$1,800/year — employer pays upfront.'],
-    watchOuts: ['Your occupation MUST be on the Core Skills Occupation List (CSOL) — confirm before starting.', 'Labour Market Testing requires the role to have been advertised for 4 weeks.'],
+    tips: [`Salary must meet CSIT (${audLabel(CSIT)} for ${financialYearLabel(CSIT)}, replacing legacy TSMIT) or the market rate, whichever is higher.`, 'SAF levy is $1,200–$1,800/year — employer pays upfront.'],
+    watchOuts: ['Your occupation MUST be on the CSOL/STSOL — confirm before starting.', 'Labour Market Testing requires the role to have been advertised for 4 weeks.'],
   },
   {
     number: 4, title: 'Visa Application Lodgement', who: 'You',
@@ -474,3 +473,4 @@ export default function VisaTrackerPage() {
 
 // Forward declare React for JSX.Fragment
 import React from 'react';
+import { CSIT, audLabel, financialYearLabel } from '@/lib/au-facts';

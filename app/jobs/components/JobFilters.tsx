@@ -70,7 +70,7 @@ export default function JobFilters({ filters, onChange, busy }: {
           Open to visa holders
         </Toggle>
         <Toggle on={filters.rights === 'sponsor'} onClick={() => set({ rights: filters.rights === 'sponsor' ? 'any' : 'sponsor' })}
-          title="Ads offering visa sponsorship, or employers on our accredited-sponsor list">
+          title="Likely sponsors: ads that offer sponsorship, or known sponsors whose ad does not rule it out. Confirm with the employer before applying.">
           Sponsorship
         </Toggle>
         {filters.location !== 'remote' && (

@@ -40,7 +40,7 @@ export default function manifest(): MetadataRoute.Manifest {
         name:        'Resume analyser',
         short_name:  'Resume',
         description: 'AI score and rewrite suggestions.',
-        url:         '/resume',
+        url:         '/dashboard/resume-analyser',
       },
     ],
   };

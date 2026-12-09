@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
 import NetworkingClient from './NetworkingClient';
+import { formatSuperRate } from '@/lib/au-facts';
 
 export const metadata: Metadata = {
   title:       'Networking Hub — Australian IT Career Guide | Gradland',
@@ -231,7 +232,7 @@ export default function NetworkingPage() {
               { n: 5, title: 'Don\'t brag — let your work speak', body: 'Australian culture strongly discourages self-promotion. Describe what your team did, not what you personally achieved. Your manager notices.' },
               { n: 6, title: '"Arvo" = afternoon', body: '"Let\'s catch up this arvo" means this afternoon. You\'ll hear arvo, barbie, servo, bottle-o. Just smile and learn the vocab.' },
               { n: 7, title: 'Work-life balance is non-negotiable for most teams', body: 'In most AU tech companies, leaving at 5:30pm is normal and respected. Don\'t stay late to impress — it can signal poor time management.' },
-              { n: 8, title: 'Superannuation is not optional and not a bonus', body: '11.5% super is mandatory and on top of your salary. It\'s not a perk — it\'s law. Any employer who tries to include it in your quoted salary is underpaying you.' },
+              { n: 8, title: 'Superannuation is not optional and not a bonus', body: formatSuperRate() + ' super is mandatory and on top of your salary. It\'s not a perk — it\'s law. Any employer who tries to include it in your quoted salary is underpaying you.' },
               { n: 9, title: 'Asking for help is a sign of maturity, not weakness', body: 'In many cultures, asking for help feels shameful. In AU tech teams, getting unstuck quickly by asking is highly valued over silently struggling for hours.' },
               { n: 10, title: 'Your visa status shouldn\'t define how you negotiate', body: 'International candidates often accept low offers because they feel they "should be grateful." You have the same right to negotiate as any local graduate.' },
               { n: 11, title: 'Written communication is still king', body: 'Australian teams like documentation. Write good pull request descriptions. Summarise verbal decisions in Slack. It shows professionalism and builds trust.' },
