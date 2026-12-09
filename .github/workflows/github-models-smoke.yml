@@ -1,0 +1,37 @@
+name: GitHub Models Smoke
+
+# Checks that GitHub Models (scripts/llm-github.ts, the primary provider for
+# the content pipelines) still answers with the workflow GITHUB_TOKEN.
+# Runs when the LLM shims change, and on demand. The cloud dev sandbox
+# cannot reach models.github.ai, so this is where the endpoint gets tested.
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/llm-github.ts'
+      - 'scripts/llm-claude.ts'
+      - 'scripts/github-models-probe.ts'
+      - '.github/workflows/github-models-smoke.yml'
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      models: read
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Probe GitHub Models
+        env:
+          GH_MODELS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx tsx scripts/github-models-probe.ts
