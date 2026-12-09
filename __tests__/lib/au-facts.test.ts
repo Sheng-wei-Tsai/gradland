@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { AU_FACTS, CSIT, SSIT, SUPER_GUARANTEE, audLabel, expiredFacts, financialYearLabel, formatSuperRate } from '@/lib/au-facts';
+import { AU_FACTS, CSIT, SSIT, SUPER_GUARANTEE, audLabel, expiredFacts, financialYearLabel, formatSuperRate, longDate } from '@/lib/au-facts';
 
 describe('AU facts — 2026–27 values', () => {
   // Home Affairs "Salary requirements to nominate a worker": nominations lodged
@@ -36,6 +36,11 @@ describe('labels', () => {
 
   it('formats the financial year a fact applies to', () => {
     expect(financialYearLabel(CSIT)).toBe('2026–27');
+  });
+
+  it('formats an ISO date as an Australian long date', () => {
+    expect(longDate('2026-10-15')).toBe('15 October 2026');
+    expect(longDate('2026-07-01')).toBe('1 July 2026');
   });
 });
 

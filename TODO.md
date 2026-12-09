@@ -80,6 +80,11 @@
 
 ## 🔴 Priority 0 — Blocking Launch
 
+### Visa points calculator rebuilt on official data (2026-12-09) — audit item 5 — ✅ Done 2026-12-09 (PR #825)
+- **Why:** the Pathway Planner added salary "bonus points" (salary is not a points category), skipped half the points table, let 45+ score, allowed 189 for STSOL occupations (Web Developer, Software Tester), invented a per-state nomination list, and told a Software Engineer at 70 points to "lodge an EOI now" although the 15 Oct 2026 round invited no software occupations at all.
+- **What:** full Home Affairs points table (partner, Australian study, Professional Year, NAATI, regional study, specialist education; separate Australian / overseas employment ladders capped at 20); under-45 and Competent English gates; real per-visa occupation lists; 189 verdict from the latest round cutoffs; state nomination counts instead of a made-up state list; new `eoi-only` verdict; points breakdown shown in the UI; PTE labels for tests from 7 Aug 2025; dated data covered by a freshness test.
+- **Files:** `lib/skilled-migration-data.ts` (new), `lib/visa-pathway.ts`, `lib/au-facts.ts`, `app/api/visa/pathway/route.ts`, `app/visa-pathway/PathwayPlanner.tsx`, `app/visa-pathway/page.tsx`, tests.
+
 ### Trust audit fixes (2026-12-08) — top 4 of `docs/audits/2026-12-08-feature-trust-audit.md` — ✅ Done 2026-12-08 (PR #825)
 - **Why:** tools gave wrong answers on the questions international grads care about most (will they sponsor, does my salary clear the threshold).
 1. Sponsor detection: listings that deny sponsorship ("not available", "unable to offer", citizenship / clearance required) were tagged as sponsors; badge promised "Sponsors visa". Files: `lib/sponsor-detect.ts`, `app/api/jobs/route.ts`, `components/SponsorBadge.tsx`, `app/jobs/page.tsx`.
