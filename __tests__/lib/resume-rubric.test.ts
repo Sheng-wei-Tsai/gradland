@@ -34,6 +34,14 @@ describe('parseResumeText', () => {
     expect(doc.links).toMatchObject({ github: 'github.com/janedoe', linkedin: 'linkedin.com/in/janedoe' });
   });
 
+  it('treats only a bare "Referees" / "References" line as the references heading', () => {
+    const d = parseResumeText([`EXPERIENCE
+Referees available upon request
+REFERENCES
+Jane Smith, Team Lead`]);
+    expect(d.headings.map(h => h.name)).toEqual(['experience', 'references']);
+  });
+
   it('joins wrapped lines into one bullet but keeps short separate bullets apart', () => {
     const d = parseResumeText([`EXPERIENCE
 Dev | Co 2023 – 2024

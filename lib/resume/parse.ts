@@ -43,7 +43,7 @@ const HEADINGS: Array<[SectionName, RegExp]> = [
   ['skills',         /^((technical|key|core|professional)\s+)?(skills|competencies|technologies|tech\s+stack|skills\s+(and|&)\s+tools)$/i],
   ['certifications', /^(certifications?|certificates|licen[cs]es(\s+(and|&)\s+certifications)?|professional\s+development)$/i],
   ['coursework',     /^(relevant\s+)?coursework$/i],
-  ['references',     /^referees?|references$/i],
+  ['references',     /^(referees?|references)$/i],
   ['volunteering',   /^(volunteering|volunteer\s+experience|leadership(\s+(and|&)\s+volunteering)?|extracurricular(\s+activities)?)$/i],
   ['awards',         /^(awards?|achievements|honou?rs(\s+(and|&)\s+awards)?)$/i],
   ['other',          /^(interests|hobbies|languages|publications|additional\s+information)$/i],
