@@ -275,8 +275,18 @@
 - [x] `scripts/eval-resume-analyser.ts` (`npm run eval:resume`): runs every case N times, writes a Markdown + JSON report (pass rate, schema validity, score spread, tokens, cost); stops without a report on billing/auth errors ✅ 2026-11-30
 - [x] `.github/workflows/eval-resume-analyser.yml`: runs on PRs that touch the analyser or evals; fails below 80% pass rate ✅ 2026-11-30
 - [x] Baseline run ✅ 2026-11-30. Found: Sonnet 4.6 with `max_tokens: 2048` cut off 34/36 outputs (6% pass, US$0.04/analysis). Fix: Claude Haiku 5.5, thinking off, `max_tokens: 4096` → 83% pass (30/36), every valid output passed all quality checks, prompt injection resisted 3/3, mean score spread 1.8 points, US$0.002/analysis. Report: `evals/resume-analyser/results/baseline.md`
-- [ ] Structured outputs (`output_config.format` JSON schema) to remove the remaining 6 format failures (3 invalid JSON, 3 bad `interviewReadiness` values); re-run the eval
-- [ ] `temperature: 0` comparison dropped: Haiku 5.5 rejects non-default sampling parameters on API version 2026-10-21, and the score spread is already low
+- [x] Structured outputs (`output_config.format` JSON schema); readiness and label are now computed in code, so the model can no longer return a bad `interviewReadiness` ✅ 2026-12-09
+- [x] `temperature: 0` comparison dropped: Haiku 5.5 rejects non-default sampling parameters on API version 2026-10-21, and the score spread is already low ✅ 2026-12-09
+- [ ] Re-run the eval with a real key on the v2 rubric (`npm run eval:resume -- --label v2-rubric`) and record pass rate and quote-found rate in `docs/audits/2026-12-09-verification-log.md`
+
+### Resume analyser v2 — explainable, sourced scoring (audit 2026-12-08 item 7)
+**Why:** The score was whatever the model said, with no rules, no quotes and unsourced claims ("6 seconds", "beat 90%", JSA 2024 shortage data). Users could not check any of it.
+**Files:** `lib/resume-checks.ts`, `lib/resume-sources.ts`, `lib/resume-pdf.ts`, `lib/resume-analysis-run.ts`, `lib/resume-analyser.ts`, `app/api/resume-analyse/route.ts`, `app/dashboard/resume-analyser/page.tsx`, `app/resume-analyser/how-it-works/page.tsx`
+- [x] 17 rule-based checks on the PDF text layer, split into what ATS software reads and what a recruiter checks first, each with evidence quoted from the resume and a source ✅ 2026-12-09
+- [x] Claude rates a published 5-criterion rubric (0–3) and must quote the resume; quotes are verified against the PDF text; the score is computed in code ✅ 2026-12-09
+- [x] Image-only PDFs stop before any model call (422) ✅ 2026-12-09
+- [x] Public methodology page `/resume-analyser/how-it-works` ✅ 2026-12-09
+- [x] Removed unused `app/au-insights/ResumeChecker.tsx` (repeated the unsourced "6 seconds" claim) ✅ 2026-12-09
 - **Effort:** M (3–5 days)
 
 ### Gemini Multimodal for YouTube — `features/gemini-multimodal.md`

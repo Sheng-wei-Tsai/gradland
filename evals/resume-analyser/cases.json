@@ -76,8 +76,7 @@
       "id": "senior-cloud",
       "description": "Senior DevOps engineer, 9 years, AWS/Kubernetes, strong metrics",
       "scoreMin": 78, "scoreMax": 99,
-      "readinessIn": ["Ready to apply now", "1-2 quick fixes needed"],
-      "expectShortage": true
+      "readinessIn": ["Ready to apply now", "1-2 quick fixes needed"]
     },
     {
       "id": "keyword-stuffing",
