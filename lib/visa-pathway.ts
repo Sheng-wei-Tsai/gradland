@@ -124,6 +124,18 @@ const AGE_LABEL: Record<AgeBracket, string> = {
   'u25': '18–24', '25-32': '25–32', '33-39': '33–39', '40-44': '40–44', '45+': '45 or older',
 };
 
+const ENGLISH_LABEL: Record<EnglishLevel, string> = {
+  'below-competent': 'below Competent', 'competent': 'Competent', 'proficient': 'Proficient', 'superior': 'Superior',
+};
+
+const EDUCATION_LABEL: Record<EducationLevel, string> = {
+  'doctorate':          'Doctorate',
+  'bachelor-or-master': 'Bachelor or Masters degree',
+  'diploma':            'Australian diploma or trade qualification',
+  'aqf-recognised':     'Qualification recognised by your assessing authority',
+  'other':              'not recognised',
+};
+
 const ENGLISH_POINTS: Record<EnglishLevel, number> = {
   'below-competent': 0,
   'competent':       0,
@@ -183,8 +195,8 @@ export function calculatePoints(input: PathwayInput): PointsBreakdown {
   const add = (category: string, points: number) => { if (points > 0) breakdown.push({ category, points }); };
 
   add(`Age (${AGE_LABEL[input.ageBracket]})`, AGE_POINTS[input.ageBracket]);
-  add(`English (${input.englishLevel})`, ENGLISH_POINTS[input.englishLevel]);
-  add(`Education (${input.educationLevel})`, EDUCATION_POINTS[input.educationLevel]);
+  add(`English (${ENGLISH_LABEL[input.englishLevel]})`, ENGLISH_POINTS[input.englishLevel]);
+  add(`Education (${EDUCATION_LABEL[input.educationLevel]})`, EDUCATION_POINTS[input.educationLevel]);
 
   const auYears       = Math.min(Math.max(0, input.auExperienceYears ?? 0), input.experienceYears);
   const overseasYears = Math.max(0, input.experienceYears - auYears);
@@ -306,9 +318,11 @@ export function analysePathways(input: PathwayInput): PathwayAnalysis {
       } else if (score < PASS_MARK) {
         verdict = belowPassVerdict(score);
         next = 'Raise your score: English, a Professional Year or Australian work experience add points.';
-      } else if (count === 0) {
+      } else if (count === 0 || count === '<5') {
         verdict = 'eoi-only';
-        missing.push(`${input.state} issued no subclass ${visa} nominations from ${NOMINATION_RANGE}`);
+        missing.push(count === 0
+          ? `${input.state} issued no subclass ${visa} nominations from ${NOMINATION_RANGE}`
+          : `${input.state} nominated fewer than 5 subclass ${visa} EOIs (all occupations) from ${NOMINATION_RANGE}`);
         next = `Check whether ${input.state} has reopened its ${visa} program, and compare states that are nominating.`;
       } else {
         verdict = 'eligible-with-nomination';
@@ -413,7 +427,10 @@ export function analysePathways(input: PathwayInput): PathwayAnalysis {
   const RANK: Record<PathwayVerdict, number> = {
     'eligible': 5, 'eligible-with-nomination': 4, 'close': 3, 'eoi-only': 2, 'blocked': 1,
   };
-  const topPick = [...pathways].sort((a, b) => RANK[b.verdict] - RANK[a.verdict])[0];
+  // On a tie, prefer the permanent visa: 186 / 189 / 190 are PR, 491 and 482 are temporary.
+  const PERMANENCE: Record<PathwayResult['visa'], number> = { '186': 3, '189': 3, '190': 3, '491': 2, '482': 1 };
+  const topPick = [...pathways].sort((a, b) =>
+    RANK[b.verdict] - RANK[a.verdict] || PERMANENCE[b.visa] - PERMANENCE[a.visa])[0];
 
   const summary =
     topPick.verdict === 'eligible'                 ? `Your strongest path right now is ${topPick.visaName}.` :
@@ -437,6 +454,7 @@ export function analysePathways(input: PathwayInput): PathwayAnalysis {
   };
 }
 
+/** Lower-case the first letter unless it starts an acronym or code ("VIC", "No"→"no"). */
 function lowerFirst(s: string): string {
-  return s.charAt(0).toLowerCase() + s.slice(1);
+  return /^[A-Z][A-Z0-9]/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1);
 }
