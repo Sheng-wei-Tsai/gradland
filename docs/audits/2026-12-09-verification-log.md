@@ -293,9 +293,30 @@ jobsandskills.gov.au 的連線有建立（proxy 回 `HTTP/1.1 200 Connection Est
   - 新課程「Test & Debug with Copilot」展開後，Start 連結指向 `template_name=test-and-debug-with-github-copilot`。
 - 主控台沒有錯誤。`npm run check` 通過（94 個測試檔、1,236 個測試）。
 
+### PR 上的真實預覽（GitHub Actions「GitHub Hot Preview」，2026-12-09，用 Claude 寫內文、不發佈）
+- 50 個候選，選出 5 個。入選的貢獻者人數這次有實際取得：
+
+  | repo | 星數 | 每天 | 貢獻者 | 授權 | 語言 |
+  |---|---|---|---|---|---|
+  | erkamyaman/rust-anything | 15,493 | 674 | 100+ | MIT | Rust |
+  | microsoft/FreeHand | 8,942 | 406 | 19 | MIT | Python |
+  | baidu/Unlimited-SVG | 4,284 | 306 | 3 | MIT | Python |
+  | krisgfx9/Wireless-Device-Battery-Monitor | 6,809 | 296 | 100+ | GPL-3.0 | C++ |
+  | pithings/unkernel | 6,994 | 259 | 33 | GPL-2.0 | TypeScript |
+
+- 被刷掉的都有原因。例如 larp（HLSL、遊戲模擬器）、portwatch-vi（沒授權、21 天內介紹過）、ung220z-tool（10 天沒更新）、ExecOrchestra（fork 只有 0.62%）。
+- AI 寫的內容：
+  - 5 段「Use case」都只根據 README。FreeHand 的跑分結果寫明是「according to the README's benchmark results」。
+  - 「For your portfolio or interviews」都是具體的練習建議，例如「用這個流程把一個 Python CLI 逐步改寫成 Rust」「做一個比較兩種提示策略的小型評測」。
+  - 沒有出現「為什麼紅」或星數推測。
+- 從真實輸出找到兩個問題，已修正並補測試：
+  1. 文字被硬切在字中間（Battery Monitor 那段結尾是「through a nati」）。現在改成切在最後一個完整句子，沒有句點就切在字之間並加「…」。
+  2. rust-anything 的 Quick start 抓到 README 裡一段放在程式碼區塊中的說明文字（「Install Rust Anything with npm i -g …」）。現在指令必須出現在行首，才算安裝指令。用 6 份真實 README 重跑：rust-anything 改抓到真正的 `cargo install rust-anything` 區塊，其他 5 份結果不變。
+- 另外發現既有問題（不是這次的改動造成）：內容自動化的主要 AI 供應商 GitHub Models 每次都回傳「OK」而不是 JSON，全部退回 Claude。main 上的 Daily Posts（run 48288673397）也是 6/6 失敗。已另開任務處理。
+
 ### 還沒驗證的
+- Battery Monitor 要下載未簽章的 Windows 安裝檔（README 自己有寫 SmartScreen 會警告）。文章只寫「README 沒有安裝指令，請看 repo」，沒有替它背書。
 - 規則只能擋明顯的違規，擋不住所有不適合的 repo。例如 2026-05-14 的 BitLocker 漏洞 PoC（YellowKey）和自動申請 ChatGPT Plus 試用（Gopay_plus_automatic）還在舊文章裡，需要人工判斷要不要刪。
-- 「For your portfolio or interviews」那段由 AI 撰寫，品質要等 PR 上的 GitHub Hot Preview 跑完才看得到。
 - 舊文章「How to use it」的指令仍然是 AI 當時寫的，只加了提醒，沒有逐條核對。
 
 ---

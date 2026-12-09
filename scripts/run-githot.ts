@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { commitAndPublish } from './lib/git-publish';
 import {
-  RULES, assessRepo, rankByStarsPerDay, recentlyFeaturedRepos, extractQuickStart, factsLine,
+  RULES, assessRepo, rankByStarsPerDay, recentlyFeaturedRepos, extractQuickStart, factsLine, clipToSentence,
   type Assessment, type GithubRepo,
 } from './lib/githot-select';
 
@@ -159,7 +159,7 @@ Return JSON:
   }
   try {
     const parsed = JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] ?? '');
-    const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+    const str = (v: unknown, max: number) => (typeof v === 'string' ? clipToSentence(v, max) : '');
     const out = { tldr: str(parsed.tldr, 300), useCase: str(parsed.useCase, 700), careerAngle: str(parsed.careerAngle, 400) };
     return out.tldr ? out : fallback;
   } catch {

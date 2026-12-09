@@ -156,7 +156,9 @@ export function recentlyFeaturedRepos(posts: { date: string; body: string }[], n
   return out;
 }
 
-const INSTALL_HINT = /\b(npm (i|install)|npx |pnpm (add|dlx)|yarn (add|dlx)|bun (add|x)|pip3? install|uv (add|pip|tool)|pipx install|go (install|get)|cargo (install|add)|brew install|docker (run|compose)|git clone|curl .*\|\s*(ba)?sh)\b/;
+const INSTALL_HINT = /\b(npm (i|install)|npx |pnpm (add|dlx)|yarn (add|dlx)|bun (add|x)|pip3? install|uv (add|pip|tool|venv)|pipx install|go (install|get)|cargo (install|add)|brew install|docker (run|compose)|git clone|curl .*\|\s*(ba)?sh)\b/;
+/** The command has to start a line (optionally after "$ " or "sudo "): prose that merely mentions one doesn't count. */
+const INSTALL_LINE = new RegExp(`^[ \\t]*(?:\\$[ \\t]+)?(?:sudo[ \\t]+)?(?:${INSTALL_HINT.source})`, 'm');
 
 /**
  * The first fenced code block in the README that contains an install/run command,
@@ -166,7 +168,7 @@ export function extractQuickStart(readme: string | undefined): { lang: string; c
   if (!readme) return null;
   for (const m of readme.matchAll(/^(```|~~~)([\w+-]*)[^\n]*\n([\s\S]*?)^\1\s*$/gm)) {
     const code = m[3].replace(/\s+$/, '');
-    if (!INSTALL_HINT.test(code)) continue;
+    if (!INSTALL_LINE.test(code)) continue;
     const lines = code.split('\n');
     return { lang: m[2] || 'bash', code: lines.length > 12 ? lines.slice(0, 12).join('\n') + '\n# … (see README)' : code };
   }
@@ -188,4 +190,18 @@ export function factsLine(f: RepoFacts, language: string | null): string {
     f.licence ? `${f.licence} licence` : null,
     language,
   ].filter(Boolean).join(' · ');
+}
+
+/**
+ * Shorten LLM text to at most `max` characters without cutting mid-word:
+ * keep whole sentences when possible, otherwise stop at a word and add "…".
+ */
+export function clipToSentence(text: string, max: number): string {
+  const t = text.trim();
+  if (t.length <= max) return t;
+  const head = t.slice(0, max);
+  const lastEnd = Math.max(...['. ', '! ', '? '].map(p => head.lastIndexOf(p)));
+  if (lastEnd >= max * 0.3) return head.slice(0, lastEnd + 1);
+  const lastSpace = head.slice(0, max - 1).lastIndexOf(' ');
+  return (lastSpace > 0 ? head.slice(0, lastSpace) : head.slice(0, max - 1)).replace(/[,;:\s]+$/, '') + '…';
 }
