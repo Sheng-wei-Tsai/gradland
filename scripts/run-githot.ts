@@ -108,9 +108,12 @@ async function selectRepos(now: Date, dir: string): Promise<Assessment[]> {
   }
 
   console.log(`\n📋 ${candidates.length} candidates → ${finalists.length} picked\n`);
+  console.log('  (👥 = contributors, fetched only for repos that pass every other rule; - = not fetched)\n');
   for (const a of first) {
     const tag = finalists.includes(a) ? 'PICK' : a.rejected.length ? 'drop' : 'spare';
-    console.log(`  ${tag.padEnd(5)} ${a.repo.full_name.padEnd(42)} ★${String(a.facts.stars).padStart(6)} ${String(a.facts.starsPerDay).padStart(5)}/day  ${a.rejected.join('; ')}`);
+    const c = a.facts.contributors;
+    const contrib = c === null ? '   -' : c >= 100 ? ' 100+' : String(c).padStart(4);
+    console.log(`  ${tag.padEnd(5)} ${a.repo.full_name.padEnd(42)} ★${String(a.facts.stars).padStart(6)} ${String(a.facts.starsPerDay).padStart(5)}/day  👥${contrib}  ${a.rejected.join('; ')}`);
   }
   return finalists;
 }
