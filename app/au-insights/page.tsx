@@ -178,9 +178,6 @@ function AUInsightsContent() {
         {activeTab === 'market'       && <JobMarketCharts />}
         {activeTab === 'salary'       && (
           <div style={{ paddingBottom: '4rem' }}>
-            <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: '0.8rem', lineHeight: 1.5 }}>
-              International grads accept offers 15–30% below market on average. Don&apos;t be one of them.
-            </p>
             <SalaryChecker />
             <div style={{ marginTop: '3rem', background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '8px', padding: '0.9rem 1rem', fontSize: '0.74rem', color: 'var(--text-muted)', lineHeight: 1.6 }}>
               <strong>Data sources:</strong> Salary ranges from ACS / Think & Grow Australian Tech Salary Guide 2025

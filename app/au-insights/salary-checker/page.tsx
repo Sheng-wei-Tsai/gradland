@@ -26,11 +26,8 @@ export default function SalaryCheckerPage() {
           Is This Salary Fair?
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.7, maxWidth: '52ch', marginBottom: '0.5rem' }}>
-          Paste your job offer and get an instant verdict against ACS market data —
-          plus a negotiation script you can send today.
-        </p>
-        <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
-          International grads accept offers 15–30% below market on average. Don't be one of them.
+          Compare your job offer with the ranges in a published Australian tech salary guide,
+          check it against visa salary thresholds, and get a negotiation script you can adapt.
         </p>
       </div>
 
@@ -42,7 +39,8 @@ export default function SalaryCheckerPage() {
         fontSize: '0.74rem', color: 'var(--text-muted)', lineHeight: 1.6,
       }}>
         <strong>Data sources:</strong> Salary ranges from ACS / Think & Grow Australian Tech Salary Guide 2025
-        and ACS Information Age (ia.acs.org.au). Company tier adjustments based on ACS sector premium data.
+        as reported by ACS Information Age (ia.acs.org.au). These are 2025 figures and one guide&apos;s view of the market:
+        pay varies by employer and city, and the guide does not publish percentiles.
         All figures are base salary in AUD — superannuation ({formatSuperRate()}) is additional.
         Verify current rates on{' '}
         <a href="https://www.seek.com.au/career-advice/salary-insights" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--terracotta)' }}>
