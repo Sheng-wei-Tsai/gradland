@@ -4,7 +4,7 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'GitHub Hot — Gradland',
-  description: "Daily GitHub trending repos — what the dev world is building right now.",
+  description: "New GitHub repos gaining stars fastest, filtered for the languages AU tech employers hire for.",
 };
 
 export default function PostsGithotPage() {
