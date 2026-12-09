@@ -40,6 +40,13 @@ describe('calculatePoints', () => {
     expect(calculatePoints({ ...BASE, salary: SSIT_AMOUNT }).breakdown.some(b => /salary/i.test(b.category))).toBe(false);
   });
 
+  it('breakdown uses plain-English labels, not internal codes', () => {
+    const cats = calculatePoints(BASE).breakdown.map(b => b.category).join(' | ');
+    expect(cats).toContain('Education (Bachelor or Masters degree)');
+    expect(cats).toContain('English (Proficient)');
+    expect(cats).not.toMatch(/bachelor-or-master|proficient\)/);
+  });
+
   it('breakdown lists only categories that score, and sums to base', () => {
     const { base, breakdown } = calculatePoints(BASE);
     expect(breakdown.reduce((s, b) => s + b.points, 0)).toBe(base);
@@ -234,6 +241,13 @@ describe('analysePathways', () => {
       expect(visa.missing.join(' ')).toMatch(/VIC issued no subclass 190 nominations/);
     });
 
+    it('treats fewer than 5 nominations in a state as effectively closed', () => {
+      // QLD nominated "<5" 491 EOIs, 1 July – 30 September 2026
+      const visa = find({ ...BASE, state: 'QLD' }, '491');
+      expect(visa.verdict).toBe('eoi-only');
+      expect(visa.missing.join(' ')).toMatch(/QLD nominated fewer than 5 subclass 491/);
+    });
+
     it('blocked for a CSOL-only occupation', () => {
       // 261315 Cyber Security Engineer is on CSOL only (482/186)
       expect(find({ ...BASE, anzsco: '261315' }, '190').verdict).toBe('blocked');
@@ -328,6 +342,16 @@ describe('analysePathways', () => {
   });
 
   describe('topPick and summary', () => {
+    it('prefers 186 (permanent) over 482 when both are eligible', () => {
+      const result = analysePathways({ ...BASE, currentVisa: 'working', sponsoredYears: 2 });
+      expect(result.topPick.visa).toBe('186');
+    });
+
+    it('keeps state codes upper-case in the summary', () => {
+      const summary = analysePathways({ ...BASE, anzsco: '261212', state: 'VIC', salary: 70_000 }).summary;
+      expect(summary).toContain('VIC issued no subclass 190 nominations');
+    });
+
     it('prefers an eligible pathway over an EOI that is unlikely to be invited', () => {
       const result = analysePathways(BASE);
       expect(result.topPick.verdict).toBe('eligible');
