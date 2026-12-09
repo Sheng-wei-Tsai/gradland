@@ -7,9 +7,6 @@
  *         Trend series. Figures for 2019-2023 from ABS published tables;
  *         2024-2025 consistent with JSA reported -18.2% YoY decline.
  *
- *  [JSA]  Jobs & Skills Australia 2024 Occupation Shortage List (Oct 2024)
- *         jobsandskills.gov.au/sites/default/files/2024-10/2024_osl_key_findings_and_insights_report.pdf
- *
  *  [ACS]  Think & Grow Australian Tech Salary Guide 2025 / ACS Information Age
  *         ia.acs.org.au/article/2025/tech-salaries-grew-10--last-year.html
  *         ia.acs.org.au/article/2025/how-ai-is-changing-tech-salaries-in-australia.html
@@ -128,37 +125,4 @@ export const GRAD_BY_FIELD: { field: string; rate: number; salary: number; color
   { field: 'Education',           rate: 80.5, salary: 60000, color: 'var(--text-muted)' },
 ];
 
-// ── JSA Occupation Shortage List 2024 — ICT occupations ──────────────────────
-// Source: JSA 2024 OSL, October 2024
-// Shortage: national shortage | Regional: shortage in some regions | Balanced | Surplus
-export type ShortageStatus = 'Shortage' | 'Regional' | 'Balanced' | 'Surplus' | 'NA';
-
-export const JSA_ICT_OCCUPATIONS: {
-  anzsco: string;
-  role: string;
-  status2022: ShortageStatus;
-  status2023: ShortageStatus;
-  status2024: ShortageStatus;
-  salary: number;    // median AUD, approx
-  demand: number;    // job ads index 0-100
-  note?: string;
-}[] = [
-  { anzsco: '2611', role: 'ICT Business Analyst',        status2022: 'Shortage',  status2023: 'Shortage',  status2024: 'Regional',  salary: 105000, demand: 72 },
-  { anzsco: '2613', role: 'Software Developer',           status2022: 'Shortage',  status2023: 'Shortage',  status2024: 'Shortage',  salary: 120000, demand: 95, note: '4th consecutive year in shortage' },
-  { anzsco: '2621', role: 'Database Administrator',       status2022: 'Balanced',  status2023: 'Balanced',  status2024: 'Balanced',  salary: 100000, demand: 48 },
-  { anzsco: '2631', role: 'Computer Network Engineer',    status2022: 'Shortage',  status2023: 'Shortage',  status2024: 'Balanced',  salary: 98000,  demand: 52, note: 'Exited shortage 2024' },
-  { anzsco: '2632', role: 'Network Administrator',        status2022: 'Shortage',  status2023: 'Regional',  status2024: 'Balanced',  salary: 88000,  demand: 42, note: 'Exited shortage 2024' },
-  { anzsco: '2633', role: 'ICT Systems Analyst',          status2022: 'Shortage',  status2023: 'Regional',  status2024: 'Balanced',  salary: 102000, demand: 55 },
-  { anzsco: '2634', role: 'Cyber Security Engineer',      status2022: 'Shortage',  status2023: 'Shortage',  status2024: 'Shortage',  salary: 130000, demand: 82, note: 'Still in shortage except NT' },
-  { anzsco: '2635', role: 'Cyber Governance / GRC',       status2022: 'Shortage',  status2023: 'Shortage',  status2024: 'Regional',  salary: 125000, demand: 65, note: 'Still in shortage in NSW & VIC' },
-  { anzsco: '2639', role: 'ICT Manager',                  status2022: 'Shortage',  status2023: 'Regional',  status2024: 'Balanced',  salary: 148000, demand: 45, note: 'Exited shortage 2024' },
-  { anzsco: '2611', role: 'Chief Information Officer',    status2022: 'Regional',  status2023: 'Regional',  status2024: 'Balanced',  salary: 300000, demand: 18, note: 'Exited shortage 2024' },
-  { anzsco: '2611', role: 'Multimedia Specialist',        status2022: 'Shortage',  status2023: 'Shortage',  status2024: 'Balanced',  salary: 82000,  demand: 38, note: 'Exited shortage 2024' },
-  { anzsco: '2613', role: 'Web Developer',                status2022: 'Shortage',  status2023: 'Shortage',  status2024: 'Balanced',  salary: 90000,  demand: 60, note: 'Exited shortage 2024' },
-  { anzsco: '2631', role: 'DevOps Engineer',              status2022: 'Shortage',  status2023: 'Shortage',  status2024: 'Shortage',  salary: 140000, demand: 78 },
-  { anzsco: '2613', role: 'Cloud Architect',              status2022: 'Shortage',  status2023: 'Shortage',  status2024: 'Shortage',  salary: 170000, demand: 70 },
-  { anzsco: '2613', role: 'Data Engineer',                status2022: 'Shortage',  status2023: 'Shortage',  status2024: 'Regional',  salary: 130000, demand: 75 },
-  { anzsco: '2613', role: 'ML / AI Engineer',             status2022: 'NA',        status2023: 'Shortage',  status2024: 'Shortage',  salary: 155000, demand: 85, note: 'New to list 2023; still growing' },
-  { anzsco: '2619', role: 'ICT Customer Support Officer', status2022: 'Regional',  status2023: 'Regional',  status2024: 'Balanced',  salary: 62000,  demand: 35, note: 'Exited shortage 2024' },
-  { anzsco: '2631', role: 'Telecom Network Engineer',     status2022: 'Shortage',  status2023: 'Regional',  status2024: 'Balanced',  salary: 94000,  demand: 33, note: 'Exited shortage 2024' },
-];
+// The JSA Occupation Shortage List data lives in lib/osl-2026.ts (generated from the official workbooks).
