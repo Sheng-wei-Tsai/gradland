@@ -31,8 +31,10 @@ describe('TOOLS_LAND', () => {
     checkNavItems(TOOLS_LAND);
   });
 
-  it('contains /resume', () => {
-    expect(TOOLS_LAND.some(i => i.href === '/resume')).toBe(true);
+  // "Check my resume" used to open /resume, the site owner's own CV page.
+  it('"Check my resume" opens the resume analyser', () => {
+    const item = TOOLS_LAND.find(i => i.tKey === 'tools_resume');
+    expect(item?.href).toBe('/dashboard/resume-analyser');
   });
 });
 
@@ -95,8 +97,8 @@ describe('ALL_TOOLS_HREFS', () => {
     }
   });
 
-  it('contains /resume', () => {
-    expect(ALL_TOOLS_HREFS).toContain('/resume');
+  it('contains the resume analyser', () => {
+    expect(ALL_TOOLS_HREFS).toContain('/dashboard/resume-analyser');
   });
 });
 

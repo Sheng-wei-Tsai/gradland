@@ -1,288 +1,375 @@
 import { describe, it, expect } from 'vitest';
-import {
-  calculatePoints, analysePathways,
-  australianExperiencePoints, overseasExperiencePoints,
-  POINTS_MINIMUM, ICT_189_COMPETITIVE,
-} from '@/lib/visa-pathway';
+import { calculatePoints, analysePathways } from '@/lib/visa-pathway';
 import type { PathwayInput } from '@/lib/visa-pathway';
-import { CSIT, SSIT } from '@/lib/visa-rules';
+import { CSIT_AMOUNT, SSIT_AMOUNT } from '@/lib/visa-rules';
 
-// Typical 485 graduate: ICT Systems Analyst (MLTSSL, no occupation-specific
-// round data), 3 yr skilled work all in Australia, single.
-// Points: age 30 + English 10 + education 15 + AU employment 10 + single 10 = 75
+// Points come from the Home Affairs points table (subclass 189/190/491).
+// Typical 485 graduate: Software Engineer, 3 yr experience all in Australia,
+// single, bachelor, Proficient English.
+// age 25-32 (30) + Proficient (10) + bachelor (15) + 3 yr AU work (10)
+// + single (10) = 75
 const BASE: PathwayInput = {
-  currentVisa:     'graduate',
-  anzsco:          '261112',
-  ageBracket:      '25-32',
-  experienceYears: 3,
-  australianExperienceYears: 3,
-  englishLevel:    'proficient',
-  educationLevel:  'bachelor-or-master',
-  salary:          CSIT + 10_000,
-  state:           'NSW',
-  partner:         'single',
+  currentVisa:       'graduate',
+  anzsco:            '261313', // Software Engineer: MLTSSL + CSOL
+  ageBracket:        '25-32',
+  experienceYears:   3,
+  auExperienceYears: 3,
+  englishLevel:      'proficient',
+  educationLevel:    'bachelor-or-master',
+  salary:            CSIT_AMOUNT + 5_000,
+  state:             'NSW',
+  partner:           'single-or-au-partner',
 };
 
-const pathway = (input: PathwayInput, visa: string) =>
+const find = (input: PathwayInput, visa: string) =>
   analysePathways(input).pathways.find(p => p.visa === visa)!;
 
-// ── Points test ──────────────────────────────────────────────────────────────
+// ── calculatePoints ──────────────────────────────────────────────────────────
 
 describe('calculatePoints', () => {
-  it('scores the baseline profile', () => {
+  it('scores the baseline graduate at 75, plus 5 for 190 and 15 for 491', () => {
     const pts = calculatePoints(BASE);
     expect(pts.base).toBe(75);
     expect(pts.withState).toBe(80);
     expect(pts.withRegional).toBe(90);
   });
 
-  it('never awards points for salary (not a points-test category)', () => {
-    const low  = calculatePoints({ ...BASE, salary: 50_000 }).base;
-    const high = calculatePoints({ ...BASE, salary: SSIT + 50_000 }).base;
-    expect(high).toBe(low);
-    expect(calculatePoints(BASE).breakdown.some(b => /salary/i.test(b.category))).toBe(false);
+  it('salary is not a points-test category', () => {
+    expect(calculatePoints({ ...BASE, salary: SSIT_AMOUNT }).base).toBe(75);
+    expect(calculatePoints({ ...BASE, salary: 40_000 }).base).toBe(75);
+    expect(calculatePoints({ ...BASE, salary: SSIT_AMOUNT }).breakdown.some(b => /salary/i.test(b.category))).toBe(false);
   });
 
-  it.each([
-    ['u25', 70], ['25-32', 75], ['33-39', 70], ['40-44', 60], ['45+', 45],
-  ] as const)('age %s → base %i', (ageBracket, expected) => {
-    expect(calculatePoints({ ...BASE, ageBracket }).base).toBe(expected);
+  it('breakdown uses plain-English labels, not internal codes', () => {
+    const cats = calculatePoints(BASE).breakdown.map(b => b.category).join(' | ');
+    expect(cats).toContain('Education (Bachelor or Masters degree)');
+    expect(cats).toContain('English (Proficient)');
+    expect(cats).not.toMatch(/bachelor-or-master|proficient\)/);
   });
 
-  it.each([
-    ['competent', 65], ['proficient', 75], ['superior', 85],
-  ] as const)('English %s → base %i', (englishLevel, expected) => {
-    expect(calculatePoints({ ...BASE, englishLevel }).base).toBe(expected);
+  it('breakdown lists only categories that score, and sums to base', () => {
+    const { base, breakdown } = calculatePoints(BASE);
+    expect(breakdown.reduce((s, b) => s + b.points, 0)).toBe(base);
+    const cats = breakdown.map(b => b.category).join(' | ');
+    expect(cats).toMatch(/Age/);
+    expect(cats).toMatch(/English/);
+    expect(cats).toMatch(/Education/);
+    expect(cats).toMatch(/Australian employment/);
+    expect(cats).toMatch(/Partner/);
   });
 
-  it.each([
-    ['doctorate', 80], ['bachelor-or-master', 75], ['diploma', 70], ['aqf-recognised', 70], ['other', 60],
-  ] as const)('education %s → base %i', (educationLevel, expected) => {
-    expect(calculatePoints({ ...BASE, educationLevel }).base).toBe(expected);
-  });
-
-  it.each([
-    ['single', 75], ['partner-skilled', 75], ['partner-english', 70], ['partner-other', 65],
-  ] as const)('partner %s → base %i', (partner, expected) => {
-    expect(calculatePoints({ ...BASE, partner }).base).toBe(expected);
-  });
-
-  it('defaults to single (10 points) when partner is omitted', () => {
-    const { partner: _omit, ...noPartner } = BASE;
-    expect(calculatePoints(noPartner).base).toBe(75);
-  });
-
-  it('adds each bonus category', () => {
-    const pts = calculatePoints({
-      ...BASE,
-      australianStudy: true, specialistEducation: true, professionalYear: true,
-      communityLanguage: true, regionalStudy: true,
-    });
-    expect(pts.base).toBe(75 + 5 + 10 + 5 + 5 + 5);
-  });
-
-  describe('employment', () => {
-    it('uses the Australian ladder (1/3/5/8 → 5/10/15/20)', () => {
-      expect([0, 1, 3, 5, 8].map(australianExperiencePoints)).toEqual([0, 5, 10, 15, 20]);
+  describe('age', () => {
+    it.each([
+      ['u25',   70],
+      ['33-39', 70],
+      ['40-44', 60],
+    ] as const)('%s scores %i', (ageBracket, total) => {
+      expect(calculatePoints({ ...BASE, ageBracket }).base).toBe(total);
     });
 
-    it('uses the overseas ladder (3/5/8 → 5/10/15)', () => {
-      expect([0, 2, 3, 5, 8].map(overseasExperiencePoints)).toEqual([0, 0, 5, 10, 15]);
+    it('45 or older is not eligible for the points test at all', () => {
+      const pts = calculatePoints({ ...BASE, ageBracket: '45+' });
+      expect(pts.ageEligible).toBe(false);
+    });
+  });
+
+  describe('English', () => {
+    it('Competent scores 0 and Superior scores 20', () => {
+      expect(calculatePoints({ ...BASE, englishLevel: 'competent' }).base).toBe(65);
+      expect(calculatePoints({ ...BASE, englishLevel: 'superior' }).base).toBe(85);
     });
 
-    it('treats experience as overseas when no Australian years are given', () => {
-      // 3 yr overseas = 5 points (not 10 as it would be in Australia)
-      expect(calculatePoints({ ...BASE, australianExperienceYears: 0 }).base).toBe(70);
+    it('below Competent scores 0', () => {
+      expect(calculatePoints({ ...BASE, englishLevel: 'below-competent' }).base).toBe(65);
+    });
+  });
+
+  describe('education', () => {
+    it.each([
+      ['doctorate',      80],
+      ['diploma',        70],
+      ['aqf-recognised', 70],
+      ['other',          60],
+    ] as const)('%s gives total %i', (educationLevel, total) => {
+      expect(calculatePoints({ ...BASE, educationLevel }).base).toBe(total);
+    });
+  });
+
+  describe('employment: Australian and overseas ladders are different', () => {
+    const noWork = { ...BASE, experienceYears: 0, auExperienceYears: 0 };
+    it.each([
+      // [total, in AU, employment points]
+      [1, 1, 5],
+      [3, 3, 10],
+      [5, 5, 15],
+      [8, 8, 20],
+      [2, 0, 0],   // 2 yr overseas scores nothing
+      [3, 0, 5],
+      [5, 0, 10],
+      [8, 0, 15],
+    ])('%i yr total with %i in Australia scores %i', (experienceYears, auExperienceYears, pts) => {
+      const base = calculatePoints(noWork).base;
+      expect(calculatePoints({ ...BASE, experienceYears, auExperienceYears }).base - base).toBe(pts);
     });
 
-    it('caps combined employment points at 20', () => {
-      // 8 AU (20) + 8 overseas (15) → capped at 20
-      const pts = calculatePoints({ ...BASE, experienceYears: 16, australianExperienceYears: 8 });
-      const emp = pts.breakdown.find(b => b.category.startsWith('Skilled employment'))!;
-      expect(emp.points).toBe(20);
+    it('combined employment points are capped at 20', () => {
+      // 5 yr AU (15) + 8 yr overseas (15) would be 30 → capped at 20
+      const base = calculatePoints(noWork).base;
+      expect(calculatePoints({ ...BASE, experienceYears: 13, auExperienceYears: 5 }).base - base).toBe(20);
     });
 
-    it('never counts more Australian years than total years', () => {
-      const pts = calculatePoints({ ...BASE, experienceYears: 1, australianExperienceYears: 9 });
-      const emp = pts.breakdown.find(b => b.category.startsWith('Skilled employment'))!;
-      expect(emp.points).toBe(5);
+    it('treats missing auExperienceYears as all overseas', () => {
+      const pts = calculatePoints({ ...BASE, auExperienceYears: undefined });
+      // 3 yr overseas = 5 instead of 3 yr AU = 10
+      expect(pts.base).toBe(70);
+    });
+  });
+
+  describe('partner', () => {
+    it.each([
+      ['single-or-au-partner',     75],
+      ['partner-skilled',          75],
+      ['partner-competent-english', 70],
+      ['partner-no-points',        65],
+    ] as const)('%s gives total %i', (partner, total) => {
+      expect(calculatePoints({ ...BASE, partner }).base).toBe(total);
+    });
+
+    it('claims no partner points when partner is not given', () => {
+      expect(calculatePoints({ ...BASE, partner: undefined }).base).toBe(65);
+    });
+  });
+
+  describe('other categories', () => {
+    it.each([
+      ['australianStudy',     5],
+      ['professionalYear',    5],
+      ['communityLanguage',   5],
+      ['regionalStudy',       5],
+      ['specialistEducation', 10],
+    ] as const)('%s adds %i', (flag, extra) => {
+      expect(calculatePoints({ ...BASE, [flag]: true }).base).toBe(75 + extra);
     });
   });
 });
 
-// ── Pathways ─────────────────────────────────────────────────────────────────
+// ── analysePathways ──────────────────────────────────────────────────────────
 
 describe('analysePathways', () => {
-  it('returns all five subclasses with a points breakdown and rules date', () => {
-    const r = analysePathways(BASE);
-    expect(r.pathways.map(p => p.visa)).toEqual(['189', '190', '491', '482', '186']);
-    expect(r.points.base).toBe(75);
-    expect(r.rulesAsAt).toMatch(/2026/);
-    expect(Date.parse(r.computedAt)).not.toBeNaN();
+  it('returns all five visa subclasses and the points breakdown', () => {
+    const result = analysePathways(BASE);
+    expect(result.pathways.map(p => p.visa)).toEqual(['189', '190', '491', '482', '186']);
+    expect(result.points.base).toBe(75);
   });
 
-  describe('189 — Skilled Independent', () => {
-    it('uses 65 as the legal minimum', () => {
-      expect(POINTS_MINIMUM).toBe(65);
-      expect(pathway(BASE, '189').pointsRequired).toBe(65);
+  it('includes a computedAt ISO timestamp', () => {
+    expect(Date.parse(analysePathways(BASE).computedAt)).not.toBeNaN();
+  });
+
+  it('names the dated sources the analysis relies on', () => {
+    const notes = analysePathways(BASE).dataNotes.join(' ');
+    expect(notes).toMatch(/15 October 2026/);
+    expect(notes).toMatch(/30 September 2026/);
+  });
+
+  describe('subclass 189 — Skilled Independent', () => {
+    it('Software Engineer above 65 can lodge an EOI but was not invited in the latest round', () => {
+      const visa = find(BASE, '189');
+      expect(visa.verdict).toBe('eoi-only');
+      expect(visa.missing.join(' ')).toMatch(/no 189 invitations/i);
+      expect(visa.missing.join(' ')).toMatch(/15 October 2026/);
     });
 
-    it('is a long shot when above 65 but below recent ICT invitation levels', () => {
-      const p = pathway(BASE, '189');
-      expect(p.verdict).toBe('long-shot');
-      expect(p.missing.join(' ')).toContain(String(ICT_189_COMPETITIVE));
+    it('eligible when the score meets the latest cutoff for an invited occupation', () => {
+      // Telecommunications Network Engineer was invited from 85 points
+      const visa = find({ ...BASE, anzsco: '263312', englishLevel: 'superior' }, '189');
+      expect(visa.verdict).toBe('eligible');
+      expect(visa.pointsRequired).toBe(85);
     });
 
-    it('is eligible once the score reaches recent ICT invitation levels', () => {
-      const strong = { ...BASE, englishLevel: 'superior' as const, professionalYear: true, communityLanguage: true };
-      expect(calculatePoints(strong).base).toBeGreaterThanOrEqual(ICT_189_COMPETITIVE);
-      expect(pathway(strong, '189').verdict).toBe('eligible');
+    it('close when within 10 points of the latest cutoff', () => {
+      // ICT Security Specialist cutoff 100; 75 + 10 (superior over proficient)
+      // + 5 (Professional Year) + 5 (Australian study) = 95
+      const visa = find({ ...BASE, anzsco: '262112', englishLevel: 'superior', professionalYear: true, australianStudy: true }, '189');
+      expect(visa.verdict).toBe('close');
+      expect(visa.missing.join(' ')).toMatch(/5 more points/);
     });
 
-    it('is a long shot for Software Engineer even at 100+ points (no 2025–26 invitations)', () => {
-      const p = pathway({
-        ...BASE, anzsco: '261313', englishLevel: 'superior', educationLevel: 'doctorate',
-        professionalYear: true, communityLanguage: true,
-      }, '189');
-      expect(p.pointsScore!).toBeGreaterThanOrEqual(100);
-      expect(p.verdict).toBe('long-shot');
-      expect(p.missing.join(' ')).toMatch(/No 189 invitations/);
+    it('below the 65-point pass mark cannot lodge an EOI', () => {
+      const visa = find({ ...BASE, partner: 'partner-no-points', englishLevel: 'competent' }, '189');
+      // 30 + 0 + 15 + 10 = 55
+      expect(visa.verdict).toBe('close');
+      expect(visa.missing.join(' ')).toMatch(/10 more points to reach the 65-point pass mark/);
     });
 
-    it('uses the occupation-specific cut-off for ICT Security Specialist (100)', () => {
-      const at95 = { ...BASE, anzsco: '262112', englishLevel: 'superior' as const, professionalYear: true, communityLanguage: true };
-      expect(calculatePoints(at95).base).toBe(95);
-      expect(pathway(at95, '189').verdict).toBe('long-shot');
-      expect(pathway({ ...at95, australianStudy: true }, '189').verdict).toBe('eligible');
+    it('blocked for an STSOL occupation such as Web Developer', () => {
+      const visa = find({ ...BASE, anzsco: '261212' }, '189');
+      expect(visa.verdict).toBe('blocked');
+      expect(visa.missing.join(' ')).toMatch(/MLTSSL/);
     });
 
-    it('is close when 55–64 points', () => {
-      const p = pathway({ ...BASE, englishLevel: 'competent', partner: 'partner-other' }, '189'); // 55
-      expect(p.pointsScore).toBe(55);
-      expect(p.verdict).toBe('close');
+    it('blocked at 45 or older', () => {
+      const visa = find({ ...BASE, ageBracket: '45+' }, '189');
+      expect(visa.verdict).toBe('blocked');
+      expect(visa.missing.join(' ')).toMatch(/under 45/);
     });
 
-    it('is blocked at 45+ regardless of points', () => {
-      const p = pathway({ ...BASE, ageBracket: '45+', englishLevel: 'superior', professionalYear: true }, '189');
-      expect(p.verdict).toBe('blocked');
-      expect(p.missing.join(' ')).toMatch(/under 45/);
-    });
-
-    it('is blocked for STSOL occupations (e.g. Web Developer)', () => {
-      const p = pathway({ ...BASE, anzsco: '261212' }, '189');
-      expect(p.verdict).toBe('blocked');
-      expect(p.missing.join(' ')).toMatch(/STSOL/);
-    });
-
-    it('is blocked for occupations not on any list', () => {
-      expect(pathway({ ...BASE, anzsco: '999999' }, '189').verdict).toBe('blocked');
-    });
-
-    it('never claims eligibility for occupations with unverified list status', () => {
-      const strong = { ...BASE, anzsco: '262111', englishLevel: 'superior' as const, educationLevel: 'doctorate' as const, professionalYear: true, communityLanguage: true };
-      const p = pathway(strong, '189');
-      expect(p.verdict).toBe('long-shot');
-      expect(p.missing.join(' ')).toMatch(/confirm/);
+    it('blocked below Competent English', () => {
+      const visa = find({ ...BASE, englishLevel: 'below-competent' }, '189');
+      expect(visa.verdict).toBe('blocked');
+      expect(visa.missing.join(' ')).toMatch(/Competent English/);
     });
   });
 
-  describe('190 — State Nominated', () => {
-    it('is eligible with nomination when nominated score ≥ 65 and the state lists the occupation', () => {
-      expect(pathway(BASE, '190').verdict).toBe('eligible-with-nomination');
+  describe('subclass 190 — Skilled Nominated', () => {
+    it('eligible-with-nomination for a listed occupation in a state that is nominating', () => {
+      const visa = find(BASE, '190');
+      expect(visa.verdict).toBe('eligible-with-nomination');
+      expect(visa.pointsScore).toBe(80);
+      // honest about the competition, without inventing a state occupation list
+      expect(visa.next).toMatch(/NSW/);
+      expect(visa.next).toMatch(/11/);
     });
 
-    it('accepts STSOL occupations', () => {
-      expect(pathway({ ...BASE, anzsco: '261212' }, '190').verdict).toBe('eligible-with-nomination');
+    it('allows STSOL occupations such as Web Developer', () => {
+      expect(find({ ...BASE, anzsco: '261212' }, '190').verdict).toBe('eligible-with-nomination');
     });
 
-    it('is blocked when the chosen state does not nominate the occupation family', () => {
-      const p = pathway({ ...BASE, anzsco: '263213', state: 'WA' }, '190');
-      expect(p.verdict).toBe('blocked');
-      expect(p.missing.some(m => m.includes('WA'))).toBe(true);
+    it('flags a state that issued no 190 nominations this program year', () => {
+      const visa = find({ ...BASE, state: 'VIC' }, '190');
+      expect(visa.verdict).toBe('eoi-only');
+      expect(visa.missing.join(' ')).toMatch(/VIC issued no subclass 190 nominations/);
     });
 
-    it('is blocked at 45+', () => {
-      expect(pathway({ ...BASE, ageBracket: '45+' }, '190').verdict).toBe('blocked');
-    });
-  });
-
-  describe('491 — Skilled Work Regional', () => {
-    it('is eligible with nomination and mentions the 191 PR step', () => {
-      const p = pathway(BASE, '491');
-      expect(p.verdict).toBe('eligible-with-nomination');
-      expect(p.timeToEligibility).toContain('191');
+    it('treats fewer than 5 nominations in a state as effectively closed', () => {
+      // QLD nominated "<5" 491 EOIs, 1 July – 30 September 2026
+      const visa = find({ ...BASE, state: 'QLD' }, '491');
+      expect(visa.verdict).toBe('eoi-only');
+      expect(visa.missing.join(' ')).toMatch(/QLD nominated fewer than 5 subclass 491/);
     });
 
-    it('is blocked at 45+', () => {
-      expect(pathway({ ...BASE, ageBracket: '45+' }, '491').verdict).toBe('blocked');
-    });
-  });
-
-  describe('482 — Skills in Demand', () => {
-    it('is eligible with CSOL occupation, salary ≥ CSIT and 1+ yr experience', () => {
-      expect(pathway(BASE, '482').verdict).toBe('eligible');
+    it('blocked for a CSOL-only occupation', () => {
+      // 261315 Cyber Security Engineer is on CSOL only (482/186)
+      expect(find({ ...BASE, anzsco: '261315' }, '190').verdict).toBe('blocked');
     });
 
-    it('is blocked below CSIT and quotes the current threshold', () => {
-      const p = pathway({ ...BASE, salary: CSIT - 1 }, '482');
-      expect(p.verdict).toBe('blocked');
-      expect(p.missing.join(' ')).toContain(CSIT.toLocaleString());
-    });
-
-    it('treats the 2025–26 threshold (A$76,515) as below CSIT now', () => {
-      expect(pathway({ ...BASE, salary: 76_515 }, '482').verdict).toBe('blocked');
-    });
-
-    it('is close when salary is within 5% above CSIT', () => {
-      expect(pathway({ ...BASE, salary: CSIT + 1_000 }, '482').verdict).toBe('close');
-    });
-
-    it('labels the Specialist Skills stream at SSIT', () => {
-      expect(pathway({ ...BASE, salary: SSIT }, '482').visaName).toContain('Specialist Skills');
-      expect(pathway(BASE, '482').visaName).toContain('Core Skills');
-    });
-
-    it('is blocked with no experience', () => {
-      expect(pathway({ ...BASE, experienceYears: 0, australianExperienceYears: 0 }, '482').verdict).toBe('blocked');
+    it('blocked at 45 or older', () => {
+      expect(find({ ...BASE, ageBracket: '45+' }, '190').verdict).toBe('blocked');
     });
   });
 
-  describe('186 — Employer Nomination Scheme', () => {
-    it('is eligible via TRT for a 482 holder with 2+ years', () => {
-      const p = pathway({ ...BASE, currentVisa: 'working', experienceYears: 2, australianExperienceYears: 2 }, '186');
-      expect(p.verdict).toBe('eligible');
-      expect(p.next).toContain('TRT');
+  describe('subclass 491 — Skilled Work Regional', () => {
+    it('eligible-with-nomination with the 15-point nomination bonus', () => {
+      const visa = find({ ...BASE, state: 'WA' }, '491');
+      expect(visa.verdict).toBe('eligible-with-nomination');
+      expect(visa.pointsScore).toBe(90);
     });
 
-    it('is eligible via Direct Entry with 3+ yr, CSOL and salary ≥ CSIT', () => {
-      expect(pathway(BASE, '186').verdict).toBe('eligible');
+    it('flags a state that issued no 491 nominations this program year', () => {
+      expect(find(BASE, '491').verdict).toBe('eoi-only'); // NSW: 0
     });
 
-    it('is not plainly eligible at 45+ (needs an exemption)', () => {
-      const p = pathway({ ...BASE, ageBracket: '45+' }, '186');
-      expect(p.verdict).toBe('close');
-      expect(p.missing.join(' ')).toMatch(/exemption/);
+    it('timeline mentions 191 PR', () => {
+      expect(find(BASE, '491').timeToEligibility).toMatch(/191/);
+    });
+  });
+
+  describe('subclass 482 — Skills in Demand', () => {
+    it('Core Skills eligible when on CSOL, salary >= CSIT and 1+ yr experience', () => {
+      const visa = find(BASE, '482');
+      expect(visa.verdict).toBe('eligible');
+      expect(visa.visaName).toContain('Core Skills');
     });
 
-    it('is blocked with no experience and salary well below CSIT', () => {
-      expect(pathway({ ...BASE, experienceYears: 0, australianExperienceYears: 0, salary: CSIT - 10_000 }, '186').verdict).toBe('blocked');
+    it('blocked when salary < CSIT', () => {
+      const visa = find({ ...BASE, salary: CSIT_AMOUNT - 1 }, '482');
+      expect(visa.verdict).toBe('blocked');
+      expect(visa.missing.some(m => m.includes('CSIT'))).toBe(true);
+    });
+
+    it('blocked for an MLTSSL-only occupation below SSIT (262112 is not on CSOL)', () => {
+      const visa = find({ ...BASE, anzsco: '262112' }, '482');
+      expect(visa.verdict).toBe('blocked');
+      expect(visa.missing.join(' ')).toMatch(/CSOL/);
+    });
+
+    it('Specialist Skills does not need CSOL when salary >= SSIT', () => {
+      const visa = find({ ...BASE, anzsco: '262112', salary: SSIT_AMOUNT }, '482');
+      expect(visa.verdict).toBe('eligible');
+      expect(visa.visaName).toContain('Specialist Skills');
+    });
+
+    it('blocked for an unknown occupation code', () => {
+      expect(find({ ...BASE, anzsco: '999999' }, '482').verdict).toBe('blocked');
+    });
+
+    it('does not promise a 1-year path to 186', () => {
+      const visa = find({ ...BASE, salary: SSIT_AMOUNT }, '482');
+      expect(visa.timeToEligibility).not.toMatch(/1 yr/);
+      expect(visa.timeToEligibility).toMatch(/2 years/);
+    });
+  });
+
+  describe('subclass 186 — Employer Nomination Scheme', () => {
+    it('eligible via TRT after 2 yr on a 482 with an approved sponsor', () => {
+      const visa = find({ ...BASE, currentVisa: 'working', sponsoredYears: 2 }, '186');
+      expect(visa.verdict).toBe('eligible');
+      expect(visa.next).toContain('TRT');
+    });
+
+    it('TRT does not count general experience as time on a 482', () => {
+      const visa = find({ ...BASE, currentVisa: 'working', experienceYears: 5, auExperienceYears: 5, sponsoredYears: 1, anzsco: '262112' }, '186');
+      expect(visa.verdict).not.toBe('eligible');
+    });
+
+    it('eligible via Direct Entry with 3 yr experience, CSOL occupation and salary >= CSIT', () => {
+      expect(find(BASE, '186').verdict).toBe('eligible');
+    });
+
+    it('blocked at 45 or older', () => {
+      const visa = find({ ...BASE, ageBracket: '45+' }, '186');
+      expect(visa.verdict).toBe('blocked');
+      expect(visa.missing.join(' ')).toMatch(/under 45/);
+    });
+
+    it('blocked below Competent English', () => {
+      expect(find({ ...BASE, englishLevel: 'below-competent' }, '186').verdict).toBe('blocked');
+    });
+
+    it('blocked when experience < 1yr and salary < CSIT', () => {
+      expect(find({ ...BASE, experienceYears: 0, auExperienceYears: 0, salary: CSIT_AMOUNT - 10_000 }, '186').verdict).toBe('blocked');
     });
   });
 
   describe('topPick and summary', () => {
-    it('prefers an eligible pathway over a long-shot 189', () => {
-      const r = analysePathways(BASE);
-      expect(r.topPick.verdict).toBe('eligible');
-      expect(r.topPick.visa).not.toBe('189');
+    it('prefers 186 (permanent) over 482 when both are eligible', () => {
+      const result = analysePathways({ ...BASE, currentVisa: 'working', sponsoredYears: 2 });
+      expect(result.topPick.visa).toBe('186');
     });
 
-    it('says so when every pathway is blocked', () => {
-      const r = analysePathways({
-        currentVisa: 'student', anzsco: '999999', ageBracket: '45+',
-        experienceYears: 0, englishLevel: 'competent', educationLevel: 'other',
-        salary: 50_000, state: 'WA',
-      });
-      expect(r.summary).toContain('No subclass is open');
+    it('keeps state codes upper-case in the summary', () => {
+      const summary = analysePathways({ ...BASE, anzsco: '261212', state: 'VIC', salary: 70_000 }).summary;
+      expect(summary).toContain('VIC issued no subclass 190 nominations');
+    });
+
+    it('prefers an eligible pathway over an EOI that is unlikely to be invited', () => {
+      const result = analysePathways(BASE);
+      expect(result.topPick.verdict).toBe('eligible');
+      expect(result.topPick.visa).not.toBe('189');
+    });
+
+    it('summary contains "No subclass open" when every pathway is blocked', () => {
+      const allBlocked: PathwayInput = {
+        currentVisa:     'student',
+        anzsco:          '999999',
+        ageBracket:      '45+',
+        experienceYears: 0,
+        englishLevel:    'competent',
+        educationLevel:  'other',
+        salary:          50_000,
+        state:           'WA',
+      };
+      expect(analysePathways(allBlocked).summary).toContain('No subclass open');
     });
   });
 });

@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import React, { useState } from 'react';
 import type { ResumeReport, Criterion, Status, CategoryId } from '@/lib/resume/rubric';
 import type { Coaching } from '@/lib/resume-analyser';
@@ -336,6 +337,7 @@ function HowScored({ r }: { r: ResumeReport }) {
           We read the same text layer an applicant tracking system reads, split it into sections and bullets, and apply {r.criteria.length} rules.
           Each rule has a fixed weight and target; partial credit is proportional (e.g. 30% quantified bullets against a 50% target earns 60% of that rule&apos;s points).
           Points for avoiding mistakes only count when there&apos;s enough content to assess. AI is used only to suggest rewrites — it never changes the score.
+          {' '}<Link href="/resume-analyser/how-it-works" style={{ color: 'var(--terracotta)', fontWeight: 600 }}>Every rule, its reason and source →</Link>
         </p>
         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
           <caption className="visually-hidden">Rubric weights</caption>

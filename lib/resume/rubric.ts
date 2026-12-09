@@ -90,9 +90,26 @@ export const CATEGORY_LABELS: Record<CategoryId, string> = {
   market:       'Match to AU job ads',
 };
 
+/** Score bands, published on /resume-analyser/how-it-works. */
+export const RELEVANCE_CAP = 40;
+/** Market coverage below this caps the total at RELEVANCE_CAP. */
+export const RELEVANCE_MIN_COVERAGE = 0.15;
+/** Weighted market coverage that earns the full market-match points. */
+export const MARKET_TARGET_COVERAGE = 0.7;
+export const LABEL_BANDS = [
+  { min: 85, label: 'Excellent' }, { min: 70, label: 'Strong' }, { min: 55, label: 'Good' },
+  { min: 40, label: 'Needs Work' }, { min: 0, label: 'Major Revision Needed' },
+] as const satisfies ReadonlyArray<{ min: number; label: ResumeReport['label'] }>;
+export const READINESS_BANDS = [
+  { min: 80, label: 'Ready to apply now', note: 'and no critical rule failed' },
+  { min: 62, label: '1-2 quick fixes needed', note: '' },
+  { min: 40, label: 'Significant revision needed', note: '' },
+  { min: 0,  label: 'Complete rewrite recommended', note: '' },
+] as const satisfies ReadonlyArray<{ min: number; label: ResumeReport['readiness']; note: string }>;
+
 // ── Sources (each verified when the rubric was written) ─────────────────────
 
-const SRC = {
+export const SRC = {
   ahrc:     { label: 'Australian Human Rights Commission — writing a resume', url: 'https://humanrights.gov.au/our-work/disability-rights/writing-resume-cover-letter' },
   mq:       { label: 'Macquarie University Careers — optimise your resume', url: 'https://students.mq.edu.au/careers/applying/resumes-cvs' },
   ato:      { label: 'ATO — identity crime and job scams', url: 'https://www.ato.gov.au/other-languages/information-in-other-languages/general/identity-crime' },
@@ -506,7 +523,7 @@ export function scoreResume({ doc, role, level, demand }: ScoreInput): ResumeRep
   const missingTop = matched.filter(m => !m.have).slice(0, 5);
   add({
     id: 'market-match', category: 'market', title: `Skills employers ask for — ${role.label}`, weight: 25, critical: false,
-    earned: 25 * clamp01(coverage / 0.7),
+    earned: 25 * clamp01(coverage / MARKET_TARGET_COVERAGE),
     measured: `${matched.filter(m => m.have).length} of ${matched.length} top skills; ${Math.round(coverage * 100)}% of demand covered`,
     target: 'Cover at least 70% of demand, weighted by how often ads ask (a skill only listed, never shown in use, counts half)',
     why: demand.source === 'live'
@@ -525,8 +542,7 @@ export function scoreResume({ doc, role, level, demand }: ScoreInput): ResumeRep
   // ── Totals ────────────────────────────────────────────────────────────────
   // A recruiter won't shortlist an applicant who shows almost none of the role's
   // skills, however tidy the format — so the total is capped and the cap is shown.
-  const RELEVANCE_CAP = 40;
-  const relevanceCapped = coverage < 0.15 && C.reduce((n, c) => n + c.earned, 0) > RELEVANCE_CAP;
+  const relevanceCapped = coverage < RELEVANCE_MIN_COVERAGE && C.reduce((n, c) => n + c.earned, 0) > RELEVANCE_CAP;
   const rawScore = C.reduce((n, c) => n + c.earned, 0);
   const score = Math.round(relevanceCapped ? RELEVANCE_CAP : rawScore);
   const cats = (Object.keys(CATEGORY_LABELS) as CategoryId[]).map(id => ({
@@ -543,11 +559,8 @@ export function scoreResume({ doc, role, level, demand }: ScoreInput): ResumeRep
     .map(p => { running = Math.min(100, running + p.gain); return { ...p, scoreAfter: Math.round(running) }; });
 
   const criticalFail = C.some(c => c.critical && c.status !== 'pass');
-  const label = score >= 85 ? 'Excellent' : score >= 70 ? 'Strong' : score >= 55 ? 'Good' : score >= 40 ? 'Needs Work' : 'Major Revision Needed';
-  const readiness = score >= 80 && !criticalFail ? 'Ready to apply now'
-    : score >= 62 ? '1-2 quick fixes needed'
-    : score >= 40 ? 'Significant revision needed'
-    : 'Complete rewrite recommended';
+  const label = LABEL_BANDS.find(b => score >= b.min)!.label;
+  const readiness = READINESS_BANDS.find((b, i) => score >= b.min && (i > 0 || !criticalFail))!.label;
 
   return {
     version: RUBRIC_VERSION,

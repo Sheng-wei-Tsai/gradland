@@ -35,7 +35,7 @@ export interface NavSection {
 /* Job-to-be-done labels (verbs), not taxonomy nouns (Resume Analyser) */
 
 export const TOOLS_LAND: NavItem[] = [
-  { href: '/resume',         tKey: 'tools_resume',      tDesc: 'tools_resume_desc',      icon: 'resume'        },
+  { href: '/dashboard/resume-analyser', tKey: 'tools_resume',      tDesc: 'tools_resume_desc',      icon: 'resume'        },
   { href: '/cover-letter',   tKey: 'tools_coverLetter', tDesc: 'tools_coverLetter_desc', icon: 'pencil-letter' },
   { href: '/interview-prep', tKey: 'tools_interview',   tDesc: 'tools_interview_desc',   icon: 'target'        },
   { href: '/jobs',           tKey: 'tools_jobs',        tDesc: 'tools_jobs_desc',        icon: 'briefcase'     },

@@ -1,29 +1,28 @@
 /**
  * Australian visa salary thresholds for skilled work visas.
  *
- * Sources (2026–27 indexation, applies to nominations lodged 1 Jul 2026 – 30 Jun 2027):
- * - Core Skills Income Threshold (CSIT) — Skills in Demand (SID 482) Core Skills stream: A$79,423
- * - Specialist Skills Income Threshold (SSIT) — SID 482 Specialist Skills stream: A$146,576
- *   https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skills-in-demand-482
- *   Corroborated: KPMG GMS Flash Alert 2026-181, Hall & Wilcox (Jun 2026), Vialto (Jul 2026).
- * - Subclass 186 ENS Direct Entry uses the same income thresholds.
+ * - Core Skills Income Threshold (CSIT): floor for the Skills in Demand (482)
+ *   Core Skills stream and 186 ENS nominations. Replaced TSMIT.
+ * - Specialist Skills Income Threshold (SSIT): floor for the 482 Specialist
+ *   Skills stream.
  *
- * Both are floors, not the whole test: the salary must also meet the
- * Annual Market Salary Rate for the role.
+ * The figures, their source and their validity dates live in lib/au-facts.ts,
+ * which a test keeps from going stale. Both are indexed each 1 July. An
+ * employer must also pay at least the annual market salary rate (AMSR) for
+ * the role when that is higher than the threshold.
  *
- * Thresholds are indexed every 1 July. When updating, change the three
- * constants below together and re-run __tests__/lib/visa-rules.test.ts.
+ * The threshold tells the user: "If your offer is below this, the employer
+ * cannot sponsor you on a Core Skills 482, your visa pathway is at risk."
  */
 
-export const CSIT = 79_423;    // Core Skills Income Threshold (replaced TSMIT)
-export const SSIT = 146_576;   // Specialist Skills Income Threshold
+import { CSIT, SSIT, financialYearLabel } from './au-facts';
 
-export const SALARY_THRESHOLD_EDITION = '2026-27 (from 1 July 2026)';
+export const CSIT_AMOUNT = CSIT.value;   // Core Skills Income Threshold (was TSMIT)
+export const SSIT_AMOUNT = SSIT.value;   // Specialist Skills Income Threshold
 
-/** "A$79,423" — for copy that quotes the current CSIT. */
-export const CSIT_LABEL = `A$${CSIT.toLocaleString('en-AU')}`;
-/** "A$146,576" — for copy that quotes the current SSIT. */
-export const SSIT_LABEL = `A$${SSIT.toLocaleString('en-AU')}`;
+export const SALARY_THRESHOLD_EDITION = `${financialYearLabel(CSIT)} (nominations lodged from 1 July ${CSIT.validFrom.slice(0, 4)})`;
+
+const MARKET_RATE_NOTE = 'The employer must also pay at least the market salary rate for the role if that is higher.';
 
 export type VisaStatus = 'outside' | 'student' | 'graduate' | 'working' | 'resident' | 'unsure';
 
@@ -34,7 +33,7 @@ export interface SalaryComplianceResult {
   floor:        number;
   /** Verdict against the floor. `na` when threshold doesn't apply. */
   verdict:      ComplianceVerdict;
-  /** Short label for UI ("Core Skills floor — A$…", "Specialist Skills floor — A$…") */
+  /** Short label for UI ("CSIT 2025–26", "Specialist Skills floor", etc.) */
   floorLabel:   string;
   /** One-sentence explanation tailored to visa status. */
   rationale:    string;
@@ -45,15 +44,15 @@ export interface SalaryComplianceResult {
  * Returns `null` when no skilled-visa floor is relevant (e.g. resident).
  */
 export function getVisaSalaryFloor(visa: VisaStatus | null | undefined): number | null {
-  if (!visa) return CSIT;
+  if (!visa) return CSIT_AMOUNT;
   switch (visa) {
-    case 'working':  return CSIT;   // already on 482 — needs ≥ CSIT for renewal/186 transition
-    case 'graduate': return CSIT;   // 485 → 482 transition needs CSIT
-    case 'student':  return CSIT;   // post-study planning
-    case 'outside':  return CSIT;   // overseas applicants need CSIT for sponsorship
+    case 'working':  return CSIT_AMOUNT;   // already on 482 — needs ≥ CSIT for renewal/186 transition
+    case 'graduate': return CSIT_AMOUNT;   // 485 → 482 transition needs CSIT
+    case 'student':  return CSIT_AMOUNT;   // post-study planning
+    case 'outside':  return CSIT_AMOUNT;   // overseas applicants need CSIT for sponsorship
     case 'resident': return null;        // PR/citizen — no employer-sponsored floor
-    case 'unsure':   return CSIT;   // safe default
-    default:         return CSIT;
+    case 'unsure':   return CSIT_AMOUNT;   // safe default
+    default:         return CSIT_AMOUNT;
   }
 }
 
@@ -76,12 +75,12 @@ export function checkSalaryCompliance(offer: number, visa: VisaStatus | null | u
   }
 
   // Use Specialist Skills label when offer comfortably clears SSIT
-  if (offer >= SSIT) {
+  if (offer >= SSIT_AMOUNT) {
     return {
-      floor:      SSIT,
+      floor:      SSIT_AMOUNT,
       verdict:    'safe',
-      floorLabel: `Specialist Skills floor — A$${SSIT.toLocaleString()}`,
-      rationale:  `Your offer clears the Specialist Skills threshold (SSIT ${SALARY_THRESHOLD_EDITION}) — eligible for the higher SID Specialist stream with faster processing.`,
+      floorLabel: `Specialist Skills floor — A$${SSIT_AMOUNT.toLocaleString()}`,
+      rationale:  `Your offer clears the Specialist Skills threshold (SSIT ${SALARY_THRESHOLD_EDITION}) — eligible for the higher SID Specialist stream with faster processing. ${MARKET_RATE_NOTE}`,
     };
   }
 
@@ -91,7 +90,7 @@ export function checkSalaryCompliance(offer: number, visa: VisaStatus | null | u
       floor,
       verdict:    'safe',
       floorLabel: `Core Skills floor — A$${floor.toLocaleString()}`,
-      rationale:  `Your offer clears the Core Skills Income Threshold by A$${buffer.toLocaleString()}. Sponsorship-eligible.`,
+      rationale:  `Your offer clears the Core Skills Income Threshold by A$${buffer.toLocaleString()}. Sponsorship-eligible. ${MARKET_RATE_NOTE}`,
     };
   }
 

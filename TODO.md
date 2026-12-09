@@ -88,7 +88,7 @@
 - **Coaching:** Claude (Haiku 5.5) sees only the weakest bullets as text, rewrites them with [placeholders] instead of invented numbers; every rewrite is checked (must match an original bullet, no new numbers, action-verb start, ≤36 words) and dropped otherwise. The score never depends on it.
 - **UI:** score + exact "fix these 3 → N" projection, fix-first plan, category bars, bullet-by-bullet diagnosis with rewrites, skills-vs-ads table, per-rule cards (measured / target / evidence / why + source / fix), "how the score is calculated", progress vs last check.
 - **Files:** `lib/resume/{extract-pdf,parse,lexicon,skills,rubric,demand,analyse}.ts`, `lib/resume-analyser.ts`, `app/api/resume-analyse/route.ts`, `app/dashboard/resume-analyser/{page,ReportView}.tsx`, `next.config.ts` (pdf-parse external), `supabase/038_resume_analyses_rubric.sql`, `evals/resume-analyser/*`, `scripts/eval-resume-analyser.ts`, `.github/workflows/eval-resume-analyser.yml`, tests.
-- **Owner action:** apply `038_resume_analyses_rubric.sql` (additive: rubric_version, target_role, criteria jsonb) so progress tracking stores per-rule points.
+- **Migration:** `038_resume_analyses_rubric.sql` (additive: rubric_version, target_role, criteria jsonb) ✅ applied to production 2026-12-09.
 
 ### Jobs v3 — one ingestion pipeline, newest-first job board — 2026-12-08
 - **Why:** job search is a core feature, but every search fanned out live to 4–6 APIs, results were stacked by source instead of by date, and the scraped feed saved nothing for 3 months. Several sources had bad data: Greenhouse/Lever kept overseas roles, Greenhouse used `updated_at` as the posting date, Workday's "Posted 3 Days Ago" became an invalid date, sources without dates faked "now", the AU check matched "Seattle, WA", and Adzuna's *predicted* salaries were shown as real.
@@ -108,6 +108,18 @@
 - **Files:** `lib/visa-pathway.ts`, `lib/visa-rules.ts`, `app/visa-pathway/{page,PathwayPlanner}.tsx`, `app/api/visa/pathway/route.ts`, `components/PublicHero.tsx`, `app/au-insights/VisaGuide.tsx`, `app/dashboard/visa-tracker/page.tsx`, `scripts/scrape-au-jobs.ts`, `scripts/sources/{apsjobs,taleo,stategov}.ts` (deleted), `.github/workflows/scrape-jobs.yml`, `app/jobs/page.tsx`, tests.
 - **Production DB (2026-12-08):** applied `020_jobs_v2` + `036_scraped_jobs_rls_fix`; deleted 28 all-zero `readiness_snapshots` rows (the route no longer writes all-zero snapshots) and 3 expired `job_gap_analyses` cache rows.
 - **Still open:** production DB is still missing migrations 020_job_listings and 021–029 (job listings, network/DMs, stripe_events, rate_limits, …). Occupation list status for 261314 / 262111 / 135112 is marked unverified (sources disagree) — confirm against immi.homeaffairs.gov.au. Visa fees (482 $4,015, 485 $5,750 + $1,500 onshore) and super 12% still to update.
+
+### Visa points calculator rebuilt on official data (2026-12-09) — audit item 5 — ✅ Done 2026-12-09 (PR #825)
+- **Why:** the Pathway Planner added salary "bonus points" (salary is not a points category), skipped half the points table, let 45+ score, allowed 189 for STSOL occupations (Web Developer, Software Tester), invented a per-state nomination list, and told a Software Engineer at 70 points to "lodge an EOI now" although the 15 Oct 2026 round invited no software occupations at all.
+- **What:** full Home Affairs points table (partner, Australian study, Professional Year, NAATI, regional study, specialist education; separate Australian / overseas employment ladders capped at 20); under-45 and Competent English gates; real per-visa occupation lists; 189 verdict from the latest round cutoffs; state nomination counts instead of a made-up state list; new `eoi-only` verdict; points breakdown shown in the UI; PTE labels for tests from 7 Aug 2025; dated data covered by a freshness test.
+- **Files:** `lib/skilled-migration-data.ts` (new), `lib/visa-pathway.ts`, `lib/au-facts.ts`, `app/api/visa/pathway/route.ts`, `app/visa-pathway/PathwayPlanner.tsx`, `app/visa-pathway/page.tsx`, tests.
+
+### Trust audit fixes (2026-12-08) — top 4 of `docs/audits/2026-12-08-feature-trust-audit.md` — ✅ Done 2026-12-08 (PR #825)
+- **Why:** tools gave wrong answers on the questions international grads care about most (will they sponsor, does my salary clear the threshold).
+1. Sponsor detection: listings that deny sponsorship ("not available", "unable to offer", citizenship / clearance required) were tagged as sponsors; badge promised "Sponsors visa". Files: `lib/sponsor-detect.ts`, `app/api/jobs/route.ts`, `components/SponsorBadge.tsx`, `app/jobs/page.tsx`.
+2. Dated AU facts: CSIT / SSIT were 2025–26 values (now A$79,423 / A$146,576 for 2026–27), super was 11.5% (12% since 1 July 2025). Move to one module with source and validity dates. Files: `lib/au-facts.ts`, `lib/visa-rules.ts`, UI copy that hardcodes them.
+3. Freshness gate: a test fails once any fact passes its `validUntil`, so stale figures can't ship silently.
+4. Nav "Check my resume" went to the owner's personal resume; point it at `/dashboard/resume-analyser`, and make the `/resume` job-match copy say whose resume it scores.
 
 ### Weekly audit workflow validation repair — ✅ Done 2026-11-15
 - Repair invalid YAML in multiline commit/PR text and use an environment variable for the optional bot-token condition so GitHub can start the workflow.
@@ -292,8 +304,20 @@
 - [x] `scripts/eval-resume-analyser.ts` (`npm run eval:resume`): runs every case N times, writes a Markdown + JSON report (pass rate, schema validity, score spread, tokens, cost); stops without a report on billing/auth errors ✅ 2026-11-30
 - [x] `.github/workflows/eval-resume-analyser.yml`: runs on PRs that touch the analyser or evals; fails below 80% pass rate ✅ 2026-11-30
 - [x] Baseline run ✅ 2026-11-30. Found: Sonnet 4.6 with `max_tokens: 2048` cut off 34/36 outputs (6% pass, US$0.04/analysis). Fix: Claude Haiku 5.5, thinking off, `max_tokens: 4096` → 83% pass (30/36), every valid output passed all quality checks, prompt injection resisted 3/3, mean score spread 1.8 points, US$0.002/analysis. Report: `evals/resume-analyser/results/baseline.md`
-- [ ] Structured outputs (`output_config.format` JSON schema) to remove the remaining 6 format failures (3 invalid JSON, 3 bad `interviewReadiness` values); re-run the eval
-- [ ] `temperature: 0` comparison dropped: Haiku 5.5 rejects non-default sampling parameters on API version 2026-10-21, and the score spread is already low
+- [x] Structured outputs (`output_config.format` JSON schema); readiness and label are now computed in code, so the model can no longer return a bad `interviewReadiness` ✅ 2026-12-09
+- [x] `temperature: 0` comparison dropped: Haiku 5.5 rejects non-default sampling parameters on API version 2026-10-21, and the score spread is already low ✅ 2026-12-09
+- [x] Eval on the v2 rubric with real Claude in CI: 12/12 pass, 100% schema-valid, 100% quotes found, US$0.001 per analysis ✅ 2026-12-09
+- [x] ~~Run 3 per case to measure score spread (two single CI runs differed by up to 7 points)~~ — superseded: the score is now computed entirely in code (spread 0), see "Resume analyser v2 — objective, explained scoring" above ✅ 2026-12-09
+
+### Resume analyser — explainable, sourced scoring (audit 2026-12-08 item 7) — superseded 2026-12-09
+> Replaced by "Resume analyser v2 — objective, explained scoring" above (deterministic 100-point rubric). Kept from this work: the public methodology page (rewritten for the new rubric) and the image-only PDF 422.
+**Why:** The score was whatever the model said, with no rules, no quotes and unsourced claims ("6 seconds", "beat 90%", JSA 2024 shortage data). Users could not check any of it.
+**Files:** `lib/resume-checks.ts`, `lib/resume-sources.ts`, `lib/resume-pdf.ts`, `lib/resume-analysis-run.ts`, `lib/resume-analyser.ts`, `app/api/resume-analyse/route.ts`, `app/dashboard/resume-analyser/page.tsx`, `app/resume-analyser/how-it-works/page.tsx`
+- [x] 17 rule-based checks on the PDF text layer, split into what ATS software reads and what a recruiter checks first, each with evidence quoted from the resume and a source ✅ 2026-12-09
+- [x] Claude rates a published 5-criterion rubric (0–3) and must quote the resume; quotes are verified against the PDF text; the score is computed in code ✅ 2026-12-09
+- [x] Image-only PDFs stop before any model call (422) ✅ 2026-12-09
+- [x] Public methodology page `/resume-analyser/how-it-works` ✅ 2026-12-09
+- [x] Removed unused `app/au-insights/ResumeChecker.tsx` (repeated the unsourced "6 seconds" claim) ✅ 2026-12-09
 - **Effort:** M (3–5 days)
 
 ### Gemini Multimodal for YouTube — `features/gemini-multimodal.md`
@@ -3296,4 +3320,36 @@ The 2026-12-02 analyst ran against either an in-flight branch that never merged 
 - 2026-07-03: Internet Archive RSS timeout at TODO line 2672.
 - 2026-06-24 (166 days): `rateLimitResponse` + `account/delete` CSRF-ordering items.
 - 2026-06-19 (170 days): contact-route Sentry-capture + channel-videos `pageToken`-validator — pairs 1:1 with yesterday's `/api/learn/videos` sibling.
+- 2026-06-18 terminal-lab contrast; 2026-06-16 streaming try/catch; 2026-06-15 SVG aria-label; 2026-06-13 email try/catch.
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-08
+
+> Fresh scan — `tsc --noEmit` clean (exit 0), `npm audit --audit-level=moderate` reports `found 0 vulnerabilities`, every AI-calling route re-verified as guarded by `requireSubscription()` + `checkEndpointRateLimit()`, every mutating route has `assertSameOrigin`, every API route under `app/api/` has a corresponding `__tests__/api/*.test.ts` (44 route tests). No source-code changes since 2026-12-07 — all 5 commits (`a0c4f85` diagrams, `3fda6d5` digest, `88e4b27` post, `af91106` claude-skills, `23bc47d` githot) are content-only. The daily "NO LIMIT" grep hits all re-verified as false positives (`.maybeSingle()`, inserts, upserts, deletes, counted queries). CSP / HSTS / image remotePatterns / env-var diff all unchanged. The 2026-12-07 housekeeping item at TODO line 3251 — delete the 7 provably-dead 2026-12-02 items — is **still unfixed** and remains the single highest-value 2-minute change on the backlog (it unblocks every future analyst and implementation triage pass). **One genuinely new finding today**: two `<Image>` call sites render a user's profile picture with the redundant placeholder `alt="avatar"` next to the user's visible name — screen readers announce "avatar, image, [name]" which doubles up on the name already read from the adjacent text. The correct pattern (`alt=""` for decorative sibling imagery) is already used two directories over in `components/PersonalisedHero.tsx:202`, so this is a consistency fix, not a design decision.
+
+### Tasks added to TODO.md
+- One a11y consistency item — redundant `alt="avatar"` on profile-picture `<Image>` next to visible name text [a11y].
+
+### Accessibility (redundant alt text next to visible name)
+- [ ] Change `alt="avatar"` to `alt=""` on the profile `<Image>` at `app/dashboard/page.tsx:121` AND `components/Header.tsx:303` — in both call sites the user's full name or email is rendered as adjacent visible text (`app/dashboard/page.tsx:128` renders `{user.user_metadata?.full_name ?? user.email}` as the sibling heading; `components/Header.tsx` renders the user name beside/inside the same menu row), so the avatar is purely decorative and the current alt causes screen readers to announce "avatar, image, [name]" (redundant with the name they are about to read). The correct pattern is already in use at `components/PersonalisedHero.tsx:202` (`alt=""`). `app/dashboard/profile/page.tsx:200` uses the alternate correct pattern (`alt={fullName}`) because no sibling name text is rendered there — leave it. 2-char fix × 2 call sites, no test needed (visual re-render + VoiceOver/NVDA spot-check verifies) [a11y]
+
+### Reminders (still-open genuine backlog items confirmed by direct source inspection today — unchanged from 2026-12-07 since no source commits landed)
+- 2026-12-07: delete 7 stale 2026-12-02 items at TODO line 3251 — still unfixed; blocks every future triage pass with dead pointers. **HIGHEST-VALUE 2-minute change on the backlog.**
+- 2026-12-06: pageToken validator on `/api/learn/videos` at TODO line 3206 — still unfixed at `app/api/learn/videos/route.ts:65`.
+- 2026-12-04: dashboard alerts DELETE `res.ok` guard at TODO line 3174 — still unfixed at `app/dashboard/page.tsx:336-337`.
+- 2026-12-04: profile DELETE guard at TODO line 3175 — still unfixed at `app/dashboard/profile/page.tsx:165-168`.
+- 2026-12-03: HTML-entity bugs at `app/contact/ContactForm.tsx:56` + `app/cookies/page.tsx:15` (TODO lines 3140-3141) — still unfixed.
+- 2026-12-03: ✕ close button missing `aria-label` at `app/jobs/page.tsx:1260` (TODO line 3144) — still unfixed.
+- 2026-11-30: share-card `parseInt` NaN propagation at `app/api/interview/share-card/route.tsx:10-12` (TODO line 3033) — still open, 8 days old; public OG image can render literal `NaN`.
+- 2026-11-29: contact-route email subject CRLF strip at TODO line 2982 — still open, 9 days old.
+- 2026-11-29: log-error empty-message guard at TODO line 2985 — still open, 9 days old.
+- 2026-11-28: consolidated `setRole`+`banUser` try/finally + `res.ok` guard at TODO line 2937 — still open, 10 days old; sibling bug class spans FOUR routes (admin setRole, admin banUser, dashboard alerts DELETE, dashboard profile DELETE).
+- 2026-07-10 (151 days): AI SDK timeout sweep at TODO lines 2886-2889.
+- 2026-07-09 (152 days): OpenAI SDK timeout sweep at TODO lines 2844-2851 (8 sites).
+- 2026-07-07 (154 days): `hello@gradland.au` → `admin@gradland.au` at TODO line 2785.
+- 2026-07-04 (157 days): JSearch/ScraperAPI/Jobicy/Adzuna/Remotive timeout items at TODO lines 2694-2698 — **HIGHEST-VALUE unfixed backlog item**, 0 `AbortSignal.timeout` occurrences in `app/api/jobs/route.ts`.
+- 2026-07-03: Internet Archive RSS timeout at TODO line 2672.
+- 2026-06-24 (167 days): `rateLimitResponse` + `account/delete` CSRF-ordering items.
+- 2026-06-19 (171 days): contact-route Sentry-capture + channel-videos `pageToken`-validator — pairs 1:1 with the 2026-12-06 `/api/learn/videos` sibling.
 - 2026-06-18 terminal-lab contrast; 2026-06-16 streaming try/catch; 2026-06-15 SVG aria-label; 2026-06-13 email try/catch.

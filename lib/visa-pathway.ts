@@ -1,36 +1,34 @@
 /**
  * Australian skilled-migration pathway analyser.
  *
- * Pure deterministic rules engine — no AI calls. Scores an ICT graduate
- * against the five mainstream skilled visas:
+ * Pure deterministic rules engine — no AI calls. Scores the five subclasses
+ * an ICT graduate can realistically use:
  *
- *   • 189 — Skilled Independent (points-tested, MLTSSL occupations only)
- *   • 190 — Skilled Nominated (state nomination, +5 points; MLTSSL/STSOL/ROL + state list)
- *   • 491 — Skilled Work Regional (regional nomination, +15 points; leads to 191 PR)
- *   • 482 — Skills in Demand (employer-sponsored; Core Skills stream uses the CSOL)
- *   • 186 — Employer Nomination Scheme (Direct Entry, or TRT after 2 yr on a 482)
+ *   • 189 — Skilled Independent (points-tested, invitation by SkillSelect round)
+ *   • 190 — Skilled Nominated (state nomination, +5 points)
+ *   • 491 — Skilled Work Regional (state/regional nomination, +15 points, leads to 191)
+ *   • 482 — Skills in Demand (Core Skills or Specialist Skills stream, employer-sponsored)
+ *   • 186 — Employer Nomination Scheme (Direct Entry, or TRT after 2 years on a 482)
  *
- * RULES AS AT December 2026. Sources (Home Affairs is the authority; the
- * secondary sources are where the figures were cross-checked):
- *   - Points table for 189/190/491 — unchanged in 2026. A redesigned test was
- *     announced on 17 Sep 2026 but no new table is in force yet.
- *     https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/skilled-independent-189/points-table
- *   - Occupation lists: 189 uses the MLTSSL; 190/491 use MLTSSL + STSOL + ROL
- *     (each state then applies its own list); 482 Core Skills and 186 Direct
- *     Entry use the Core Skills Occupation List (CSOL, from 7 Dec 2024).
- *   - 189 invitation reality: SkillSelect rounds. Software Engineer and ICT
- *     Business Analyst received no 189 invitations in any 2025–26 round; the
- *     15 Oct 2026 round invited ICT Security Specialist at 100 points.
- *   - Income thresholds: see lib/visa-rules.ts (CSIT / SSIT, 2026–27).
+ * Rules and data:
+ *   - Points: Home Affairs points table (see POINTS_TABLE in skilled-migration-data.ts).
+ *     Pass mark 65; invitations go to the highest scores, by occupation.
+ *   - Occupation lists, 189 round cutoffs and state nomination counts:
+ *     lib/skilled-migration-data.ts (dated, covered by a freshness test).
+ *   - CSIT / SSIT: lib/au-facts.ts.
  *
- * Review this file every 1 July and after each SkillSelect round report.
- * The tables are deliberately small and explicit so a yearly review is cheap.
+ * The engine tells users what the official data says and where it is thin.
+ * It never invents a state occupation list or promises an invitation.
  */
 
-import { CSIT, SSIT } from './visa-rules';
+import { CSIT_AMOUNT, SSIT_AMOUNT } from './visa-rules';
 import type { VisaStatus } from './visa-rules';
-
-export const RULES_AS_AT = 'December 2026';
+import { longDate } from './au-facts';
+import {
+  LATEST_189_ROUND, STATE_NOMINATIONS, OCCUPATION_LISTS, POINTS_TABLE,
+  listedFor, occupationLabel,
+} from './skilled-migration-data';
+import type { NominationCount } from './skilled-migration-data';
 
 // ── INPUT ────────────────────────────────────────────────────────────────
 
@@ -38,167 +36,111 @@ export interface PathwayInput {
   currentVisa:     VisaStatus;
   anzsco:          string;     // 6-digit code, e.g. '261313'
   ageBracket:      AgeBracket;
-  /** Total years of skilled employment in the nominated occupation (last 10 yr). */
+  /** Years of skilled employment in the nominated (or a closely related) occupation, last 10 years. */
   experienceYears: number;
-  /** Of `experienceYears`, how many were in Australia. Defaults to 0. */
-  australianExperienceYears?: number;
+  /** Part of experienceYears worked in Australia. Missing = all overseas. */
+  auExperienceYears?: number;
   englishLevel:    EnglishLevel;
   educationLevel:  EducationLevel;
   salary:          number;     // current/offered AUD base
   state:           StateCode;  // user's target / current state
+  /** Missing = no partner points claimed. */
   partner?:        PartnerStatus;
-  /** Met the Australian study requirement (≥ 2 academic years of study in Australia). */
+  /** At least 2 academic years of study in Australia. */
   australianStudy?:     boolean;
-  /** Masters by research or doctorate from an Australian institution in a STEM field. */
-  specialistEducation?: boolean;
-  /** Completed an ACS / EA / CPA Professional Year in Australia. */
+  /** Completed an approved Professional Year in Australia. */
   professionalYear?:    boolean;
-  /** Holds a NAATI credentialled community language qualification. */
+  /** NAATI credentialled community language. */
   communityLanguage?:   boolean;
-  /** Studied in regional Australia (meets the regional study requirement). */
+  /** Australian study completed while living in regional Australia. */
   regionalStudy?:       boolean;
+  /** Australian Masters by research or Doctorate in a relevant STEM field. */
+  specialistEducation?: boolean;
+  /** Years on a 482 with an approved sponsor (for 186 TRT). Missing = 0. */
+  sponsoredYears?:      number;
 }
 
 export type AgeBracket     = 'u25' | '25-32' | '33-39' | '40-44' | '45+';
-export type EnglishLevel   = 'competent' | 'proficient' | 'superior';
+export type EnglishLevel   = 'below-competent' | 'competent' | 'proficient' | 'superior';
 export type EducationLevel = 'doctorate' | 'bachelor-or-master' | 'diploma' | 'aqf-recognised' | 'other';
 export type StateCode      = 'NSW' | 'VIC' | 'QLD' | 'WA' | 'SA' | 'TAS' | 'ACT' | 'NT';
-/**
- * single           — no partner, or partner is an Australian citizen / PR (10)
- * partner-skilled  — partner under 45, competent English, positive skills assessment (10)
- * partner-english  — partner has competent English only (5)
- * partner-other    — partner meets neither (0)
- */
-export type PartnerStatus  = 'single' | 'partner-skilled' | 'partner-english' | 'partner-other';
+export type PartnerStatus  =
+  | 'single-or-au-partner'       // single, or partner is an Australian citizen / PR: 10
+  | 'partner-skilled'            // partner under 45, Competent English, skills assessment: 10
+  | 'partner-competent-english'  // partner has Competent English only: 5
+  | 'partner-no-points';         // 0
 
 // ── OUTPUT ───────────────────────────────────────────────────────────────
 
 /**
- * eligible                 — you can apply / expect an invitation now
- * eligible-with-nomination — eligible once a state or region nominates you
- * long-shot                — you meet the legal minimum, but recent invitation
- *                            rounds make an invitation unlikely
- * close                    — a small, closable gap to the legal minimum
- * blocked                  — a hard requirement is not met
+ * eoi-only: meets the minimum to lodge an Expression of Interest, but the
+ * latest official data shows invitations or nominations are not reaching it.
  */
-export type PathwayVerdict = 'eligible' | 'eligible-with-nomination' | 'long-shot' | 'close' | 'blocked';
+export type PathwayVerdict = 'eligible' | 'eligible-with-nomination' | 'close' | 'eoi-only' | 'blocked';
 
 export interface PathwayResult {
   visa:               '189' | '190' | '491' | '482' | '186';
   visaName:           string;
   verdict:            PathwayVerdict;
   pointsScore:        number | null;     // null when subclass isn't points-tested
-  pointsRequired:     number | null;     // legal minimum to lodge an EOI
+  pointsRequired:     number | null;
   missing:            string[];          // what the user still needs
   next:               string;            // single next-action line
-  timeToEligibility?: string;            // e.g. "3 years on 482 first"
+  timeToEligibility?: string;
 }
 
-export interface PointsBreakdownItem { category: string; points: number }
+export interface PointsBreakdown {
+  base:         number;
+  withState:    number;       // base + 5 (190)
+  withRegional: number;       // base + 15 (491)
+  /** False at 45 or older: the points-tested visas are closed. */
+  ageEligible:  boolean;
+  breakdown:    Array<{ category: string; points: number }>;
+}
 
 export interface PathwayAnalysis {
-  pathways:    PathwayResult[];
-  topPick:     PathwayResult;
-  summary:     string;
-  points:      { base: number; breakdown: PointsBreakdownItem[] };
-  rulesAsAt:   string;
-  computedAt:  string;
+  pathways:   PathwayResult[];
+  topPick:    PathwayResult;
+  summary:    string;
+  points:     PointsBreakdown;
+  /** Which dated official data the result rests on. */
+  dataNotes:  string[];
+  computedAt: string;
 }
 
-// ── DATA TABLES ──────────────────────────────────────────────────────────
-
-/** Legal minimum to lodge an EOI for 189 / 190 / 491 (includes nomination points). */
-export const POINTS_MINIMUM = 65;
-
-/**
- * Recent 189 invitations for ICT occupations have needed 95–100 points
- * (Nov 2024: Software Engineer 95; Oct 2026: ICT Security Specialist 100).
- * Used when we have no occupation-specific round data.
- */
-export const ICT_189_COMPETITIVE = 95;
-
-/**
- * Federal skilled-list status for the ICT codes the planner offers.
- *   MLTSSL     — eligible for 189, 190, 491
- *   STSOL      — 190 and 491 only (no 189)
- *   unverified — secondary sources disagree; we don't claim 189 eligibility
- * Codes not in this table are treated as not on a skilled list.
- */
-type SkilledList = 'MLTSSL' | 'STSOL' | 'unverified';
-const SKILLED_LIST_ICT: Record<string, SkilledList> = {
-  '261111': 'MLTSSL',     // ICT Business Analyst
-  '261112': 'MLTSSL',     // Systems Analyst
-  '261311': 'MLTSSL',     // Analyst Programmer
-  '261312': 'MLTSSL',     // Developer Programmer
-  '261313': 'MLTSSL',     // Software Engineer
-  '262112': 'MLTSSL',     // ICT Security Specialist (invited at 100 pts, 15 Oct 2026)
-  '263111': 'MLTSSL',     // Computer Network and Systems Engineer
-  '261212': 'STSOL',      // Web Developer
-  '263213': 'STSOL',      // ICT Systems Test Engineer
-  '261314': 'unverified', // Software Tester
-  '262111': 'unverified', // Database Administrator
-  '135112': 'unverified', // ICT Project Manager
-};
-
-/**
- * Occupation-specific 189 round data, where we have it. Anything not listed
- * falls back to ICT_189_COMPETITIVE.
- */
-interface InvitationData { lastCutoff: number | null; note: string }
-const INVITATIONS_189: Record<string, InvitationData> = {
-  '261313': { lastCutoff: null, note: 'No 189 invitations were issued for Software Engineer in any 2025–26 round (last invited at 95 points, Nov 2024).' },
-  '261111': { lastCutoff: null, note: 'No 189 invitations were issued for ICT Business Analyst in any 2025–26 round.' },
-  '262112': { lastCutoff: 100,  note: 'The 15 Oct 2026 round invited ICT Security Specialist at 100 points.' },
-};
-
-// Core Skills Occupation List (CSOL) — ICT codes. Gates 482 Core Skills and 186 Direct Entry.
-const CSOL_ICT = new Set([
-  '261111', // ICT Business Analyst
-  '261112', // Systems Analyst
-  '261212', // Web Developer
-  '261311', // Analyst Programmer
-  '261312', // Developer Programmer
-  '261313', // Software Engineer / Developer
-  '261314', // Software Tester
-  '262111', // Database Administrator
-  '262112', // ICT Security Specialist
-  '263111', // Computer Network and Systems Engineer
-  '263112', // Network Administrator
-  '263211', // ICT Quality Assurance Engineer
-  '263212', // ICT Support Engineer
-  '263213', // ICT Systems Test Engineer
-  '263299', // ICT Support and Test Engineers nec
-  '135112', // ICT Project Manager
-  '135199', // ICT Managers nec
-]);
-
-// State nomination availability per occupation family (190 + 491).
-// Heuristic from 2025–26 state lists — states revise these every Jul–Sep,
-// and most cap ICT nominations well above the 65-point minimum.
-const STATE_NOMINATION_BY_PREFIX: Record<string, StateCode[]> = {
-  '2611': ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT'],
-  '2612': ['NSW', 'VIC', 'QLD', 'TAS', 'ACT'],
-  '2613': ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'],
-  '2621': ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT'],
-  '2631': ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT', 'NT'],
-  '2632': ['NSW', 'VIC', 'QLD', 'TAS'],
-  '1351': ['NSW', 'VIC', 'QLD', 'WA', 'SA', 'TAS', 'ACT'],
-};
-
 // ── POINTS TEST ──────────────────────────────────────────────────────────
+
+export const PASS_MARK = 65;
 
 const AGE_POINTS: Record<AgeBracket, number> = {
   'u25':   25,
   '25-32': 30,
   '33-39': 25,
   '40-44': 15,
-  '45+':    0,   // not eligible for 189/190/491 at all — see ageBlocked()
+  '45+':    0,
+};
+
+const AGE_LABEL: Record<AgeBracket, string> = {
+  'u25': '18–24', '25-32': '25–32', '33-39': '33–39', '40-44': '40–44', '45+': '45 or older',
+};
+
+const ENGLISH_LABEL: Record<EnglishLevel, string> = {
+  'below-competent': 'below Competent', 'competent': 'Competent', 'proficient': 'Proficient', 'superior': 'Superior',
+};
+
+const EDUCATION_LABEL: Record<EducationLevel, string> = {
+  'doctorate':          'Doctorate',
+  'bachelor-or-master': 'Bachelor or Masters degree',
+  'diploma':            'Australian diploma or trade qualification',
+  'aqf-recognised':     'Qualification recognised by your assessing authority',
+  'other':              'not recognised',
 };
 
 const ENGLISH_POINTS: Record<EnglishLevel, number> = {
-  competent:  0,
-  proficient: 10,
-  superior:   20,
+  'below-competent': 0,
+  'competent':       0,
+  'proficient':     10,
+  'superior':       20,
 };
 
 const EDUCATION_POINTS: Record<EducationLevel, number> = {
@@ -210,14 +152,29 @@ const EDUCATION_POINTS: Record<EducationLevel, number> = {
 };
 
 const PARTNER_POINTS: Record<PartnerStatus, number> = {
-  'single':          10,
-  'partner-skilled': 10,
-  'partner-english':  5,
-  'partner-other':    0,
+  'single-or-au-partner':      10,
+  'partner-skilled':           10,
+  'partner-competent-english':  5,
+  'partner-no-points':          0,
 };
 
-/** Skilled employment in Australia (last 10 years). */
-export function australianExperiencePoints(years: number): number {
+const PARTNER_LABEL: Record<PartnerStatus, string> = {
+  'single-or-au-partner':      'single, or partner is an Australian citizen/PR',
+  'partner-skilled':           'skilled partner',
+  'partner-competent-english': 'partner with Competent English',
+  'partner-no-points':         'no partner points',
+};
+
+const EMPLOYMENT_CAP = 20;
+
+function overseasEmploymentPoints(years: number): number {
+  if (years >= 8) return 15;
+  if (years >= 5) return 10;
+  if (years >= 3) return  5;
+  return 0;
+}
+
+function australianEmploymentPoints(years: number): number {
   if (years >= 8) return 20;
   if (years >= 5) return 15;
   if (years >= 3) return 10;
@@ -225,226 +182,184 @@ export function australianExperiencePoints(years: number): number {
   return 0;
 }
 
-/** Skilled employment outside Australia (last 10 years). */
-export function overseasExperiencePoints(years: number): number {
-  if (years >= 8) return 15;
-  if (years >= 5) return 10;
-  if (years >= 3) return  5;
-  return 0;
-}
+const OTHER_CATEGORIES: Array<{ key: keyof PathwayInput; label: string; points: number }> = [
+  { key: 'specialistEducation', label: 'Specialist education (Australian research Masters/PhD)', points: 10 },
+  { key: 'australianStudy',     label: 'Australian study requirement',                          points: 5 },
+  { key: 'professionalYear',    label: 'Professional Year in Australia',                        points: 5 },
+  { key: 'communityLanguage',   label: 'Credentialled community language (NAATI)',              points: 5 },
+  { key: 'regionalStudy',       label: 'Study in regional Australia',                           points: 5 },
+];
 
-/** Combined employment points are capped at 20. */
-const EXPERIENCE_CAP = 20;
+export function calculatePoints(input: PathwayInput): PointsBreakdown {
+  const breakdown: Array<{ category: string; points: number }> = [];
+  const add = (category: string, points: number) => { if (points > 0) breakdown.push({ category, points }); };
 
-function ageBlocked(input: PathwayInput): boolean {
-  return input.ageBracket === '45+';
-}
+  add(`Age (${AGE_LABEL[input.ageBracket]})`, AGE_POINTS[input.ageBracket]);
+  add(`English (${ENGLISH_LABEL[input.englishLevel]})`, ENGLISH_POINTS[input.englishLevel]);
+  add(`Education (${EDUCATION_LABEL[input.educationLevel]})`, EDUCATION_POINTS[input.educationLevel]);
 
-export function calculatePoints(input: PathwayInput): {
-  base:         number;
-  withState:    number;       // base + 5 (190)
-  withRegional: number;       // base + 15 (491)
-  breakdown:    PointsBreakdownItem[];
-} {
-  const breakdown: PointsBreakdownItem[] = [];
-  const add = (category: string, points: number) => { breakdown.push({ category, points }); return points; };
+  const auYears       = Math.min(Math.max(0, input.auExperienceYears ?? 0), input.experienceYears);
+  const overseasYears = Math.max(0, input.experienceYears - auYears);
+  const au            = australianEmploymentPoints(auYears);
+  const overseas      = overseasEmploymentPoints(overseasYears);
+  const overseasCapped = Math.min(overseas, EMPLOYMENT_CAP - au);
+  add(`Australian employment (${auYears} yr)`, au);
+  add(`Overseas employment (${overseasYears} yr)${overseasCapped < overseas ? ', capped at 20 combined' : ''}`, overseasCapped);
 
-  let base = 0;
-  base += add(`Age (${input.ageBracket})`, AGE_POINTS[input.ageBracket]);
-  base += add(`English (${input.englishLevel})`, ENGLISH_POINTS[input.englishLevel]);
-  base += add(`Education (${input.educationLevel})`, EDUCATION_POINTS[input.educationLevel]);
+  const partner = input.partner ?? 'partner-no-points';
+  add(`Partner (${PARTNER_LABEL[partner]})`, PARTNER_POINTS[partner]);
 
-  const total = Math.max(0, input.experienceYears);
-  const auYears = Math.min(total, Math.max(0, input.australianExperienceYears ?? 0));
-  const osYears = total - auYears;
-  const expPoints = Math.min(
-    EXPERIENCE_CAP,
-    australianExperiencePoints(auYears) + overseasExperiencePoints(osYears),
-  );
-  base += add(`Skilled employment (${auYears} yr in Australia, ${osYears} yr overseas)`, expPoints);
+  for (const c of OTHER_CATEGORIES) {
+    if (input[c.key] === true) add(c.label, c.points);
+  }
 
-  const partner = input.partner ?? 'single';
-  base += add(`Partner (${partner})`, PARTNER_POINTS[partner]);
-
-  if (input.australianStudy)     base += add('Australian study requirement', 5);
-  if (input.specialistEducation) base += add('Specialist education (STEM research degree)', 10);
-  if (input.professionalYear)    base += add('Professional Year', 5);
-  if (input.communityLanguage)   base += add('Credentialled community language (NAATI)', 5);
-  if (input.regionalStudy)       base += add('Study in regional Australia', 5);
-
+  const base = breakdown.reduce((sum, b) => sum + b.points, 0);
   return {
     base,
     withState:    base + 5,
     withRegional: base + 15,
+    ageEligible:  input.ageBracket !== '45+',
     breakdown,
   };
 }
 
 // ── ELIGIBILITY HELPERS ──────────────────────────────────────────────────
 
-function skilledList(anzsco: string): SkilledList | null {
-  return SKILLED_LIST_ICT[anzsco] ?? null;
+const UNDER_45_MSG     = 'Must be under 45 when invited to apply';
+const ENGLISH_MSG      = 'Need at least Competent English (IELTS 6 in each band, or PTE L47 R48 W51 S54 for tests from 7 Aug 2025)';
+const ROUND_DATE       = longDate(LATEST_189_ROUND.date);
+const NOMINATION_RANGE = `${longDate(STATE_NOMINATIONS.periodStart)} – ${longDate(STATE_NOMINATIONS.periodEnd)}`;
+
+function passMarkGap(score: number): string[] {
+  return score >= PASS_MARK ? [] : [`Need ${PASS_MARK - score} more points to reach the ${PASS_MARK}-point pass mark`];
 }
 
-function inCSOL(anzsco: string): boolean {
-  return CSOL_ICT.has(anzsco);
+function belowPassVerdict(score: number): PathwayVerdict {
+  return score >= PASS_MARK - 10 ? 'close' : 'blocked';
 }
 
-function statesForAnzsco(anzsco: string): StateCode[] {
-  return STATE_NOMINATION_BY_PREFIX[anzsco.slice(0, 4)] ?? [];
+function nominationCountLabel(count: NominationCount): string {
+  return count === '<5' ? 'fewer than 5' : String(count);
 }
-
-function gapToMinimum(score: number): string[] {
-  if (score >= POINTS_MINIMUM) return [];
-  return [`Need ${POINTS_MINIMUM - score} more points to reach the ${POINTS_MINIMUM}-point minimum`];
-}
-
-/** Cheapest point-raising moves the user hasn't already taken. */
-function pointsIdeas(input: PathwayInput): string {
-  const ideas: string[] = [];
-  if (input.englishLevel !== 'superior') ideas.push(input.englishLevel === 'competent' ? 'Proficient English (+10)' : 'Superior English (+20 total)');
-  if (!input.professionalYear)  ideas.push('Professional Year (+5)');
-  if (!input.communityLanguage) ideas.push('NAATI CCL (+5)');
-  if (!input.australianStudy)   ideas.push('Australian study requirement (+5)');
-  return ideas.length ? `Fastest gains: ${ideas.slice(0, 3).join(', ')}.` : 'Gain more Australian skilled employment.';
-}
-
-const AGE_LIMIT_MSG = 'Must be under 45 when invited — 189/190/491 are closed at 45+';
 
 // ── PATHWAY ANALYSIS ─────────────────────────────────────────────────────
 
 export function analysePathways(input: PathwayInput): PathwayAnalysis {
-  const points = calculatePoints(input);
-  const list   = skilledList(input.anzsco);
-  const onCSOL = inCSOL(input.anzsco);
-  const states = statesForAnzsco(input.anzsco);
-  const tooOld = ageBlocked(input);
+  const points     = calculatePoints(input);
+  const under45    = points.ageEligible;
+  const englishOk  = input.englishLevel !== 'below-competent';
+  const occupation = occupationLabel(input.anzsco);
 
   const pathways: PathwayResult[] = [];
 
   // ── Subclass 189 — Skilled Independent ────────────────────────────
   pathways.push((() => {
+    const listed = listedFor(input.anzsco, '189');
+    const cutoff = LATEST_189_ROUND.minPointsByCode[input.anzsco];
+    const score  = points.base;
     const missing: string[] = [];
-    const visaName = 'Skilled Independent (189)';
-    const base = { visa: '189' as const, visaName, pointsScore: points.base, pointsRequired: POINTS_MINIMUM };
+    if (!under45)   missing.push(UNDER_45_MSG);
+    if (!englishOk) missing.push(ENGLISH_MSG);
+    if (!listed)    missing.push(`${occupation} is not on the MLTSSL, so it cannot be nominated for 189`);
+    missing.push(...passMarkGap(score));
 
-    if (tooOld) {
-      return { ...base, verdict: 'blocked' as const, missing: [AGE_LIMIT_MSG],
-        next: 'Points-tested visas are closed at 45+. Look at employer-sponsored 482 → 186 instead.' };
+    let verdict: PathwayVerdict;
+    let next: string;
+    if (!under45 || !englishOk || !listed) {
+      verdict = 'blocked';
+      next = listedFor(input.anzsco, '190')
+        ? 'Aim for state nomination (190 / 491) or employer sponsorship (482 → 186) instead.'
+        : 'Focus on employer sponsorship (482 → 186), or check whether a closely related occupation fits your skills assessment.';
+    } else if (score < PASS_MARK) {
+      verdict = belowPassVerdict(score);
+      next = 'Raise your score: Proficient or Superior English is usually the fastest gain (+10 / +20).';
+    } else if (cutoff === undefined) {
+      verdict = 'eoi-only';
+      missing.push(`No 189 invitations went to ${occupation} in the ${ROUND_DATE} round`);
+      next = 'You can lodge an EOI, but do not plan around a 189 invite for this occupation: treat 190 / 491 or employer sponsorship as the main route.';
+    } else if (score >= cutoff) {
+      verdict = 'eligible';
+      next = `Lodge an EOI on SkillSelect. The ${ROUND_DATE} round invited ${occupation} from ${cutoff} points; cutoffs move every round.`;
+    } else {
+      verdict = cutoff - score <= 10 ? 'close' : 'eoi-only';
+      missing.push(`Need ${cutoff - score} more points to reach the ${cutoff}-point cutoff for ${occupation} in the ${ROUND_DATE} round`);
+      next = 'Lodge an EOI and keep raising your score; English is usually the fastest gain.';
     }
-    if (list === null || list === 'STSOL') {
-      missing.push(list === 'STSOL'
-        ? 'Occupation is on the STSOL, not the MLTSSL — 189 is not available for it'
-        : 'Occupation is not on a skilled occupation list');
-      return { ...base, verdict: 'blocked' as const, missing,
-        next: list === 'STSOL'
-          ? 'Use state nomination (190) or regional (491), which accept STSOL occupations.'
-          : 'Choose an occupation on the MLTSSL, or pursue the employer-sponsored 482 / 186 route.' };
-    }
-
-    missing.push(...gapToMinimum(points.base));
-    if (points.base < POINTS_MINIMUM) {
-      return { ...base, missing,
-        verdict: points.base >= POINTS_MINIMUM - 10 ? 'close' as const : 'blocked' as const,
-        next: pointsIdeas(input) };
-    }
-
-    // Meets the legal minimum — now compare with what rounds actually invite.
-    const data = INVITATIONS_189[input.anzsco];
-    if (list === 'unverified') {
-      missing.push('Sources disagree on whether this occupation is on the MLTSSL — confirm on immi.homeaffairs.gov.au before lodging an EOI');
-    }
-    if (data && data.lastCutoff === null) {
-      missing.push(data.note);
-      return { ...base, verdict: 'long-shot' as const, missing,
-        next: 'Lodge an EOI to stay in the pool, but plan on 190 / 491 or an employer-sponsored 482 as your main route.' };
-    }
-    const competitive = data?.lastCutoff ?? ICT_189_COMPETITIVE;
-    if (points.base < competitive || list === 'unverified') {
-      missing.push(data
-        ? `${data.note} You have ${points.base}.`
-        : `Recent 189 rounds have invited ICT occupations at ${ICT_189_COMPETITIVE}–100 points. You have ${points.base}.`);
-      return { ...base, verdict: 'long-shot' as const, missing,
-        next: `You can lodge an EOI, but an invitation is unlikely below ~${competitive}. ${pointsIdeas(input)}` };
-    }
-    return { ...base, verdict: 'eligible' as const, missing,
-      next: 'Lodge an Expression of Interest in SkillSelect (now inside ImmiAccount) — your score is at the level recent rounds have invited.' };
-  })());
-
-  // ── Subclass 190 — State Nominated ─────────────────────────────────
-  pathways.push((() => {
-    const stateAvailable = states.includes(input.state);
-    const missing: string[] = [];
-    if (tooOld)          missing.push(AGE_LIMIT_MSG);
-    if (list === null)   missing.push('Occupation is not on a skilled occupation list');
-    if (!stateAvailable) missing.push(`${input.state} does not currently nominate ANZSCO ${input.anzsco}`);
-    missing.push(...gapToMinimum(points.withState));
-
-    const verdict: PathwayVerdict =
-      tooOld || list === null || !stateAvailable           ? 'blocked'  :
-      points.withState >= POINTS_MINIMUM                   ? 'eligible-with-nomination' :
-      points.withState >= POINTS_MINIMUM - 10              ? 'close'    :
-                                                             'blocked';
 
     return {
-      visa: '190' as const,
-      visaName: 'Skilled Nominated (190)',
+      visa: '189' as const,
+      visaName: 'Skilled Independent (189)',
       verdict,
-      pointsScore:    points.withState,
-      pointsRequired: POINTS_MINIMUM,
+      pointsScore:    score,
+      pointsRequired: cutoff !== undefined && listed ? Math.max(cutoff, PASS_MARK) : PASS_MARK,
       missing,
-      next: verdict === 'eligible-with-nomination'
-        ? `Apply to ${input.state} for nomination (+5 points). States usually select ICT applicants well above ${POINTS_MINIMUM} and may require local work or residence — check ${input.state}'s current criteria.`
-        : verdict === 'close'
-          ? pointsIdeas(input)
-          : !tooOld && !stateAvailable && states.length > 0
-            ? `Try ${states.filter(s => s !== input.state).slice(0, 3).join(', ')}, which list this occupation family.`
-            : 'Prioritise an employer-sponsored 482, or the 491 regional route.',
+      next,
     };
   })());
 
-  // ── Subclass 491 — Skilled Work Regional ──────────────────────────
+  // ── Subclasses 190 and 491 — state nominated ──────────────────────
+  for (const visa of ['190', '491'] as const) {
+    pathways.push((() => {
+      const listed = listedFor(input.anzsco, visa);
+      const score  = visa === '190' ? points.withState : points.withRegional;
+      const bonus  = visa === '190' ? 5 : 15;
+      const count  = STATE_NOMINATIONS.counts[visa][input.state];
+      const missing: string[] = [];
+      if (!under45)   missing.push(UNDER_45_MSG);
+      if (!englishOk) missing.push(ENGLISH_MSG);
+      if (!listed)    missing.push(`${occupation} is not on a list that allows subclass ${visa}`);
+      missing.push(...passMarkGap(score));
+
+      let verdict: PathwayVerdict;
+      let next: string;
+      if (!under45 || !englishOk || !listed) {
+        verdict = 'blocked';
+        next = 'Focus on employer sponsorship (482 → 186).';
+      } else if (score < PASS_MARK) {
+        verdict = belowPassVerdict(score);
+        next = 'Raise your score: English, a Professional Year or Australian work experience add points.';
+      } else if (count === 0 || count === '<5') {
+        verdict = 'eoi-only';
+        missing.push(count === 0
+          ? `${input.state} issued no subclass ${visa} nominations from ${NOMINATION_RANGE}`
+          : `${input.state} nominated fewer than 5 subclass ${visa} EOIs (all occupations) from ${NOMINATION_RANGE}`);
+        next = `Check whether ${input.state} has reopened its ${visa} program, and compare states that are nominating.`;
+      } else {
+        verdict = 'eligible-with-nomination';
+        next = `Check ${input.state}'s current ${visa} program for ${occupation}: each state sets its own occupation list and criteria, and nominations are competitive (${input.state} nominated ${nominationCountLabel(count)} EOIs for ${visa}, all occupations, ${NOMINATION_RANGE}).`;
+      }
+
+      return {
+        visa,
+        visaName: visa === '190' ? 'Skilled Nominated (190)' : 'Skilled Work Regional (491)',
+        verdict,
+        pointsScore:    score,
+        pointsRequired: PASS_MARK,
+        missing,
+        next: `${next} Nomination adds ${bonus} points.`,
+        ...(visa === '491'
+          ? { timeToEligibility: '491 is provisional (5 years). After 3 years living and working in a designated regional area and meeting the income requirement, apply for 191 PR.' }
+          : {}),
+      };
+    })());
+  }
+
+  // ── Subclass 482 — Skills in Demand ───────────────────────────────
   pathways.push((() => {
-    const stateAvailable = states.includes(input.state);
+    const onCSOL     = listedFor(input.anzsco, '482');
+    // Specialist Skills: any ANZSCO major group except trades (3), machinery operators (7) and labourers (8).
+    const specialist = input.salary >= SSIT_AMOUNT && /^[12456]/.test(input.anzsco);
+    const core       = onCSOL && input.salary >= CSIT_AMOUNT;
+    const hasExp     = input.experienceYears >= 1;
     const missing: string[] = [];
-    if (tooOld)          missing.push(AGE_LIMIT_MSG);
-    if (list === null)   missing.push('Occupation is not on a skilled occupation list');
-    if (!stateAvailable) missing.push(`${input.state} does not currently nominate ANZSCO ${input.anzsco} for 491`);
-    missing.push(...gapToMinimum(points.withRegional));
+    if (!onCSOL && !specialist) missing.push(`${occupation} is not on the CSOL, so the Core Skills stream is closed; the Specialist Skills stream needs a salary of at least A$${SSIT_AMOUNT.toLocaleString('en-AU')} (SSIT)`);
+    if (onCSOL && !core && !specialist) missing.push(`Salary A$${input.salary.toLocaleString('en-AU')} is below CSIT A$${CSIT_AMOUNT.toLocaleString('en-AU')}`);
+    if (!hasExp) missing.push('Need at least 1 year of relevant skilled experience');
 
-    const verdict: PathwayVerdict =
-      tooOld || list === null || !stateAvailable           ? 'blocked'  :
-      points.withRegional >= POINTS_MINIMUM                ? 'eligible-with-nomination' :
-      points.withRegional >= POINTS_MINIMUM - 5            ? 'close'    :
-                                                             'blocked';
-
-    return {
-      visa: '491' as const,
-      visaName: 'Skilled Work Regional (491)',
-      verdict,
-      pointsScore:    points.withRegional,
-      pointsRequired: POINTS_MINIMUM,
-      missing,
-      next: verdict === 'eligible-with-nomination'
-        ? `Seek regional nomination in ${input.state} (+15 points). You must live and work in a designated regional area.`
-        : 'Move to a regional area willing to nominate, or raise your points.',
-      timeToEligibility: '491 is provisional — apply for 191 PR after 3 years living in a regional area with taxable income above the threshold.',
-    };
-  })());
-
-  // ── Subclass 482 — Skills in Demand ────────────────────────────────
-  pathways.push((() => {
-    const missing: string[] = [];
-    if (!onCSOL)                   missing.push('Occupation not on the Core Skills Occupation List (CSOL)');
-    if (input.salary < CSIT)       missing.push(`Salary A$${input.salary.toLocaleString()} below CSIT A$${CSIT.toLocaleString()}`);
-    if (input.experienceYears < 1) missing.push('Need at least 1 year of relevant work experience (485 work counts)');
-
-    const blocked = !onCSOL || input.salary < CSIT || input.experienceYears < 1;
-    const thin    = !blocked && input.salary < CSIT * 1.05;
-    const verdict: PathwayVerdict = blocked ? 'blocked' : thin ? 'close' : 'eligible';
-    if (thin) missing.push('Salary is within 5% of CSIT — little room if the role\'s market rate is higher');
-
-    const stream = input.salary >= SSIT ? 'Specialist Skills' : 'Core Skills';
+    const blocked = (!core && !specialist) || !hasExp;
+    const close   = !blocked && !specialist && input.salary < CSIT_AMOUNT * 1.05;
+    const verdict: PathwayVerdict = blocked ? 'blocked' : close ? 'close' : 'eligible';
+    const stream  = specialist ? 'Specialist Skills' : 'Core Skills';
 
     return {
       visa: '482' as const,
@@ -454,33 +369,37 @@ export function analysePathways(input: PathwayInput): PathwayAnalysis {
       pointsRequired: null,
       missing,
       next: verdict === 'eligible'
-        ? `Find an approved sponsor. The salary must meet CSIT (A$${CSIT.toLocaleString()}) and the market rate for the role.`
+        ? `Find an approved sponsor. The salary must be at least ${stream === 'Specialist Skills' ? 'SSIT' : 'CSIT'} and also match the market rate for the role.`
         : verdict === 'close'
-          ? 'Negotiate the base salary further above CSIT before the employer lodges the nomination.'
-          : !onCSOL
-            ? 'Choose an occupation on the CSOL — e.g. 261313, 261312 or 261311.'
+          ? 'Negotiate the offer above CSIT with margin: a 10% buffer protects you from indexation and market-rate checks.'
+          : !onCSOL && !specialist
+            ? 'Target an occupation on the CSOL (e.g. 261313, 261312, 261311) or a salary above SSIT.'
             : 'Resolve the blockers above before approaching a sponsor.',
-      timeToEligibility: stream === 'Specialist Skills'
-        ? 'Up to 4-year visa with faster processing; Direct Entry 186 may follow.'
-        : 'Up to 4-year visa; 2 years on a 482 (with any approved sponsor) opens the 186 TRT pathway.',
+      timeToEligibility: 'Up to 4 years. After 2 years with an approved sponsor you can apply for 186 PR through the TRT stream.',
     };
   })());
 
   // ── Subclass 186 — Employer Nomination Scheme ─────────────────────
   pathways.push((() => {
+    const sponsoredYears = Math.max(0, input.sponsoredYears ?? 0);
+    const salaryOk    = input.salary >= CSIT_AMOUNT;
+    const personalOk  = under45 && englishOk;
+    const onTRT       = input.currentVisa === 'working' && sponsoredYears >= 2 && salaryOk && personalOk;
+    const directEntry = listedFor(input.anzsco, '186') && input.experienceYears >= 3 && salaryOk && personalOk;
     const missing: string[] = [];
-    const onTRT       = input.currentVisa === 'working' && input.experienceYears >= 2;
-    const directEntry = input.experienceYears >= 3 && onCSOL && input.salary >= CSIT;
-
-    if (tooOld)                          missing.push('Age 45+ needs an exemption (e.g. high-income earner) — ask a registered migration agent');
-    if (!onCSOL && !onTRT)               missing.push('Occupation not on the CSOL (Direct Entry route)');
-    if (input.salary < CSIT)             missing.push(`Salary below CSIT A$${CSIT.toLocaleString()}`);
-    if (!directEntry && !onTRT)          missing.push('Need 2 years on a 482 (TRT) or 3+ years experience plus a skills assessment (Direct Entry)');
+    if (!under45)   missing.push(`${UNDER_45_MSG} (limited exemptions apply)`);
+    if (!englishOk) missing.push(ENGLISH_MSG);
+    if (!salaryOk)  missing.push(`Salary below CSIT A$${CSIT_AMOUNT.toLocaleString('en-AU')}`);
+    if (!onTRT && !directEntry && personalOk) {
+      missing.push(listedFor(input.anzsco, '186')
+        ? 'Need 2 years on a 482 with an approved sponsor (TRT) or 3 years of experience (Direct Entry)'
+        : `Need 2 years on a 482 with an approved sponsor (TRT); ${occupation} is not on the CSOL for Direct Entry`);
+    }
 
     const verdict: PathwayVerdict =
-      tooOld ? ((onTRT || directEntry) ? 'close' : 'blocked') :
       onTRT || directEntry ? 'eligible' :
-      input.experienceYears >= 1 && input.salary >= CSIT * 0.95 ? 'close' : 'blocked';
+      !personalOk ? 'blocked' :
+      (input.experienceYears >= 1 || input.currentVisa === 'working') && input.salary >= CSIT_AMOUNT * 0.95 ? 'close' : 'blocked';
 
     return {
       visa: '186' as const,
@@ -490,39 +409,52 @@ export function analysePathways(input: PathwayInput): PathwayAnalysis {
       pointsRequired: null,
       missing,
       next: onTRT
-        ? 'TRT: ask your sponsor to nominate you for 186 — time on a 482 with any approved sponsor counts toward the 2 years.'
+        ? 'TRT stream: ask your 482 sponsor to nominate you for 186. No points test.'
         : directEntry
-          ? 'Direct Entry: find an employer willing to nominate you for 186 directly; you will need a positive skills assessment.'
+          ? 'Direct Entry: find an employer willing to nominate you for 186. You will need a positive skills assessment.'
           : input.currentVisa !== 'working'
-            ? 'Get onto a 482 first, then transition via TRT after 2 years — the most common route to PR for international grads.'
-            : 'Stay on your 482 until you reach 2 years, or build to 3 years experience for Direct Entry.',
-      timeToEligibility: onTRT
-        ? 'Eligible now if your employer nominates you.'
+            ? 'Get onto a 482 first, then apply through TRT after 2 years with an approved sponsor.'
+            : 'Stay with an approved sponsor until you reach 2 years for TRT.',
+      timeToEligibility: onTRT || directEntry
+        ? 'Eligible to be nominated now; check current processing times on Home Affairs.'
         : input.currentVisa === 'working'
-          ? 'TRT opens after 2 years on a 482.'
-          : 'Typically 3–5 years from 485 → 482 → 186 TRT.',
+          ? `${Math.max(0, 2 - sponsoredYears)} more year(s) with an approved sponsor to reach TRT.`
+          : 'Typically 3+ years: 485 → 482 (2 years) → 186 TRT.',
     };
   })());
 
   // ── PICK TOP RESULT ────────────────────────────────────────────────
   const RANK: Record<PathwayVerdict, number> = {
-    'eligible': 5, 'eligible-with-nomination': 4, 'long-shot': 3, 'close': 2, 'blocked': 1,
+    'eligible': 5, 'eligible-with-nomination': 4, 'close': 3, 'eoi-only': 2, 'blocked': 1,
   };
-  const topPick = [...pathways].sort((a, b) => RANK[b.verdict] - RANK[a.verdict])[0];
+  // On a tie, prefer the permanent visa: 186 / 189 / 190 are PR, 491 and 482 are temporary.
+  const PERMANENCE: Record<PathwayResult['visa'], number> = { '186': 3, '189': 3, '190': 3, '491': 2, '482': 1 };
+  const topPick = [...pathways].sort((a, b) =>
+    RANK[b.verdict] - RANK[a.verdict] || PERMANENCE[b.visa] - PERMANENCE[a.visa])[0];
 
   const summary =
-    topPick.verdict === 'eligible'                 ? `You meet the requirements for ${topPick.visaName} now — that's your strongest path.` :
-    topPick.verdict === 'eligible-with-nomination' ? `${topPick.visaName} is open if a state nominates you — that's your strongest path, but nomination is competitive.` :
-    topPick.verdict === 'long-shot'                ? `You can lodge an EOI for ${topPick.visaName}, but recent rounds make an invitation unlikely at ${topPick.pointsScore} points. Build a backup route.` :
+    topPick.verdict === 'eligible'                 ? `Your strongest path right now is ${topPick.visaName}.` :
+    topPick.verdict === 'eligible-with-nomination' ? `${topPick.visaName} is open if a state nominates you: check that state's current program first.` :
     topPick.verdict === 'close'                    ? `Closest path is ${topPick.visaName}. Address: ${topPick.missing.slice(0, 2).join('; ')}.` :
-                                                     'No subclass is open right now — an employer-sponsored 482 is usually the first step.';
+    topPick.verdict === 'eoi-only'                 ? `You can lodge an EOI for ${topPick.visaName}, but ${lowerFirst(topPick.missing[topPick.missing.length - 1] ?? 'invitations are scarce')}.` :
+                                                     'No subclass open right now — get onto a 482 first via an approved sponsor.';
 
   return {
     pathways,
     topPick,
     summary,
-    points:     { base: points.base, breakdown: points.breakdown },
-    rulesAsAt:  RULES_AS_AT,
+    points,
+    dataNotes: [
+      `Points from the Home Affairs points table, checked ${longDate(POINTS_TABLE.verifiedAt)}.`,
+      `Occupation lists checked ${longDate(OCCUPATION_LISTS.verifiedAt)}.`,
+      `189 cutoffs from the SkillSelect round of ${ROUND_DATE}.`,
+      `State nomination counts for ${NOMINATION_RANGE}.`,
+    ],
     computedAt: new Date().toISOString(),
   };
+}
+
+/** Lower-case the first letter unless it starts an acronym or code ("VIC", "No"→"no"). */
+function lowerFirst(s: string): string {
+  return /^[A-Z][A-Z0-9]/.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1);
 }

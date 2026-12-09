@@ -140,6 +140,70 @@ describe('POST /api/visa/pathway', () => {
     expect((await res.json()).error).toMatch(/state/);
   });
 
+  it('returns 400 when englishLevel is not in VALID_ENGLISH', async () => {
+    mockRequireSubscription.mockResolvedValueOnce(validAuth);
+    const res = await POST(makePost({ ...validBody, englishLevel: 'native' }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/englishLevel/);
+  });
+
+  it('returns 400 when partner is not in VALID_PARTNER', async () => {
+    mockRequireSubscription.mockResolvedValueOnce(validAuth);
+    const res = await POST(makePost({ ...validBody, partner: 'married' }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/partner/);
+  });
+
+  it('returns 400 when a points flag is not a boolean', async () => {
+    mockRequireSubscription.mockResolvedValueOnce(validAuth);
+    const res = await POST(makePost({ ...validBody, professionalYear: 'yes' }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/professionalYear/);
+  });
+
+  it('returns 400 when auExperienceYears exceeds experienceYears', async () => {
+    mockRequireSubscription.mockResolvedValueOnce(validAuth);
+    const res = await POST(makePost({ ...validBody, auExperienceYears: 3 }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/auExperienceYears/);
+  });
+
+  it('returns 400 when sponsoredYears is out of range', async () => {
+    mockRequireSubscription.mockResolvedValueOnce(validAuth);
+    const res = await POST(makePost({ ...validBody, sponsoredYears: -1 }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/sponsoredYears/);
+  });
+
+  it('passes the optional points fields through to the analysis', async () => {
+    mockRequireSubscription.mockResolvedValueOnce(validAuth);
+    const res = await POST(makePost({
+      ...validBody,
+      auExperienceYears: 2,
+      partner: 'single-or-au-partner',
+      professionalYear: true,
+      australianStudy: true,
+      communityLanguage: false,
+      regionalStudy: false,
+      specialistEducation: false,
+      sponsoredYears: 0,
+    }));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.input.partner).toBe('single-or-au-partner');
+    expect(body.input.professionalYear).toBe(true);
+    // 30 age + 10 English + 15 bachelor + 5 AU work + 10 single + 5 PY + 5 study
+    expect(body.analysis.points.base).toBe(80);
+  });
+
+  it('still accepts a payload without the optional points fields', async () => {
+    mockRequireSubscription.mockResolvedValueOnce(validAuth);
+    const res = await POST(makePost(validBody));
+    expect(res.status).toBe(200);
+    // 30 + 10 + 15 + 0 (2 yr counted as overseas) + 0 partner
+    expect((await res.json()).analysis.points.base).toBe(55);
+  });
+
   // ── Happy path ──────────────────────────────────────────────────────────────
 
   it('returns 200 with { input, analysis } on valid payload', async () => {
@@ -161,38 +225,5 @@ describe('POST /api/visa/pathway', () => {
     const body = await res.json();
     expect(body.input.experienceYears).toBe(2);
     expect(body.input.salary).toBe(90000);
-  });
-
-  // ── Points-test fields (optional, backward compatible) ─────────────────────
-
-  it('defaults new points fields when the client omits them', async () => {
-    mockRequireSubscription.mockResolvedValueOnce(validAuth);
-    const res = await POST(makePost(validBody));
-    const body = await res.json();
-    expect(body.input.partner).toBe('single');
-    expect(body.input.australianExperienceYears).toBe(0);
-    expect(body.input.professionalYear).toBe(false);
-    expect(body.analysis.points.base).toBeGreaterThan(0);
-  });
-
-  it('returns 400 for an unknown partner value', async () => {
-    mockRequireSubscription.mockResolvedValueOnce(validAuth);
-    const res = await POST(makePost({ ...validBody, partner: 'married' }));
-    expect(res.status).toBe(400);
-    expect((await res.json()).error).toMatch(/partner/);
-  });
-
-  it('returns 400 when a bonus flag is not a boolean', async () => {
-    mockRequireSubscription.mockResolvedValueOnce(validAuth);
-    const res = await POST(makePost({ ...validBody, professionalYear: 'yes' }));
-    expect(res.status).toBe(400);
-    expect((await res.json()).error).toMatch(/professionalYear/);
-  });
-
-  it('caps Australian experience at total experience', async () => {
-    mockRequireSubscription.mockResolvedValueOnce(validAuth);
-    const res = await POST(makePost({ ...validBody, experienceYears: 2, australianExperienceYears: 9 }));
-    expect(res.status).toBe(200);
-    expect((await res.json()).input.australianExperienceYears).toBe(2);
   });
 });

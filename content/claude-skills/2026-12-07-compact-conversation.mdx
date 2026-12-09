@@ -1,0 +1,56 @@
+---
+title: "/compact — Squeeze the context window"
+date: "2026-12-07"
+excerpt: "Learn how to use /compact to automatically summarize long conversations and free up context window space for new work. Smaller context overhead means faster responses and room for more complex tasks in your session."
+tags: ["Claude Code", "AI Workflow", "slash-commands"]
+topics: ["/compact", "slash-commands"]
+coverEmoji: "🌳"
+category: "slash-commands"
+short_label: "/compact"
+tier: 2
+position:
+  x: 320
+  y: 320
+prerequisites:
+  - clear-fresh-context
+docs_url: "https://code.claude.com/docs/en/slash-commands"
+xp_reward: 30
+video_ids:
+  - ntDIxaeo3Wg
+  - eMZmDH3T2bY
+auto_generated: true
+ai_enriched: true
+terminal_scenario:
+  prompt: 'Try the command for: /compact — Squeeze the context window'
+  hint: 'Need a nudge? The command starts with the symbol shown in the title.'
+  match: 'exact'
+  expectedInput: '/compact'
+  successOutput: '✓ Recognised: /compact
+Good. Review the gotchas above before you use this in a real session.'
+quiz: [{"q":"What is the primary function of the `/compact` command in Claude Code?","options":["Summarizes conversation context into a condensed summary to manage token usage","Compresses all files in the current project into a single archive","Removes all previous messages from the conversation history permanently","Optimizes the performance of the development server"],"answer":0,"explanation":"The /compact command summarizes prior conversation context into a summary format, which is then carried forward with the remaining unsummarized context in the next context window. This helps manage token limits when conversations grow long. The other options describe unrelated operations."},{"q":"How does auto-compact differ from manually invoking `/compact`?","options":["Auto-compact triggers automatically when approaching context limits; manual `/compact` lets you trigger summarization on demand","Auto-compact only works in cloud sessions while manual `/compact` works everywhere","Auto-compact deletes context while manual `/compact` preserves it","They function identically; the user just chooses when to invoke it"],"answer":0,"explanation":"The system automatically triggers summarization when the conversation approaches context limits (auto-compact), but users can also manually invoke `/compact` whenever they want to compress the context mid-conversation. This gives flexibility to manage context proactively."},{"q":"When would you manually use `/compact` instead of waiting for auto-compact?","options":["When you're working on a long research task and want to clear accumulated output from your context before continuing","When you want to delete sensitive information from the conversation permanently","When you're trying to increase the speed of model responses","When you have uncommitted changes in your git repository"],"answer":0,"explanation":"Manual `/compact` is useful mid-conversation to squeeze out accumulated context (like verbose tool outputs) so future responses have more room for new work. Auto-compact handles the automatic case; manual use lets you be proactive about context management during long sessions."}]
+---
+## What it does
+
+`/compact` summarizes your conversation history and replaces it with a condensed version, freeing up tokens without discarding context. When you're deep in a long task — debugging for hours, iterating on a large refactor, running many tests — the conversation accumulates thousands of tokens of tool output, intermediate exploration, and dead ends. `/compact` distills that into a brief summary, preserving the essential facts (what you've tried, what works, what's blocked) while dropping the noise (full tool output, exploration that led nowhere, verbose explanations you've already internalized). Your context window resets, but you retain continuity.
+
+The summarization is automatic: Claude reads your full transcript, extracts what matters, and replaces everything before the summary with a single system message. You keep working in the same thread, same conversation ID — nothing moves or restarts. The summary captures decisions you made, code you wrote, errors you hit and fixed, and the current state of your work.
+
+## When to use it
+
+Use `/compact` when you notice the token counter creeping past 60–70% of your budget, or when you're running low and still have work ahead. It's most valuable on long, iterative tasks: a multi-file refactor with many test runs, a debugging session that spans hours, a complex implementation with repeated builds and fixes.
+
+Manual triggering is the common case. Claude Code also offers an auto-compact setting — when enabled in `/config`, the harness will trigger `/compact` automatically before you hit the context ceiling, so you don't have to monitor the counter. Auto-compact is gentler than manual: it fires before you're under pressure, so the summary captures your work while it's fresh rather than after you've exhausted half the window.
+
+The other use case is recovery from an unexpected token spike. If a tool call dumps a massive file or test output, `/compact` cuts it down immediately rather than waiting for the auto-trigger.
+
+## Try it yourself
+
+Pick a conversation you've been working in for a while — one where you've run several commands, hit a bug, fixed it, and moved on. Type `/compact` and hit Enter. Watch the token counter drop, then continue with your next task. The harness will show you the summary it created; scan it to confirm the facts are right, then resume.
+
+## Gotchas
+
+Summaries are compressed and approximate. Very fine-grained details — the exact line number of a past error, the full contents of a file you read two hours ago — may not survive the summary. If you need to reference something specific later, pin it in your mind or ask for it again rather than assuming it's in the summary.
+
+Auto-compact can fire between your turns. If you step away from Claude Code for a few minutes and come back, the harness may have already compacted in the background. You won't lose anything, but your next message starts in a post-compact context, so if you're about to reference something from early in the conversation, it'll be in summary form rather than raw output.
+
+Summaries don't preserve tool call order exactly — if you need to replay a sequence of steps, don't rely on the transcript to show you the precise command. Document critical sequences in your code or a note file instead.

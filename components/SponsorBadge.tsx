@@ -1,13 +1,15 @@
 /**
  * SponsorBadge — visa sponsorship indicator on job cards.
  *
- * The job aggregator (`/api/jobs`) sets `sponsor_signal=true` when:
- *  1. The employer is on Home Affairs' accredited 482 sponsor list, OR
- *  2. The job description mentions "visa sponsor", "482", "TSS", or
- *     "sponsorship available" (keyword scan in lib/sponsor-detect.ts)
+ * The job aggregator (`/api/jobs`) sets `sponsor_signal=true` when the
+ * listing does not rule sponsorship out AND either:
+ *  1. the employer is on the scraper's known-sponsor list
+ *     (data/au-sponsors.json), OR
+ *  2. the listing offers sponsorship ("visa sponsorship available", "482
+ *     visa", "will sponsor"; see lib/sponsor-detect.ts).
  *
- * For users on 485 / 482 visas, this is the single most important signal
- * — it answers the question that determines whether to apply at all.
+ * Both are heuristics: a company that has sponsored before may not sponsor
+ * this role. The label says "Likely", and the tooltip says to confirm.
  */
 
 interface Props {
@@ -18,7 +20,7 @@ export default function SponsorBadge({ signal }: Props) {
   if (!signal) return null;
   return (
     <span
-      title="This employer sponsors visas (482 / TSS) — appears on Home Affairs accredited list or mentions sponsorship in the listing"
+      title="Known visa sponsor, or the listing mentions sponsorship (482 / SID). Not a guarantee for this role: confirm with the employer before applying."
       style={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -34,7 +36,7 @@ export default function SponsorBadge({ signal }: Props) {
       }}
     >
       <span aria-hidden="true">✓</span>
-      Sponsors visa
+      Likely sponsor
     </span>
   );
 }

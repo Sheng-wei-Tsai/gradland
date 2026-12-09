@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { detectSponsorSignal } from '@/lib/sponsor-detect';
+import { detectSponsorSignal, resolveSponsorSignal } from '@/lib/sponsor-detect';
 
 describe('detectSponsorSignal', () => {
   it('returns false for null', () => {
@@ -52,5 +52,54 @@ describe('detectSponsorSignal', () => {
 
   it('NEGATIVE "no visa sponsorship" overrides any POSITIVE keyword in the same text', () => {
     expect(detectSponsorSignal('482 visa available but no visa sponsorship offered for this role')).toBe(false);
+  });
+});
+
+// Phrasings taken from real AU job ads. Before the 2026-12 audit every one of
+// these was tagged "Sponsors visa", because only fixed word orders such as
+// "unable to sponsor" counted as a denial.
+describe('detectSponsorSignal — real-world denials', () => {
+  const denials = [
+    'Visa sponsorship is not available for this role.',
+    'We are unable to offer visa sponsorship.',
+    'Applicants must have full working rights in Australia. Visa sponsorship not offered.',
+    'Candidates requiring visa sponsorship need not apply',
+    "We can't provide visa sponsorship for this position.",
+    'This role does not offer visa sponsorship.',
+    'Sponsorship is unavailable for this role.',
+    'We offer visa sponsorship for the right candidate. Must be an Australian citizen to obtain NV1 clearance.',
+    'Visa sponsorship available. Applicants must hold a Baseline security clearance.',
+    'Visa sponsorship available. Australian citizenship is required for this role.',
+  ];
+  for (const text of denials) {
+    it(`is false for: ${text}`, () => {
+      expect(detectSponsorSignal(text)).toBe(false);
+    });
+  }
+
+  it('ignores an application-form question about sponsorship', () => {
+    expect(detectSponsorSignal('Do you require visa sponsorship? Please indicate in your application.')).toBe(false);
+  });
+
+  it('still detects an offer of sponsorship alongside unrelated negatives', () => {
+    expect(detectSponsorSignal('Visa sponsorship is available. No recruiters please.')).toBe(true);
+  });
+});
+
+describe('resolveSponsorSignal', () => {
+  it('is true for a listed sponsor whose ad says nothing about visas', () => {
+    expect(resolveSponsorSignal(true, 'Graduate software engineer, Sydney')).toBe(true);
+  });
+
+  it('is false for a listed sponsor whose ad says sponsorship is not available', () => {
+    expect(resolveSponsorSignal(true, 'Visa sponsorship is not available for this role.')).toBe(false);
+  });
+
+  it('is true for an unlisted employer whose ad offers sponsorship', () => {
+    expect(resolveSponsorSignal(false, '482 visa sponsorship available')).toBe(true);
+  });
+
+  it('is false for an unlisted employer with no mention of visas', () => {
+    expect(resolveSponsorSignal(undefined, 'Graduate software engineer, Sydney')).toBe(false);
   });
 });

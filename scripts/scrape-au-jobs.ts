@@ -44,7 +44,7 @@ import { scrapeBreezy }          from './sources/breezy';
 import { scrapeComeet }          from './sources/comeet';
 import { scrapeICIMS }           from './sources/icims';
 import { scrapeSuccessFactors }  from './sources/successfactors';
-import { normaliseJob, mergeDuplicates, type JobRow } from '../lib/jobs/ingest';
+import { normaliseJob, mergeDuplicates, markKnownSponsor, type JobRow } from '../lib/jobs/ingest';
 import { normaliseCompany } from '../lib/jobs/classify';
 
 if (existsSync('.env.local')) dotenv.config({ path: '.env.local' });
@@ -91,8 +91,7 @@ function loadSponsors(): Set<string> {
 function applySponsors(rows: JobRow[], sponsors: Set<string>): JobRow[] {
   if (!sponsors.size) return rows;
   return rows.map(r => {
-    const confirmed = sponsors.has(normaliseCompany(r.company));
-    return confirmed ? { ...r, sponsor_confirmed: true, sponsor_signal: true } : r;
+    return sponsors.has(normaliseCompany(r.company)) ? markKnownSponsor(r) : r;
   });
 }
 

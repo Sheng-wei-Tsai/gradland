@@ -12,6 +12,7 @@ import {
   type AuState, type WorkRights, type Seniority, type EmploymentType,
 } from './classify';
 import { sourceLabel, SOURCE_PRECEDENCE, type SourceRef } from '../jobs-sources';
+import { deniesSponsorship } from '../sponsor-detect';
 
 /** Input shape — matches scripts/sources/types.ts RawSourceJob. */
 export interface RawJob {
@@ -170,4 +171,16 @@ export function mergeDuplicates(rows: JobRow[]): JobRow[] {
     existing.publisher ??= row.publisher;
   }
   return [...byId.values()];
+}
+
+/**
+ * Mark a row whose employer is on the known-sponsor list (data/au-sponsors.json).
+ * A company that has sponsored before can still rule it out for this role, so
+ * an ad that restricts the job to citizens / PR / clearance holders, asks for
+ * existing work rights, or otherwise denies sponsorship keeps its own signal.
+ */
+export function markKnownSponsor(row: JobRow): JobRow {
+  if (row.work_rights !== 'sponsorship' && row.work_rights !== 'unspecified') return row;
+  if (deniesSponsorship(`${row.title}\n${row.description}`)) return row;
+  return { ...row, sponsor_confirmed: true, sponsor_signal: true };
 }
