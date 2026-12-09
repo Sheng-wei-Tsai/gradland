@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  assessRepo, rankByStarsPerDay, recentlyFeaturedRepos, extractQuickStart, factsLine, repoFacts,
+  assessRepo, rankByStarsPerDay, recentlyFeaturedRepos, extractQuickStart, factsLine, repoFacts, clipToSentence,
   type GithubRepo,
 } from '@/scripts/lib/githot-select';
 
@@ -90,6 +90,39 @@ describe('extractQuickStart', () => {
     const out = extractQuickStart('```sh\n' + body + '\n```')!;
     expect(out.code.split('\n')).toHaveLength(13);
     expect(out.code).toMatch(/# … \(see README\)$/);
+  });
+
+  it('skips prose that only mentions a command (rust-anything README, 2026-12-09)', () => {
+    const readme = [
+      '```text',
+      'Install Rust Anything with npm i -g rust-anything, then run rust-anything setup.',
+      '```',
+      '',
+      '```bash',
+      '$ npm i -g rust-anything',
+      'rust-anything setup',
+      '```',
+    ].join('\n');
+    expect(extractQuickStart(readme)).toEqual({ lang: 'bash', code: '$ npm i -g rust-anything\nrust-anything setup' });
+    expect(extractQuickStart('```text\nInstall it with npm i -g x, then run x.\n```')).toBeNull();
+  });
+});
+
+describe('clipToSentence', () => {
+  it('leaves short text alone', () => {
+    expect(clipToSentence('One. Two.', 100)).toBe('One. Two.');
+  });
+
+  it('cuts at the last full sentence instead of mid-word (Battery Monitor write-up, 2026-12-09)', () => {
+    const text = 'This project is a strong reference point for C++ roles. You could build a similar portfolio piece surfacing data through a native tray icon.';
+    const out = clipToSentence(text, 120);
+    expect(out).toBe('This project is a strong reference point for C++ roles.');
+  });
+
+  it('falls back to a word boundary with an ellipsis when there is no sentence end', () => {
+    const out = clipToSentence('alpha beta gamma delta epsilon', 18);
+    expect(out).toBe('alpha beta gamma…');
+    expect(out.length).toBeLessThanOrEqual(18);
   });
 });
 
