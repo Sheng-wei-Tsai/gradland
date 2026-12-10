@@ -215,10 +215,13 @@
     "https://code.claude.com/docs/en/ultrareview",
     "https://code.claude.com/docs/en/voice-dictation",
     "https://code.claude.com/docs/en/vs-code",
+    "https://code.claude.com/docs/en/vs-code-guide",
+    "https://code.claude.com/docs/en/vs-code-settings",
+    "https://code.claude.com/docs/en/vs-code-troubleshooting",
     "https://code.claude.com/docs/en/web-quickstart",
     "https://code.claude.com/docs/en/workflows",
     "https://code.claude.com/docs/en/worktrees",
     "https://code.claude.com/docs/en/zero-data-retention"
   ],
-  "lastChecked": "2026-12-05T22:00:52.923Z"
+  "lastChecked": "2026-12-10T22:01:11.645Z"
 }
