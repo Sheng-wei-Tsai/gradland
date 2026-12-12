@@ -46,6 +46,13 @@ function mapToGithubModel(claudeModel?: ClaudeModel): string {
   return 'mistral-ai/ministral-3b';
 }
 
+/** "HTTP 200, content-type: text/plain" plus the final URL when fetch followed a redirect. */
+function describeResponse(res: Response): string {
+  const parts = [`HTTP ${res.status}`, `content-type: ${res.headers.get('content-type') || '(none)'}`];
+  if (res.redirected && res.url) parts.push(`redirected to ${res.url}`);
+  return parts.join(', ');
+}
+
 export class GithubModelsQuotaError extends Error {
   constructor(message: string) {
     super(message);
@@ -97,19 +104,22 @@ export async function githubModelsMessage(opts: ClaudeMessageOpts): Promise<stri
   }
 
   const text = await res.text();
+  const meta = describeResponse(res);
 
   if (res.status === 429 || /rate.?limit|quota/i.test(text)) {
-    throw new GithubModelsQuotaError(`GitHub Models quota: ${text.slice(0, 300)}`);
+    throw new GithubModelsQuotaError(`GitHub Models quota (${meta}): ${text.slice(0, 300)}`);
   }
   if (!res.ok) {
-    throw new Error(`GitHub Models ${res.status}: ${text.slice(0, 500)}`);
+    throw new Error(`GitHub Models error (${meta}) body: ${text.slice(0, 500)}`);
   }
 
   let parsed: unknown;
   try {
     parsed = JSON.parse(text);
   } catch {
-    throw new Error(`GitHub Models invalid JSON: ${text.slice(0, 200)}`);
+    // Since the GitHub Models retirement the endpoint answers HTTP 200 with a
+    // plain-text "OK"; the status and content-type make that visible in CI logs.
+    throw new Error(`GitHub Models invalid JSON (${meta}) body: ${text.slice(0, 200)}`);
   }
 
   const content = (parsed as { choices?: Array<{ message?: { content?: string } }> })
