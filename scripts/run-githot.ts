@@ -3,269 +3,258 @@ import axios from 'axios';
 import { claudeMessage, ClaudeQuotaError } from './llm-claude';
 import fs from 'fs';
 import path from 'path';
-import { execSync } from 'child_process';
 import { commitAndPublish } from './lib/git-publish';
+import {
+  RULES, assessRepo, rankByStarsPerDay, recentlyFeaturedRepos, extractQuickStart, factsLine, clipToSentence,
+  type Assessment, type GithubRepo,
+} from './lib/githot-select';
 
 
 
 // ── Types ────────────────────────────────────────────────────────
-interface GithubRepo {
-  name:             string;
-  full_name:        string;
-  html_url:         string;
-  description:      string | null;
-  stargazers_count: number;
-  language:         string | null;
-  topics:           string[];
-  forks_count:      number;
-  created_at:       string;
-  pushed_at:        string;
-  readme?:          string;
+interface Candidate extends GithubRepo {
+  readme?: string;
 }
 
-interface RepoAnalysis {
-  repo:          GithubRepo;
-  useCase:       string;
-  whyTrending:   string;
-  howToUse:      string;
-  brainstorm:    string[];
-  tldr:          string;
+interface RepoWriteUp {
+  tldr:        string;
+  useCase:     string;
+  careerAngle: string;
 }
 
-// ── Fetch top trending repos from GitHub Search API ──────────────
-async function fetchTrendingRepos(): Promise<GithubRepo[]> {
-  const since = new Date();
-  since.setDate(since.getDate() - 7);
-  const dateStr = since.toISOString().split('T')[0];
-
-  const headers: Record<string, string> = {
-    Accept: 'application/vnd.github+json',
-  };
-  if (process.env.GITHUB_TOKEN) {
-    headers['Authorization'] = `Bearer ${process.env.GITHUB_TOKEN}`;
-  }
-
-  console.log('🔍 Fetching trending GitHub repos...');
-
-  const { data } = await axios.get('https://api.github.com/search/repositories', {
-    headers,
-    params: {
-      q:        `created:>${dateStr} stars:>50`,
-      sort:     'stars',
-      order:    'desc',
-      per_page: 12,
-    },
-    timeout: 15000,
-  });
-
-  const repos: GithubRepo[] = data.items;
-  console.log(`✅ Fetched ${repos.length} trending repos`);
-
-  // Try to get README for the top repos (helps Claude understand what it does)
-  const withReadme = await Promise.all(
-    repos.slice(0, 10).map(async (repo) => {
-      try {
-        const { data: readme } = await axios.get(
-          `https://api.github.com/repos/${repo.full_name}/readme`,
-          { headers, timeout: 8000 }
-        );
-        const decoded = Buffer.from(readme.content, 'base64').toString('utf8');
-        return { ...repo, readme: decoded.slice(0, 2000) };
-      } catch {
-        return repo;
-      }
-    })
-  );
-
-  return withReadme;
+interface Pick {
+  assessment: Assessment;
+  readme?:    string;
+  writeUp:    RepoWriteUp;
 }
 
-// ── Claude analysis for each repo ───────────────────────────────
-const SYSTEM = `You are a senior full-stack developer reviewing trending GitHub repos for a junior developer building an AI-powered personal blog in Next.js, React, TypeScript and Supabase.
+const args    = process.argv.slice(2);
+const DRY_RUN = args.includes('--dry-run');   // print the selection + post, publish nothing
+const NO_LLM  = args.includes('--no-llm');    // skip Claude; write-ups fall back to the repo description
+const OUT_ARG = args.find(a => a.startsWith('--out='))?.slice('--out='.length);
 
-For each repo you write:
-- A sharp, specific use case (what real problem does this solve — not just repeat the description)
-- Why it's trending right now (what makes it relevant this week)
-- How to actually use it (a concrete getting-started snippet or workflow — 3-5 steps)
-- 3 specific brainstorm ideas for how Henry (the developer) could use this in his blog, career tools, or AI projects
-
-Be specific. No generic advice. No hype. Treat the reader as an experienced developer.
-Return valid JSON only.`;
+function ghHeaders(): Record<string, string> {
+  const h: Record<string, string> = { Accept: 'application/vnd.github+json' };
+  if (process.env.GITHUB_TOKEN) h['Authorization'] = `Bearer ${process.env.GITHUB_TOKEN}`;
+  return h;
+}
 
 function sleep(ms: number) { return new Promise(r => setTimeout(r, ms)); }
 
-async function analyseRepo(repo: GithubRepo, attempt = 1): Promise<RepoAnalysis> {
+// ── 1. Candidates: repos created in the last RULES.maxAgeDays days, by stars ──
+async function fetchCandidates(now: Date): Promise<Candidate[]> {
+  const since = new Date(now.getTime() - RULES.maxAgeDays * 86_400_000).toISOString().split('T')[0];
+  console.log(`🔍 GitHub search: created:>${since} stars:>100, sorted by stars (top 50)`);
+  const { data } = await axios.get('https://api.github.com/search/repositories', {
+    headers: ghHeaders(),
+    params: { q: `created:>${since} stars:>100 fork:false archived:false`, sort: 'stars', order: 'desc', per_page: 50 },
+    timeout: 15000,
+  });
+  return data.items as Candidate[];
+}
+
+/** Contributor count, capped at 100 (one page). Null if GitHub can't say yet. */
+async function fetchContributors(fullName: string): Promise<number | null> {
+  try {
+    const { data, status } = await axios.get(`https://api.github.com/repos/${fullName}/contributors`, {
+      headers: ghHeaders(), params: { per_page: 100 }, timeout: 8000, validateStatus: s => s < 500,
+    });
+    if (status !== 200 || !Array.isArray(data)) return null;
+    return data.length;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchReadme(fullName: string): Promise<string | undefined> {
+  try {
+    const { data } = await axios.get(`https://api.github.com/repos/${fullName}/readme`, { headers: ghHeaders(), timeout: 8000 });
+    return Buffer.from(data.content, 'base64').toString('utf8');
+  } catch {
+    // Fallback: raw file on the default branch (no API quota, works without a token).
+    for (const name of ['README.md', 'readme.md', 'README']) {
+      try {
+        const { data } = await axios.get(`https://raw.githubusercontent.com/${fullName}/HEAD/${name}`, { timeout: 8000, responseType: 'text' });
+        if (typeof data === 'string' && data.length > 0) return data;
+      } catch { /* try next */ }
+    }
+    return undefined;
+  }
+}
+
+function readRecentPosts(dir: string): { date: string; body: string }[] {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir)
+    .filter(f => /^\d{4}-\d{2}-\d{2}\.md$/.test(f))
+    .map(f => ({ date: f.slice(0, 10), body: fs.readFileSync(path.join(dir, f), 'utf8') }));
+}
+
+// ── 2. Select: apply every rule, log every reason ─────────────────
+async function selectRepos(now: Date, dir: string): Promise<Assessment[]> {
+  const candidates = await fetchCandidates(now);
+  const recentlyFeatured = recentlyFeaturedRepos(readRecentPosts(dir), now);
+  const first = candidates.map(repo => assessRepo(repo, { now, recentlyFeatured }));
+
+  // Contributor counts cost one API call each, so only fetch them for repos passing everything else.
+  const shortlist = rankByStarsPerDay(first.filter(a => a.rejected.length === 0));
+  const finalists: Assessment[] = [];
+  for (const a of shortlist) {
+    if (finalists.length >= RULES.maxPerPost) break;
+    const contributors = await fetchContributors(a.repo.full_name);
+    const again = assessRepo(a.repo, { now, recentlyFeatured, contributors, requireContributors: true });
+    const idx = first.findIndex(x => x.repo.full_name === a.repo.full_name);
+    first[idx] = again;
+    if (again.rejected.length === 0) finalists.push(again);
+  }
+
+  console.log(`\n📋 ${candidates.length} candidates → ${finalists.length} picked\n`);
+  console.log('  (👥 = contributors, fetched only for repos that pass every other rule; - = not fetched)\n');
+  for (const a of first) {
+    const tag = finalists.includes(a) ? 'PICK' : a.rejected.length ? 'drop' : 'spare';
+    const c = a.facts.contributors;
+    const contrib = c === null ? '   -' : c >= 100 ? ' 100+' : String(c).padStart(4);
+    console.log(`  ${tag.padEnd(5)} ${a.repo.full_name.padEnd(42)} ★${String(a.facts.stars).padStart(6)} ${String(a.facts.starsPerDay).padStart(5)}/day  👥${contrib}  ${a.rejected.join('; ')}`);
+  }
+  return finalists;
+}
+
+// ── 3. Write-up: Claude summarises the README for job seekers ──────
+const SYSTEM = `You write short, factual notes about open-source GitHub repos for international IT graduates looking for software jobs in Australia.
+
+Rules:
+- Use ONLY what the README and description say. If the README doesn't say something, don't claim it.
+- Never say why a repo is popular or trending, and never guess at star counts, adoption or who uses it.
+- Never write install or usage commands — the post copies those from the README itself.
+- No hype words ("game-changer", "revolutionary"). Australian English.
+Return valid JSON only.`;
+
+async function writeUp(repo: Candidate, readme: string | undefined, attempt = 1): Promise<RepoWriteUp> {
+  const fallback: RepoWriteUp = { tldr: repo.description ?? '', useCase: '', careerAngle: '' };
+  if (NO_LLM) return fallback;
   const prompt = `
 Repo: ${repo.full_name}
-Stars this week: ${repo.stargazers_count.toLocaleString()}
 Language: ${repo.language ?? 'unknown'}
 Topics: ${(repo.topics ?? []).join(', ') || 'none listed'}
 Description: ${repo.description ?? 'no description'}
-README excerpt:
-${repo.readme ?? '(no README available)'}
+README (first 6,000 characters):
+${readme?.slice(0, 6000) ?? '(no README available)'}
 
 Return JSON:
 {
-  "tldr": "one sentence — what this repo does and why it matters",
-  "useCase": "2-3 sentences — the real problem this solves with a concrete example scenario",
-  "whyTrending": "1-2 sentences — what makes this repo relevant or newly interesting right now",
-  "howToUse": "3-5 concrete steps to get started — include a code snippet if relevant",
-  "brainstorm": [
-    "specific idea 1 for Henry's blog/portfolio",
-    "specific idea 2 for career tools (resume matcher, cover letter, etc.)",
-    "specific idea 3 for AI features"
-  ]
+  "tldr": "one sentence: what this repo does",
+  "useCase": "2-3 sentences: the problem it solves, with one concrete example drawn from the README",
+  "careerAngle": "1-2 sentences for a graduate developer: a portfolio project they could build with it, or the interview topic it relates to (e.g. caching, MCP, observability). Phrase it as a suggestion."
 }`;
 
   let raw: string;
   try {
-    raw = await claudeMessage({
-      model:  'claude-sonnet-4-6',
-      system: SYSTEM,
-      prompt,
-    });
+    raw = await claudeMessage({ model: 'claude-sonnet-4-6', system: SYSTEM, prompt });
   } catch (err: unknown) {
-    if (err instanceof ClaudeQuotaError) throw err; // do not retry quota
+    if (err instanceof ClaudeQuotaError) throw err;
     if (attempt <= 3) {
-      const wait = attempt * 8000;
-      process.stdout.write(` (error, retrying in ${wait / 1000}s)... `);
-      await sleep(wait);
-      return analyseRepo(repo, attempt + 1);
+      await sleep(attempt * 8000);
+      return writeUp(repo, readme, attempt + 1);
     }
     throw err;
   }
-
-  const match = raw.match(/\{[\s\S]*\}/);
-
-  let parsed: { tldr: string; useCase: string; whyTrending: string; howToUse: string; brainstorm: string[] };
   try {
-    parsed = match ? JSON.parse(match[0]) : null;
-    if (!parsed?.useCase) throw new Error('bad parse');
+    const parsed = JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] ?? '');
+    const str = (v: unknown, max: number) => (typeof v === 'string' ? clipToSentence(v, max) : '');
+    const out = { tldr: str(parsed.tldr, 300), useCase: str(parsed.useCase, 700), careerAngle: str(parsed.careerAngle, 400) };
+    return out.tldr ? out : fallback;
   } catch {
-    parsed = {
-      tldr:        repo.description ?? '',
-      useCase:     repo.description ?? '',
-      whyTrending: '',
-      howToUse:    '',
-      brainstorm:  [],
-    };
+    return fallback;
   }
-
-  return { repo, ...parsed };
 }
 
-// ── Generate markdown post ────────────────────────────────────────
+// ── 4. Markdown ───────────────────────────────────────────────────
 function formatDate(d: Date) { return d.toISOString().split('T')[0]; }
 function formatDisplay(d: Date) {
   return d.toLocaleDateString('en-AU', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
-function repoToMd(a: RepoAnalysis, index: number): string {
-  const stars = a.repo.stargazers_count.toLocaleString();
-  const lang  = a.repo.language ?? 'various';
-  const topics = (a.repo.topics ?? []).slice(0, 4).map(t => `\`${t}\``).join(' ');
-  const brainstorm = a.brainstorm.map((b, i) => `${i + 1}. ${b}`).join('\n');
-
-  return `## ${index + 1}. [${a.repo.full_name}](${a.repo.html_url})
-
-**${stars} stars this week** · ${lang}${topics ? ' · ' + topics : ''}
-
-${a.tldr}
-
-**Use case**
-
-${a.useCase}
-
-**Why it's trending**
-
-${a.whyTrending}
-
-**How to use it**
-
-${a.howToUse}
-
-**How I could use this**
-
-${brainstorm}`;
+function repoToMd(p: Pick, index: number): string {
+  const { repo, facts } = p.assessment;
+  const topics = (repo.topics ?? []).slice(0, 4).map(t => `\`${t}\``).join(' ');
+  const quick  = extractQuickStart(p.readme);
+  const parts  = [
+    `## ${index + 1}. [${repo.full_name}](${repo.html_url})`,
+    factsLine(facts, repo.language) + (topics ? `\n\n${topics}` : ''),
+    p.writeUp.tldr,
+  ];
+  if (p.writeUp.useCase) parts.push(`**Use case**\n\n${p.writeUp.useCase}`);
+  const pipesToShell = quick && /\b(curl|wget)\b[^\n]*\|\s*(sudo\s+)?(ba|z)?sh\b/.test(quick.code);
+  parts.push(quick
+    ? `**Quick start** *(copied from the README — not run by us)*\n\n\`\`\`${quick.lang}\n${quick.code}\n\`\`\``
+      + (pipesToShell ? '\n\n*This pipes a script from the internet straight into your shell. Open the script and read it before you run it.*' : '')
+    : `**Quick start**\n\nThe README has no install command; see [the repo](${repo.html_url}#readme).`);
+  if (p.writeUp.careerAngle) parts.push(`**For your portfolio or interviews**\n\n${p.writeUp.careerAngle}`);
+  return parts.join('\n\n');
 }
 
-function writePost(analyses: RepoAnalysis[], date = new Date()): string {
-  const dateStr    = formatDate(date);
-  const displayDate = formatDisplay(date);
-
+function writePost(picks: Pick[], date: Date): string {
   const frontmatter = `---
-title: "GitHub Hot — ${displayDate}"
-date: "${dateStr}"
-excerpt: "Top ${analyses.length} trending repos this week — use cases, how to use them, and project ideas for each."
+title: "GitHub Hot — ${formatDisplay(date)}"
+date: "${formatDate(date)}"
+excerpt: "${picks.length} new open-source repos gaining stars fastest this month, filtered for the languages AU tech employers hire for."
 tags: ["GitHub", "Open Source", "Tools"]
 coverEmoji: "🔥"
 auto_generated: true
 ---
 
-*Top ${analyses.length} repos trending on GitHub this week — what they do, why they matter, and how to use them in your projects.*
+*${picks.length} repos created in the last ${RULES.maxAgeDays} days, ranked by average stars per day. Each one has an open-source licence, is written in a language common in Australian tech job ads, has at least ${RULES.minContributors} contributors and forks of at least ${RULES.minForkRatio * 100}% of its stars, was updated in the past week, and hasn't appeared here in the last ${RULES.dedupeDays} days. Star and fork counts are from the GitHub API on ${formatDisplay(date)}.*
 
 ---
 
 `;
-
-  const body = analyses.map((a, i) => repoToMd(a, i)).join('\n\n---\n\n');
-  return frontmatter + body + '\n';
+  return frontmatter + picks.map(repoToMd).join('\n\n---\n\n') + '\n';
 }
 
 // ── Main ─────────────────────────────────────────────────────────
 async function main() {
-  console.log('🚀 GitHub Hot pipeline\n');
+  console.log(`🚀 GitHub Hot pipeline${DRY_RUN ? ' (dry run)' : ''}\n`);
+  const now      = new Date();
+  const dir      = path.join(process.cwd(), 'content', 'githot');
+  const filePath = OUT_ARG ?? path.join(dir, `${formatDate(now)}.md`);
 
-  // 0. Skip if today's file already exists (prevents duplicate on double-run)
-  const todayStr = formatDate(new Date());
-  const todayFile = path.join(process.cwd(), 'content', 'githot', `${todayStr}.md`);
-  if (fs.existsSync(todayFile)) {
-    console.log(`✅ GitHub Hot for ${todayStr} already exists — skipping.`);
+  if (!DRY_RUN && fs.existsSync(filePath)) {
+    console.log(`✅ GitHub Hot for ${formatDate(now)} already exists — skipping.`);
     process.exit(0);
   }
 
-  const repos = await fetchTrendingRepos();
+  const finalists = await selectRepos(now, dir);
+  if (finalists.length < RULES.minPerPost) {
+    console.warn(`\n⚠️  Only ${finalists.length} repos passed the rules (need ${RULES.minPerPost}). No post today.`);
+    process.exit(0);
+  }
 
-  console.log(`\n🤖 Analysing top ${repos.length} repos with Claude...\n`);
-  const analyses: RepoAnalysis[] = [];
-  let quotaExhausted = false;
-  for (const repo of repos) {
-    process.stdout.write(`   → ${repo.full_name} (★${repo.stargazers_count.toLocaleString()})... `);
-    if (quotaExhausted) {
-      console.log('skipped (quota exhausted)');
-      continue;
-    }
+  console.log(`\n🤖 Writing up ${finalists.length} repos${NO_LLM ? ' (no LLM)' : ''}...\n`);
+  const picks: Pick[] = [];
+  for (const a of finalists) {
+    process.stdout.write(`   → ${a.repo.full_name}... `);
+    const readme = await fetchReadme(a.repo.full_name);
     try {
-      const analysis = await analyseRepo(repo);
-      analyses.push(analysis);
+      picks.push({ assessment: a, readme, writeUp: await writeUp(a.repo, readme) });
       console.log('✓');
     } catch (err) {
-      if (err instanceof ClaudeQuotaError) {
-        quotaExhausted = true;
-        console.log('quota hit — stopping further analyses');
-      } else {
-        console.log(`✗ skipped (${(err as Error).message.slice(0, 50)})`);
-      }
+      if (err instanceof ClaudeQuotaError) { console.log('quota hit — stopping'); break; }
+      console.log(`✗ skipped (${(err as Error).message.slice(0, 50)})`);
     }
-    await sleep(1500); // small gap between calls to avoid rate limits
+    if (!NO_LLM) await sleep(1500);
   }
 
-  if (analyses.length === 0) {
-    console.warn('\n⚠️  No analyses produced (quota exhausted on first call). Skipping post — will retry next window.');
+  if (picks.length < RULES.minPerPost) {
+    console.warn(`\n⚠️  Only ${picks.length} write-ups produced. Skipping post — will retry next window.`);
     process.exit(0);
   }
 
-  const dateStr  = formatDate(new Date());
-  const dir      = path.join(process.cwd(), 'content', 'githot');
-  if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, writePost(picks, now), 'utf8');
+  console.log(`\n📝 Post written → ${path.relative(process.cwd(), filePath)}`);
 
-  const filePath = path.join(dir, `${dateStr}.md`);
-  fs.writeFileSync(filePath, writePost(analyses), 'utf8');
-  console.log(`\n📝 Post written → content/githot/${dateStr}.md`);
-
-  // Commit + publish (direct to main, or via auto-merge PR under branch protection)
+  if (DRY_RUN) { console.log('Dry run — not publishing.'); return; }
   console.log('\n📤 Publishing to GitHub...');
-  await commitAndPublish({ add: [filePath], message: `githot: GitHub Hot ${dateStr}` });
+  await commitAndPublish({ add: [filePath], message: `githot: GitHub Hot ${formatDate(now)}` });
 }
 
 main().catch(err => {

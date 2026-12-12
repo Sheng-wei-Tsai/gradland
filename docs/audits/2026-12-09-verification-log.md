@@ -189,6 +189,138 @@ jobsandskills.gov.au 的連線有建立（proxy 回 `HTTP/1.1 200 Connection Est
 
 ---
 
+## 修復 8：GitHub Hot 選題與 GitHub 學習路徑
+
+### GitHub Hot：原本的問題
+- **選題規則**：抓「過去 7 天內建立、總星數最多」的前 12 個 repo，交給 AI 撰寫內容。
+  - 標題寫「13,708 stars this week」，其實是總星數。
+  - 沒有篩選受眾，所以出現 Xbox 模擬器、NSFW AI、越獄工具、BT 下載器。
+- **「Why it's trending」是 AI 猜的**，寫得卻像事實。例如「可能是某款熱門遊戲剛能執行了」。
+- **「How to use it」的安裝指令是 AI 編寫的**，沒有驗證過。
+- **「How I could use this」是寫給 Henry 本人的腦力激盪**，例如「接進你的 Gradland pipeline」，卻公開給所有讀者。
+
+### 新的選題規則（`scripts/lib/githot-select.ts`，全部有單元測試）
+
+| 規則 | 門檻 | 為什麼 |
+|---|---|---|
+| 建立時間 | 30 天內 | 7 天的視窗互相重疊，內容重複 |
+| 排序 | 平均每天星數（總星數 ÷ 天數） | 不再用總星數冒充「本週」 |
+| 授權 | 必須有開源授權 | 沒有授權就不能合法使用 |
+| 語言 | 在 AU 職缺常見技術棧內（TypeScript、Python、Java、Go、C#、Rust…） | 和求職有關 |
+| 貢獻者 | 至少 2 人；查不到就排除 | 排除單人展示專案 |
+| Fork 比例 | 至少是星數的 1% | 排除只有星數、沒人實際使用的 repo |
+| 最近更新 | 7 天內有 push | 排除已經沒人維護的 |
+| 主題 | 排除主機遊戲模擬、外掛、破解、盜版、BT、越獄、NSFW、竊密工具 | 版權和法律風險 |
+| 重複 | 21 天內出現過的不再選 | 舊版連續好幾天推同一個 repo |
+
+- **每篇 3 到 5 個 repo**。通過規則的不到 3 個，當天就不發文。
+- **貼文裡的數字都來自 GitHub API**：星數、fork 數、貢獻者數、授權、建立天數，原樣列出。
+- **「Quick start」逐字複製 README 裡的安裝指令**，並註明「沒有實際執行過」。README 沒有安裝指令就直接說沒有，不會讓 AI 編。如果指令是把網路上的腳本直接丟給 shell 執行（`curl … | sh`），會提醒先讀過腳本。
+- **刪掉 Henry 專用段落和「why trending」。**
+- **AI 只寫三段**：一句話摘要、使用情境、對作品集或面試有什麼幫助。prompt 限定只能用 README 的內容。
+
+### 用真實資料跑一次（2026-12-09，GitHub API，不用 AI、不發佈）
+- 搜尋結果 50 個候選。每個被排除的 repo 都列出所有原因，例如：
+  - `larpcity/larp`：語言 HLSL 不在技術棧，而且 21 天內出現過。
+  - `4lwayz/portwatch-vi`：沒有授權、遊戲模擬、21 天內出現過。
+  - `AgenticOrgLab/ExecOrchestra`：沒有授權，fork 比例只有 0.62%。
+- 第一版規則有 2 個誤判，已經修正並加了測試：
+  - 用 Android 模擬器做測試的工具，被當成遊戲模擬器。
+  - 名稱裡有 AirDrop（Apple 的檔案傳輸）的工具，被當成加密貨幣空投。
+- 這個雲端環境只能讀本 repo，其他 repo 的貢獻者 API 回 403。所以在這裡跑，每個 repo 都是「查不到貢獻者 → 排除」，結果 0 篇，符合「查不到就不發」的設計。正式排程用 GitHub Actions 的 token，查得到。
+- 新增 PR 檢查 `githot-preview.yml`：在 GitHub Actions 用真實資料和真實 AI 跑一次，不發佈，把選題紀錄和整篇預覽放到 job summary。
+- 從真實 README 抓 Quick start 的結果：
+
+  | Repo | 抓到的內容 |
+  |---|---|
+  | `pithings/unkernel` | `npx unkernel` |
+  | `FrigadeHQ/yogurt` | `brew install --cask …` |
+  | `microsoft/FreeHand` | `curl … \| sh`（會附上提醒） |
+  | `krisgfx9/Wireless-Device-Battery-Monitor` | 沒有安裝指令，就寫「沒有」 |
+
+### 舊文章清理（111 篇）
+每個 repo 段落單獨處理（腳本在第一版就出過錯，詳見下方）：
+
+| 項目 | 數量 |
+|---|---|
+| 刪掉「How I could use this」 | 1,057 段 |
+| 刪掉「Why it's trending」 | 1,057 段 |
+| 「N stars this week」改成「N stars (total when posted)」 | 1,057 處 |
+| 「How to use it」加上「AI 根據 README 寫的摘要，指令沒有執行過」 | 1,057 處 |
+| 刪掉提到 Henry 或 Gradland 的段落 | 163 段 |
+| 刪掉因此變空的標題 | 198 個 |
+| 用新規則的主題黑名單移除的段落 | 45 段（28 個 repo，例如 Xbox 模擬器 VIctory/larp、uncensored-nsfw-ai-zh、torlink、MDX-Tom/gpt-5.6-instruct 越獄 prompt） |
+
+- **檢查結果**：
+  - 每篇舊文章前後比對，被刪掉的 repo 剛好就是這 45 段，沒有誤刪其他 repo。
+  - 剩下的「How I could use this」「Why it's trending」「stars this week」、Henry / Gradland 都是 0。
+  - 每篇至少還有 3 個 repo。
+- **第一版清理腳本的錯誤（已修正後重跑）**：有些文章的 ``` 沒有閉合，腳本把好幾個 repo 段落當成一個程式碼區塊刪掉（例如 2026-05-14 少了 7 個 repo）。改成每個 repo 段落單獨處理後，2026-05-14 的 10 個 repo 都還在。
+- `cheat-on-content`（內容評分工具）一開始被「cheat」誤判，規則已經改成只擋遊戲外掛。
+
+### GitHub 學習路徑（`lib/github-skills.ts`）
+用 GitHub Search API 比對 github.com/skills 的 53 個 repo，發現不只審計提到的 1 堂，而是有 **4 堂已被 GitHub 封存**：
+
+| 課程 | 最後更新 |
+|---|---|
+| `your-first-extension-for-github-copilot` | 2025-11-10 |
+| `connect-the-dots` | 2025-12-01 |
+| `release-based-workflow` | 2025-12-01 |
+| `idea-to-app-with-spark` | 2026-01-28 |
+
+- **4 堂都已移除。** `publish-docker-images` 原本把 `release-based-workflow` 當先修課，一併拿掉。
+- **用戶進度不受影響**：進度只計算目前列出的課程。
+- **新增 4 堂 GitHub 新推出的官方課程**，內容都根據各自的 README：
+  - Test & Debug with Copilot
+  - Agent Orchestration
+  - Idea to Merge with the Copilot App
+  - Agentic Workflows
+- **`ship-with-quality` 沒有加**：README 說它只能在啟用 Code Quality 的組織使用，個人帳號不能用。
+- **新增 `scripts/check-github-skills.ts` 和每週執行的 workflow**：課程被封存、刪除或不再是 template，檢查就會失敗；有新官方課程沒列出也會提醒。
+  - 修改前跑：4 個問題。
+  - 修改後跑：37 堂全部通過。
+
+### 瀏覽器實際操作（本機網站，Chromium）
+- **`/githot`**：
+  - 頁面上沒有 Henry、Gradland、larp、Xbox。
+  - 新格式文章的卡片能正確讀出星數和語言，例如「rust-anything · ⭐ 15K · Rust」。
+- **`/githot/2026-12-08`、`/githot/2026-03-26`**：
+  - 星數顯示「(total when posted)」。
+  - 「How to use it」上方有 AI 摘要的提醒。
+- **`/learn/github`**：
+  - 顯示「37 official hands-on courses」、「0/37 done」。
+  - 封存的課程都不見了。
+  - 新課程「Test & Debug with Copilot」展開後，Start 連結指向 `template_name=test-and-debug-with-github-copilot`。
+- 主控台沒有錯誤。`npm run check` 通過（94 個測試檔、1,236 個測試）。
+
+### PR 上的真實預覽（GitHub Actions「GitHub Hot Preview」，2026-12-09，用 Claude 寫內文、不發佈）
+- 50 個候選，選出 5 個。入選的貢獻者人數這次有實際取得：
+
+  | repo | 星數 | 每天 | 貢獻者 | 授權 | 語言 |
+  |---|---|---|---|---|---|
+  | erkamyaman/rust-anything | 15,493 | 674 | 100+ | MIT | Rust |
+  | microsoft/FreeHand | 8,942 | 406 | 19 | MIT | Python |
+  | baidu/Unlimited-SVG | 4,284 | 306 | 3 | MIT | Python |
+  | krisgfx9/Wireless-Device-Battery-Monitor | 6,809 | 296 | 100+ | GPL-3.0 | C++ |
+  | pithings/unkernel | 6,994 | 259 | 33 | GPL-2.0 | TypeScript |
+
+- 被刷掉的都有原因。例如 larp（HLSL、遊戲模擬器）、portwatch-vi（沒授權、21 天內介紹過）、ung220z-tool（10 天沒更新）、ExecOrchestra（fork 只有 0.62%）。
+- AI 寫的內容：
+  - 5 段「Use case」都只根據 README。FreeHand 的跑分結果寫明是「according to the README's benchmark results」。
+  - 「For your portfolio or interviews」都是具體的練習建議，例如「用這個流程把一個 Python CLI 逐步改寫成 Rust」「做一個比較兩種提示策略的小型評測」。
+  - 沒有出現「為什麼紅」或星數推測。
+- 從真實輸出找到兩個問題，已修正並補測試：
+  1. 文字被硬切在字中間（Battery Monitor 那段結尾是「through a nati」）。現在改成切在最後一個完整句子，沒有句點就切在字之間並加「…」。
+  2. rust-anything 的 Quick start 抓到 README 裡一段放在程式碼區塊中的說明文字（「Install Rust Anything with npm i -g …」）。現在指令必須出現在行首，才算安裝指令。用 6 份真實 README 重跑：rust-anything 改抓到真正的 `cargo install rust-anything` 區塊，其他 5 份結果不變。
+- 另外發現既有問題（不是這次的改動造成）：內容自動化的主要 AI 供應商 GitHub Models 每次都回傳「OK」而不是 JSON，全部退回 Claude。main 上的 Daily Posts（run 48288673397）也是 6/6 失敗。已另開任務處理。
+
+### 還沒驗證的
+- Battery Monitor 要下載未簽章的 Windows 安裝檔（README 自己有寫 SmartScreen 會警告）。文章只寫「README 沒有安裝指令，請看 repo」，沒有替它背書。
+- 規則只能擋明顯的違規，擋不住所有不適合的 repo。例如 2026-05-14 的 BitLocker 漏洞 PoC（YellowKey）和自動申請 ChatGPT Plus 試用（Gopay_plus_automatic）還在舊文章裡，需要人工判斷要不要刪。
+- 舊文章「How to use it」的指令仍然是 AI 當時寫的，只加了提醒，沒有逐條核對。
+
+---
+
 ## 修復 7：履歷分析器（可解釋、有依據）
 
 ### 原本的問題
