@@ -69,7 +69,7 @@ async function fetchBoard(s: WorkableSlug): Promise<RawSourceJob[]> {
         company:    s.company,
         location:   isAULocation(loc) ? loc : (remote ? 'Remote (AU)' : 'Australia'),
         url,
-        created:    j.published_on ?? j.created_at ?? new Date().toISOString(),
+        created:    j.published_on ?? j.created_at ?? null,
       });
     }
     return out;

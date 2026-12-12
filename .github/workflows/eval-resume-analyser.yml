@@ -1,7 +1,7 @@
 name: Resume Analyser Eval
 
-# Runs the resume-analyser eval when a PR changes the prompt, the parser,
-# the eval cases or the runner. One run per case (12 analyses, about US$0.25)
+# Runs the resume-analyser eval when a PR changes the rubric (lib/resume),
+# the coaching prompt, the parser, the eval cases or the runner. One run per case (12 analyses, about US$0.25)
 # keeps each PR check cheap; run 3 per case locally before merging prompt
 # changes (`npm run eval:resume`).
 
@@ -9,9 +9,7 @@ on:
   pull_request:
     paths:
       - 'lib/resume-analyser.ts'
-      - 'lib/resume-analysis-run.ts'
-      - 'lib/resume-checks.ts'
-      - 'lib/resume-pdf.ts'
+      - 'lib/resume/**'
       - 'app/api/resume-analyse/**'
       - 'evals/resume-analyser/**'
       - 'scripts/eval-resume-analyser.ts'

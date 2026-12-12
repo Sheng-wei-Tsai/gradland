@@ -84,7 +84,7 @@ async function fetchTenantJobs(t: WorkdayTenant): Promise<RawSourceJob[]> {
         company:    t.company,
         location:   loc || 'Australia',
         url:        `https://${t.tenant}.${t.wd}.myworkdayjobs.com${j.externalPath}`,
-        created:    j.postedOn ?? new Date().toISOString(),
+        created:    j.postedOn ?? null,
       });
     }
 

@@ -100,7 +100,7 @@ async function fetchBoard(entry: ICIMSSlug): Promise<RawSourceJob[]> {
         company:    entry.company,
         location:   isAULocation(loc) ? loc : 'Australia',
         url,
-        created:    item.pubDate ? new Date(item.pubDate).toISOString() : new Date().toISOString(),
+        created:    item.pubDate ?? null,
       });
     }
     return out;
