@@ -1,0 +1,56 @@
+---
+title: "autoCompactThreshold"
+date: "2026-12-13"
+excerpt: "You'll learn how autoCompactThreshold controls when Claude Code automatically compresses your conversation context to stay within token limits. This matters because managing context size directly impacts both the speed of your AI responses and the cost of running extended workflows."
+tags: ["Claude Code", "AI Workflow", "settings"]
+topics: ["autoCompactThreshold", "settings"]
+coverEmoji: "🌳"
+category: "settings"
+short_label: "AutoCompact"
+tier: 4
+position:
+  x: 1720
+  y: 880
+prerequisites:
+  - compact-conversation
+docs_url: "https://code.claude.com/docs/en/settings"
+xp_reward: 40
+video_ids:
+  - QzEck41pueY
+  - I1EGbrH5Xdk
+auto_generated: true
+ai_enriched: true
+terminal_scenario:
+  prompt: 'Try the command for: autoCompactThreshold'
+  hint: 'Need a nudge? The command starts with the symbol shown in the title.'
+  match: 'exact'
+  expectedInput: 'autoCompactThreshold'
+  successOutput: '✓ Recognised: autoCompactThreshold
+Good. Review the gotchas above before you use this in a real session.'
+quiz: [{"q":"What does autoCompactThreshold control in Claude Code?","options":["The percentage of context limit at which automatic conversation compaction triggers","The maximum file size in bytes before source files are automatically excluded","The number of tool calls allowed before the agent must compact its memory","The time interval in minutes between automatic compaction cycles"],"answer":0,"explanation":"autoCompactThreshold sets the context usage percentage (typically 70% by default) at which Claude Code automatically compacts older messages to free up space. The other options describe unrelated features or don't exist."},{"q":"When should you lower autoCompactThreshold from its default?","options":["When working on tasks with many long responses or deep context dependency, to compact earlier and preserve recent exchanges","When you want to disable automatic compaction entirely and use only manual /compact commands","When you need to increase the total context window available for file reads","When working with very small conversations to speed up tool execution"],"answer":0,"explanation":"Lowering the threshold (e.g., to 50%) causes compaction to trigger sooner, which helps preserve recent context in long conversations. The other options mischaracterize the threshold's purpose or effects."},{"q":"How do /compact and autoCompactThreshold interact?","options":["/compact is a manual override that always compacts immediately, regardless of the autoCompactThreshold setting","They are mutually exclusive—if autoCompactThreshold is set, /compact becomes unavailable","autoCompactThreshold disables if /compact has been used, requiring manual configuration reset","/compact uses the same threshold percentage, so lowering autoCompactThreshold affects how much /compact removes"],"answer":0,"explanation":"The /compact command manually triggers compaction on-demand, independent of the autoCompactThreshold setting. The threshold only controls *automatic* compaction; /compact always works when invoked. The other options incorrectly suggest conflict or dependency between the two."}]
+---
+## What it does
+
+`autoCompactThreshold` sets the token count at which Claude Code automatically summarizes your conversation history. When your context usage climbs above this threshold, the system compresses prior messages (keeping your current intent intact) to make room for new work without hitting the context window ceiling.
+
+The default is typically set high — around 80–90% of your model's context window. For Haiku at 100k tokens, that's roughly 80–90k before automatic compression kicks in.
+
+## When to use it
+
+**Lower it** when you're working on long tasks with many tool calls and large file reads. Lowering `autoCompactThreshold` triggers compaction earlier, keeping more headroom for new tool results and preventing surprises mid-task. This is especially useful if you work with large codebases, frequently read big files, or run many parallel tool calls.
+
+**Keep it higher** (or don't change it) for typical sessions where you need full context to reason about your work. The default balances between keeping detailed history and ensuring you never hit a hard ceiling.
+
+You can also trigger compaction manually with `/compact` at any time, which respects the same summarization logic but doesn't require waiting for the threshold.
+
+## Try it yourself
+
+Check your current `autoCompactThreshold` by opening your Claude Code settings (look in the status bar or run `/config`). Try lowering it by 5–10% and running a tool-heavy task—watch how the system manages space differently. Reset it if you prefer the original behavior.
+
+## Gotchas
+
+**Compaction is lossy by design.** The summary captures intent and key facts but discards granular details. If you need the full transcript later (for debugging a specific tool call, reviewing exact outputs), save it before compaction or raise the threshold to prevent early compression.
+
+**Manual `/compact` and auto-compaction can interact unexpectedly.** If you manually compact at 50% and auto-compaction is set to 85%, the system remembers you've already trimmed once and may behave differently on the next automatic trigger. This is usually transparent, but if you're hitting the threshold frequently, it's worth checking whether you need a higher model (more tokens) rather than tuning the threshold itself.
+
+**Different models, different windows.** `autoCompactThreshold` is a percentage or token count — if you switch models mid-session, your effective headroom changes. A setting tuned for Opus might compact too early on Haiku or too late on Fable.
