@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { githubModelsMessage } from '../../scripts/llm-github';
+import { githubModelsMessage, GithubModelsQuotaError } from '../../scripts/llm-github';
 
 function mockFetch(res: Response) {
   const fn = vi.fn().mockResolvedValue(res);
@@ -45,6 +45,28 @@ describe('githubModelsMessage', () => {
     }));
 
     await expect(githubModelsMessage({ prompt: 'hi' })).resolves.toBe('hello');
+  });
+
+  it('names the final URL when fetch followed a redirect', async () => {
+    const res = new Response('<html>moved</html>', { status: 200, headers: { 'content-type': 'text/html' } });
+    // Response's redirected/url are read-only getters; a followed redirect sets them.
+    Object.defineProperty(res, 'redirected', { value: true });
+    Object.defineProperty(res, 'url', { value: 'https://example.test/new-home' });
+    mockFetch(res);
+
+    const err = await githubModelsMessage({ prompt: 'hi' }).catch((e: Error) => e);
+    expect((err as Error).message).toContain('redirected to https://example.test/new-home');
+  });
+
+  it('throws GithubModelsQuotaError with status and content-type on HTTP 429', async () => {
+    mockFetch(new Response('{"error":{"code":"RateLimitReached"}}', {
+      status: 429,
+      headers: { 'content-type': 'application/json' },
+    }));
+
+    const err = await githubModelsMessage({ prompt: 'hi' }).catch((e: Error) => e);
+    expect(err).toBeInstanceOf(GithubModelsQuotaError);
+    expect((err as Error).message).toContain('HTTP 429, content-type: application/json');
   });
 
   it('includes status and content-type in non-2xx errors', async () => {
