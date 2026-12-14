@@ -3360,3 +3360,38 @@ The 2026-12-02 analyst ran against either an in-flight branch that never merged 
 - 2026-06-24 (172 days): `rateLimitResponse` + `account/delete` CSRF-ordering items.
 - 2026-06-19 (177 days): contact-route Sentry-capture + channel-videos `pageToken`-validator — pairs 1:1 with the 2026-12-06 `/api/learn/videos` sibling.
 - 2026-06-18 terminal-lab contrast; 2026-06-16 streaming try/catch; 2026-06-15 SVG aria-label; 2026-06-13 email try/catch.
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-14
+
+> Fresh scan — `tsc --noEmit` clean (exit 0). `npm audit --audit-level=moderate` **still exits 1** with the same 4 `css-what` moderate advisories flagged yesterday — the `css-what` override item at TODO line 3338 is **4 days old and unfixed**, and the weekly `audit-fix` cron fires tonight (Sunday 18:00 UTC = Monday 04:00 AEST, 2026-12-15) on the same `npm audit fix` dead-end that cannot resolve this without `--force` (which would downgrade `cheerio` to 0.22.0 and break three scrapers). Every PR with source changes will fail the required `Security & Build Check` CI job until the override lands. No source-code commits since 2026-12-09 (last non-content: `0420a23 fix(au-insights): official 2026 OSL` and `e9a1955 Merge #828`) — every open backlog item from the 2026-12-13 scan is still unfixed in current source (spot-verified: `npm audit` 4 moderate, `app/api/resume-analyse/route.ts` is 84 lines, `lib/resume-analyser.ts:232` still lacks `AbortSignal`, `app/api/jobs/route.ts` has 0 `AbortSignal` occurrences, stale 2026-12-02 paths `app/dashboard/plan/`, `app/api/user/`, `app/salary/`, `components/githot/BattleArena.tsx` still do not exist). **One genuinely new finding today** — the 2026-12-07 housekeeping item at TODO line 3274 cites line numbers 3118/3121/3122/3125/3128/3129/3130/3131 for the 7 stale 2026-12-02 items, but those lines have drifted: the stale items now sit at lines 3141/3144/3145/3148/3151/3152/3153/3154 (file grew by 23 lines across 2026-12-08 and 2026-12-13 appends). An implementer following the stale pointers would open the wrong lines and either skip the item or hit the same rediscovery cost the housekeeping item was written to prevent.
+
+### Tasks added to TODO.md
+- One housekeeping correction — update the stale line numbers in the 2026-12-07 housekeeping item itself so the item it points at is actually findable [quality]
+
+### Quality (meta — stale line pointers in a housekeeping item)
+- [ ] Update line numbers in the 2026-12-07 housekeeping item at `TODO.md:3274` — replace "lines 3118, 3121, 3122, 3125, 3128, 3129, 3130, 3131" with the current locations "lines 3141, 3144, 3145, 3148, 3151, 3152, 3153, 3154" (verified by `grep -n 'dashboard/plan/page.tsx\|user/delete/route.ts\|salary/page.tsx\|githot/BattleArena.tsx\|githot/VerdictMarquee.tsx\|api/saved-jobs\|api/user/delete\|api/user/export\|api/learning-path' TODO.md`); the pointers drifted when 2026-12-08 (`alt="avatar"` item) and 2026-12-13 (`css-what` override + resume-analyse pointer refresh) appended 23 lines above the stale section but the self-referential housekeeping bullet was not re-scanned — same class of bug the housekeeping item itself is meant to eliminate [quality]
+
+### Reminders (every open 2026-12-13 item still unfixed today — no source commits in 5 days)
+- 2026-12-13: `css-what` override at TODO line 3338 — **DEPLOY-GATE BLOCKER**, 4 days old; next weekly `audit-fix` cron fires in ≤24 hours and cannot resolve without `--force`.
+- 2026-12-13: resume-analyse AbortSignal pointer refresh at TODO line 3341 — still unfixed.
+- 2026-12-08: profile-avatar redundant `alt="avatar"` on `app/dashboard/page.tsx:121` + `components/Header.tsx:303` at TODO line 3305 — still unfixed.
+- 2026-12-07: delete 7 stale 2026-12-02 items at TODO line 3274 — still unfixed; today's new housekeeping-line-number item at the top of this section is a sibling fix.
+- 2026-12-06: pageToken validator on `/api/learn/videos` at TODO line 3229 — still unfixed at `app/api/learn/videos/route.ts:65`.
+- 2026-12-04: dashboard alerts DELETE `res.ok` guard at TODO line 3197 — still unfixed at `app/dashboard/page.tsx:336-337`.
+- 2026-12-04: profile DELETE guard at TODO line 3198 — still unfixed at `app/dashboard/profile/page.tsx:165-168`.
+- 2026-12-03: HTML-entity bugs at `app/contact/ContactForm.tsx:56` + `app/cookies/page.tsx:15` (TODO lines 3163-3164) — still unfixed.
+- 2026-12-03: ✕ close button missing `aria-label` at `app/jobs/page.tsx:1260` (TODO line 3167) — still unfixed.
+- 2026-11-30: share-card `parseInt` NaN propagation at `app/api/interview/share-card/route.tsx:10-12` (TODO line 3056) — still open, 14 days old; public OG image can render literal `NaN`.
+- 2026-11-29: contact-route email subject CRLF strip at TODO line 3005 — still open, 15 days old.
+- 2026-11-29: log-error empty-message guard at TODO line 3008 — still open, 15 days old.
+- 2026-11-28: consolidated `setRole`+`banUser` try/finally + `res.ok` guard at TODO line 2960 — still open, 16 days old; sibling bug class spans FOUR routes.
+- 2026-07-10 (157 days): AI SDK timeout sweep at TODO lines 2909-2912 (resume-analyse half needs the pointer-refresh item at line 3341 applied first).
+- 2026-07-09 (158 days): OpenAI SDK timeout sweep at TODO lines 2873-2874 + earlier (8 sites).
+- 2026-07-07 (160 days): `hello@gradland.au` → `admin@gradland.au` consistency item at earlier line.
+- 2026-07-04 (163 days): JSearch/ScraperAPI/Jobicy/Adzuna/Remotive `/api/jobs` timeout items — **HIGHEST-VALUE UNFIXED SOURCE ITEM**, 0 `AbortSignal.timeout` occurrences in `app/api/jobs/route.ts`.
+- 2026-07-03: Internet Archive RSS timeout item.
+- 2026-06-24 (173 days): `rateLimitResponse` canonical-import + `account/delete` CSRF-ordering items.
+- 2026-06-19 (178 days): contact-route Sentry-capture + channel-videos `pageToken`-validator (sibling pair to the 2026-12-06 `/api/learn/videos` item).
+- 2026-06-18 terminal-lab contrast; 2026-06-16 streaming try/catch; 2026-06-15 SVG aria-label; 2026-06-13 email try/catch.
