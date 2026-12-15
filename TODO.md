@@ -3395,3 +3395,51 @@ The 2026-12-02 analyst ran against either an in-flight branch that never merged 
 - 2026-06-24 (173 days): `rateLimitResponse` canonical-import + `account/delete` CSRF-ordering items.
 - 2026-06-19 (178 days): contact-route Sentry-capture + channel-videos `pageToken`-validator (sibling pair to the 2026-12-06 `/api/learn/videos` item).
 - 2026-06-18 terminal-lab contrast; 2026-06-16 streaming try/catch; 2026-06-15 SVG aria-label; 2026-06-13 email try/catch.
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-15
+
+> Fresh scan — `tsc --noEmit` clean (exit 0), `npm test` green (`1222 passed / 93 files`), every Claude/OpenAI-calling route still has `requireSubscription()` + `checkEndpointRateLimit()`, every mutating route still asserts `assertSameOrigin()`. **No source-code commits to `main` in 6 days** (`git log --since=2026-12-13 -- 'app/*' 'lib/*' 'components/*' 'package.json'` returns empty; last source commit remains `0420a23 fix(au-insights): official 2026 OSL` from 2026-12-09). All 5 commits since 2026-12-13 (`c238766` diagrams, `fc858aa` digest, `25c2e98` post, `6f8e327` githot, `91d9792` ai-news) are content-only. Every open 2026-12-14 reminder re-verified unfixed in current source (spot-checked: `app/api/jobs/route.ts` has 0 `AbortSignal.timeout` occurrences; `lib/resume-analyser.ts:232` still lacks `AbortSignal`; `app/dashboard/page.tsx:121` + `components/Header.tsx:303` still render `alt="avatar"` next to visible user name; `package.json:57-63` overrides block still lacks `css-what`; `app/api/learn/videos/route.ts:65` still passes raw `pageToken` to the YouTube API).
+>
+> **Today's biggest signal is operational, not new-code**: the fix for the 4-day-old `css-what` deploy-gate blocker (TODO line 3338) **exists and is validated** — commit `582f6b7 security(deps): override css-what to >=8.1.0` landed on branch `claude/serene-heisenberg-n42a3s` on 2026-12-14 12:45 UTC with the exact one-line `overrides` edit the backlog item specified, and PR #830 ("fix(content): diagnose GitHub Models non-JSON responses") now carries all green checks (Security & Build Check ✓, CodeQL ✓, Vercel ✓). But PR #830 has been **open 6 days** (since 2026-12-09) and the css-what fix is coupled with an unrelated content-pipeline diagnostic rewrite plus the `f6037f8` removal of the GitHub Models smoke probe — so the single-commit security override cannot ship without also shipping the triage of "do we accept the GitHub Models retirement conclusion" which the PR body explicitly defers to a follow-up ("Choosing a replacement primary provider, or dropping the GitHub Models step, is left for a follow-up decision").
+>
+> Why the gate hasn't failed on `main` yet: `.github/workflows/deploy.yml` fires only on real-user `push` to `main` or `pull_request` — `gradland-bot`'s content commits don't trigger it by design, so the 6-day streak of content-only commits has masked the broken audit. The next PR with source changes (or any real-user push to main) will fail at the `npm audit --audit-level=moderate` step. The weekly `audit-fix` cron also fired on Sunday 2026-12-14 (UTC) as expected but cannot auto-resolve this without `--force` (which would downgrade cheerio to 0.22.0 and break three scraper sources).
+>
+> Verifications done today:
+> - `npm audit --audit-level=moderate` on current `main` HEAD: 4 moderate css-what advisories (GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff) — exit 1, unchanged for 5 days.
+> - `grep -c "AbortSignal.timeout" app/api/jobs/route.ts lib/resume-analyser.ts lib/kv.ts lib/ia-feed.ts` = 0 / 0 / 0 / 0 — every tracked timeout fix still unshipped.
+> - `grep -c "if (res.ok)" app/admin/users/page.tsx app/dashboard/page.tsx app/dashboard/profile/page.tsx` = 1 / 0 / 0 — the admin-users correctness guard is the only `res.ok` guard on the mutating-DELETE class of bugs.
+> - `vitest run` — 93 files, 1222 tests, all green (29.06s).
+> - `.env.example` matches `process.env.*` usage across `app`/`lib` — no drift.
+> - No new raw `<img>` tags, no new `force-dynamic` regressions on static pages (`app/network/messages/page.tsx:11` remains the only app-page use, correctly declared because the page reads per-user Supabase data), no new `console.log` leaks, no new hardcoded hex outside the three intentional sites (`opengraph-image.tsx`, `interview/share-card/route.tsx`, `layout.tsx:48-49` theme-color meta).
+> - Deploy workflow run history: PRs on `claude/serene-heisenberg-n42a3s` saw one failure at 12:41:35 UTC (pre-css-what commit) and one success at 12:45:35 UTC (post-css-what commit) on 2026-12-14 — empirical proof the override fixes the audit gate.
+>
+> **No new actionable small code items surface today**: today's sweep collapsed every candidate finding on verification. The one outstanding-decision item (merge PR #830 vs. extract the css-what override into a minimal security-only PR) is an owner-level triage call, not a Sonnet-sized implementation task, so it is noted in the GitHub Issue and in the reminder below rather than appended as a new TODO checkbox.
+
+### Tasks added to TODO.md
+- None today — every finding on inspection is already tracked at a prior daily-analyst section; no genuinely-new small code task surfaced. The `css-what` override item at TODO line 3338 remains the right description of the fix needed on main; the only change is that PR #830 now provides a ready-to-merge path.
+
+### Reminders (every open 2026-12-14 item still unfixed today — no source commits in 6 days; PR #830 holds the css-what fix but is unmerged)
+- 2026-12-14: housekeeping stale line-pointers at TODO line 3374 — still unfixed.
+- 2026-12-13: `css-what` override at TODO line 3338 — **DEPLOY-GATE BLOCKER**, 5 days old on main; fix shipped to branch 2026-12-14 (commit `582f6b7`) but PR #830 unmerged — the next PR with source changes (or any real-user push to main) hits `npm audit` exit 1 at the required `Security & Build Check` job.
+- 2026-12-13: resume-analyse AbortSignal pointer refresh at TODO line 3341 — still unfixed (`lib/resume-analyser.ts:232` has 0 `AbortSignal.timeout` occurrences; the 2026-12-07 refactor moved the call out of the route handler but the fix wasn't applied at the new location).
+- 2026-12-08: profile-avatar redundant `alt="avatar"` on `app/dashboard/page.tsx:121` + `components/Header.tsx:303` at TODO line 3305 — still unfixed.
+- 2026-12-07: delete 7 stale 2026-12-02 items at TODO line 3274 — still unfixed; today's sibling pointer-refresh at line 3374 has the corrected line numbers.
+- 2026-12-06: pageToken validator on `/api/learn/videos` at TODO line 3229 — still unfixed at `app/api/learn/videos/route.ts:65`.
+- 2026-12-04: dashboard alerts DELETE `res.ok` guard at TODO line 3197 — still unfixed at `app/dashboard/page.tsx:336-337`.
+- 2026-12-04: profile DELETE guard at TODO line 3198 — still unfixed at `app/dashboard/profile/page.tsx:165-168`.
+- 2026-12-03: HTML-entity bugs at `app/contact/ContactForm.tsx:56` + `app/cookies/page.tsx:15` (TODO lines 3163-3164) — still unfixed.
+- 2026-12-03: ✕ close button missing `aria-label` at `app/jobs/page.tsx:1260` (TODO line 3167) — still unfixed.
+- 2026-11-30: share-card `parseInt` NaN propagation at `app/api/interview/share-card/route.tsx:10-12` (TODO line 3056) — still open, 15 days old; public OG image can render literal `NaN`.
+- 2026-11-29: contact-route email subject CRLF strip at TODO line 3005 — still open, 16 days old.
+- 2026-11-29: log-error empty-message guard at TODO line 3008 — still open, 16 days old.
+- 2026-11-28: consolidated `setRole`+`banUser` try/finally + `res.ok` guard at TODO line 2960 — still open, 17 days old; sibling bug class spans FOUR routes.
+- 2026-07-10 (158 days): AI SDK timeout sweep at TODO lines 2909-2912.
+- 2026-07-09 (159 days): OpenAI SDK timeout sweep at TODO lines 2873-2874 + earlier (8 sites).
+- 2026-07-07 (161 days): `hello@gradland.au` → `admin@gradland.au` consistency item.
+- 2026-07-04 (164 days): JSearch/ScraperAPI/Jobicy/Adzuna/Remotive `/api/jobs` timeout items — **HIGHEST-VALUE UNFIXED SOURCE ITEM**, 0 `AbortSignal.timeout` occurrences in `app/api/jobs/route.ts`.
+- 2026-07-03: Internet Archive RSS timeout item.
+- 2026-06-24 (174 days): `rateLimitResponse` canonical-import + `account/delete` CSRF-ordering items.
+- 2026-06-19 (179 days): contact-route Sentry-capture + channel-videos `pageToken`-validator (sibling pair to the 2026-12-06 `/api/learn/videos` item).
+- 2026-06-18 terminal-lab contrast; 2026-06-16 streaming try/catch; 2026-06-15 SVG aria-label; 2026-06-13 email try/catch.
