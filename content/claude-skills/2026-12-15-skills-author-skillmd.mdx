@@ -1,0 +1,75 @@
+---
+title: "Skills — Author SKILL.md"
+date: "2026-12-15"
+excerpt: "You'll learn how to package reusable instructions and automations into Skills that Claude Code agents can invoke repeatedly across your projects. This lets you codify domain expertise, reduce context overhead, and ensure consistent workflows whenever you need expert guidance on a specific task."
+tags: ["Claude Code", "AI Workflow", "skills"]
+topics: ["Skill", "skills"]
+coverEmoji: "🌳"
+category: "skills"
+short_label: "Skills"
+tier: 4
+position:
+  x: 520
+  y: 880
+prerequisites:
+  - claudemd-memory-imports
+docs_url: "https://code.claude.com/docs/en/skills"
+xp_reward: 60
+video_ids:
+  - O_z9vDLgvoY
+  - thxXGxYIwUI
+auto_generated: true
+ai_enriched: true
+terminal_scenario:
+  prompt: 'Try the command for: Skills — Author SKILL.md'
+  hint: 'Need a nudge? The command starts with the symbol shown in the title.'
+  match: 'exact'
+  expectedInput: 'Skill'
+  successOutput: '✓ Recognised: Skill
+Good. Review the gotchas above before you use this in a real session.'
+quiz: [{"q":"What metadata should be included in a SKILL.md file's frontmatter?","options":["name, description, and allowed-tools","author, version, and changelog","dependencies, requires, and license","database schema, tables, and indices"],"answer":0,"explanation":"SKILL.md frontmatter defines the skill's identity, purpose, and tool restrictions so the skill system can load and invoke it correctly."},{"q":"When should you create a new SKILL.md instead of adding content to CLAUDE.md?","options":["SKILL.md is for user preferences that apply to everyone","SKILL.md is for reusable instruction sets that multiple agents or tools might invoke","SKILL.md is only for plugins and extensions to Claude Code","SKILL.md replaces CLAUDE.md for all project documentation"],"answer":1,"explanation":"CLAUDE.md contains project rules and Claude-Code-only notes, while SKILL.md defines instruction sets that can be invoked as reusable tools by agents or the user."},{"q":"What does the allowed-tools field in SKILL.md's frontmatter control?","options":["Which team members can invoke the skill","Which tools are available to agents when executing the skill","Which git branches the skill can operate on","Which external APIs the skill can make requests to"],"answer":1,"explanation":"The allowed-tools field defines which Claude tools an agent using that skill can access, limiting its capabilities to what's needed for that specific instruction set."}]
+---
+## What it does
+
+A skill is a reusable set of instructions that Claude Code keeps in `.claude/skills/` and surfaces as a slash command (e.g. `/my-skill`). When you invoke it, the skill loads its prompt and configuration into the conversation, then Claude follows those instructions to handle a specific task — anything from running a test suite, to deploying, to reviewing code at a particular rigor level.
+
+Skills are defined in YAML frontmatter followed by markdown body. The frontmatter declares the skill's name, description, what tools it's allowed to use, and optional parameters. The body is the prompt that Claude executes.
+
+```yaml
+---
+name: my-skill
+description: What this skill does in one line
+tools: 
+  - Edit
+  - Bash
+  - Agent
+params:
+  - name: target
+    description: The file or directory to process
+    required: true
+---
+
+Your instructions here. Claude follows them exactly when someone runs `/my-skill`.
+```
+
+## When to use it
+
+Create a skill when you have a **repeatable workflow** that's specific to your project — something you'd otherwise type out each time or write as a shell script. Good candidates: deploy steps, code review checklists, CI setup, linting rules, security audit flows, or domain-specific refactors. Skills let you codify those decisions once and invoke them consistently.
+
+Skills are also better than CLAUDE.md notes when the task is **procedural rather than preventative**. CLAUDE.md rules are constraints ("never do X", "always use pattern Y"). Skills are recipes ("run A, then B, then C"). If you're describing actions to take, use a skill. If you're describing guardrails, use CLAUDE.md.
+
+## Try it yourself
+
+Create a `.claude/skills/` directory if it doesn't exist, then write a simple `example-skill.md` file with frontmatter declaring name, description, and allowed tools, followed by a plain-language prompt. Invoke it with `/example-skill` in Claude Code and watch it execute your instructions.
+
+## Gotchas
+
+**Tool allowlist is strict.** If your skill needs `Bash` but only declares `Edit`, Claude can't call it — the allowlist gates what that skill is permitted to do, even if Claude Code has those tools available otherwise. List every tool the skill will need.
+
+**Params are optional wiring, not validation.** If you declare a param called `target`, Claude sees it in the conversation but won't enforce it at runtime. Write guards into your prompt ("if target is not provided, ask the user").
+
+**Skills run in conversation context.** They inherit the current working directory, git status, and any prior context in this chat. If a skill needs to run in isolation, have it use an `isolation: "worktree"` agent call internally.
+
+**Don't duplicate CLAUDE.md rules into skills.** If `.claude/skills/deploy.md` instructs "always run security checks first", but `CLAUDE.md` says the same thing, you've split truth. Use CLAUDE.md for project-wide guardrails; skills for optional workflows that orchestrate them.
+
+**Parameter syntax is frontmatter YAML.** Each param needs `name`, `description`, and optionally `required: true` or `default: some-value`. If you skip the YAML and just reference `params` in prose, Claude won't see the structured intent.
