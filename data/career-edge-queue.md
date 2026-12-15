@@ -31,7 +31,7 @@ Format: `- [ ] [pillar] Title — pathway:485|482|186|190 — cross_link:/path`
 - [x] 2026-12-09 [ai-screening] How to file an OAIC complaint about AI hiring — and when it's worth it — pathway:485 — cross_link:/interview-prep
 - [x] 2026-12-13 [tools-deep-dive] MCP servers — the protocol every AU tech lead is suddenly asking about — pathway:485 — cross_link:/learn
 - [x] 2026-12-14 [fluency-without-debt] What "context engineering" means when an interviewer asks you about it — pathway:485 — cross_link:/learn
-- [ ] [interview-defence] The "explain a feature you built end-to-end" question — STAR + AI specifics — pathway:485 — cross_link:/interview-prep
+- [x] 2026-12-15 [interview-defence] The "explain a feature you built end-to-end" question — STAR + AI specifics — pathway:485 — cross_link:/interview-prep
 
 ---
 
