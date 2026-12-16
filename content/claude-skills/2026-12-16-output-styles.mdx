@@ -1,0 +1,60 @@
+---
+title: "Output styles — Tune verbosity"
+date: "2026-12-16"
+excerpt: "You'll learn how to adjust Claude's output verbosity—from concise single-sentence answers to detailed explanations—and how memory notes affect how much Claude explains itself. Matching output length to your task reduces wasted tokens while keeping responses useful, making your AI workflows more efficient and cost-effective."
+tags: ["Claude Code", "AI Workflow", "settings"]
+topics: ["outputStyle", "settings"]
+coverEmoji: "🌳"
+category: "settings"
+short_label: "Styles"
+tier: 2
+position:
+  x: 920
+  y: 320
+prerequisites:
+  - config-tune-claude-code
+docs_url: "https://code.claude.com/docs/en/settings"
+xp_reward: 30
+video_ids:
+  - ntDIxaeo3Wg
+  - uogzSxOw4LU
+auto_generated: true
+ai_enriched: true
+terminal_scenario:
+  prompt: 'Try the command for: Output styles — Tune verbosity'
+  hint: 'Need a nudge? The command starts with the symbol shown in the title.'
+  match: 'exact'
+  expectedInput: 'outputStyle'
+  successOutput: '✓ Recognised: outputStyle
+Good. Review the gotchas above before you use this in a real session.'
+quiz: [{"q":"Which command do you use to switch between output styles in Claude Code?","options":["/format","/output","/settings output","/style"],"answer":1,"explanation":"The /output command lets you switch between preset styles (concise, normal, verbose) or select custom styles you've configured in your Claude Code settings."},{"q":"When should you switch to verbose output style?","options":["When you need quick one-line answers","When debugging complex issues and need detailed reasoning","When working with strict bandwidth limits","When you're familiar with the codebase and want speed"],"answer":1,"explanation":"Verbose mode provides comprehensive explanations, detailed reasoning, and step-by-step breakdowns—ideal for understanding complex problems and debugging difficult issues."},{"q":"What happens to your conversation context when you switch output styles mid-session?","options":["Your entire history is cleared and you start fresh","Your conversation history is preserved; only future output formatting changes","Only the current turn is affected; previous context is lost","You must restart Claude Code for the change to take effect"],"answer":1,"explanation":"Switching output styles mid-session preserves all your conversation history and context—only the formatting and verbosity of your upcoming responses change based on the selected style."}]
+---
+## What it does
+
+Output styles control how verbose Claude Code is — what it explains, what it abbreviates, and how much context it repeats. Think of them as communication presets. By default, Claude Code is conversational and explanatory. But if you're in flow state, you might want terse responses. If you're onboarding someone, you might want more detail. Output styles let you tune that without asking for it every time.
+
+Claude Code ships with presets: **terse** (minimal explanation, focus on diffs), **conversational** (the default — context-aware narration), **educational** (thorough explanation of reasoning), and **reference** (structured like documentation). You can also define custom styles in `settings.json` to mix and match — say, "terse but always tell me the file path" or "concise unless I ask a question."
+
+## When to use it
+
+**Terse** when you're deep in a task and don't need handholding. It cuts the preamble, skips obvious context, and shows you what changed without the play-by-play.
+
+**Conversational** (default) for most work — it balances explanation with signal-to-noise, flagging what's novel or risky.
+
+**Educational** when you're learning unfamiliar code or teaching someone else — it explains its reasoning, shows trade-offs, and walks through the solution.
+
+**Custom styles** for recurring workflows. If you always want file paths but hate multi-paragraph summaries, define that once and switch with `/output-style myflow`.
+
+## Try it yourself
+
+Switch to terse mode and run a small task — `npm test` or a file edit — to see how the output changes. Then try `/output-style educational` on a question that asks Claude Code to explain something, and notice the extra reasoning. You can also open `settings.json` and add a custom style under the `output-styles` section to see how it feels.
+
+## Gotchas
+
+Output styles affect only Claude Code's narration, not tool calls or code generation. A terse style won't make a tool run differently or produce shorter code — it just tells Claude to explain less.
+
+Switching mid-session works, but your context doesn't reformat. If you switch from conversational to terse after a few messages, the earlier messages stay as-is; only new responses use the new style.
+
+Custom styles inherit from a base preset. If you don't specify a base, the custom style starts empty and you need to define every facet (verbosity for edits, error handling, summaries, etc.). Start with a preset as a base and tweak what you need.
+
+If you're debugging a problem and Claude Code's response doesn't have enough detail, check your current style — a terse style might be hiding the reasoning you need. Switch to educational temporarily, or use `/output-style conversational` to restore defaults.
