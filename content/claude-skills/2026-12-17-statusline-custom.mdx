@@ -1,0 +1,61 @@
+---
+title: "Custom status line"
+date: "2026-12-17"
+excerpt: "Learn how to customize Claude Code's status line to display real-time metrics, task progress, or session context at a glance. A tailored status line keeps critical AI workflow signals visible, letting you monitor agent runs and async work without leaving your editor."
+tags: ["Claude Code", "AI Workflow", "settings"]
+topics: ["statusLine", "settings"]
+coverEmoji: "🌳"
+category: "settings"
+short_label: "Status"
+tier: 2
+position:
+  x: 1120
+  y: 320
+prerequisites:
+  - config-tune-claude-code
+docs_url: "https://code.claude.com/docs/en/settings"
+xp_reward: 40
+video_ids:
+  - O_z9vDLgvoY
+  - eMZmDH3T2bY
+auto_generated: true
+ai_enriched: true
+terminal_scenario:
+  prompt: 'Try the command for: Custom status line'
+  hint: 'Need a nudge? The command starts with the symbol shown in the title.'
+  match: 'exact'
+  expectedInput: 'statusLine'
+  successOutput: '✓ Recognised: statusLine
+Good. Review the gotchas above before you use this in a real session.'
+quiz: [{"q":"In Claude Code, what does the custom status line display?","options":["Your active git branch and uncommitted changes","The output of a shell command you configure in settings.json","The current memory usage and CPU load","Recent files and editor navigation history"],"answer":1,"explanation":"The status line runs a shell command defined in your settings.json and displays its stdout output in a persistent bar in the Claude Code UI."},{"q":"How do you specify the shell command for the status line in Claude Code?","options":["By writing JavaScript in .claude/statusline.js","As a string value in the statusLine property in settings.json","By defining an async function that returns text","Through the CLAUDE_STATUSLINE environment variable"],"answer":1,"explanation":"You configure the shell command as a string in settings.json's statusLine property; Claude Code executes it and displays the output."},{"q":"Which command would be most useful in a custom status line?","options":["echo 'Status'","git status --porcelain | head -1 to show uncommitted changes","sleep 30 to test responsiveness","npm --version to check the npm installation"],"answer":1,"explanation":"Useful status line commands provide real-time development information like git status; static or slow commands clutter the interface without adding value."}]
+---
+## What it does
+
+The custom status line lets you run a shell command in your project directory and display its output in Claude Code's interface. You configure it in `settings.json` with a `statusLine` property that specifies a command to run, how often to refresh it, and how to format the result. The output appears in the status bar at the bottom of the editor, giving you constant visibility into project state without switching context.
+
+The command runs asynchronously and periodically—it doesn't block the UI or slow down your work. Claude Code parses the output and displays it in a compact format: you can show a simple string, or structure data as JSON for richer rendering (like color-coded status badges or progress bars).
+
+## When to use it
+
+A custom status line shines when you're watching something that changes during your session:
+
+- **Build status**: `npm run check` progress, test suite results, or type checker output
+- **Deployment state**: Current branch deploy status, staging environment health, or feature flag toggles
+- **Git state**: Unpushed commits, dirty working tree warnings, or branch divergence from main
+- **Environment info**: Active Node version, database connection status, or API server health
+
+Anything you'd normally Alt+Tab to check in another window becomes a glance in the status bar. It's especially useful during iterative development or while waiting for CI to complete.
+
+## Try it yourself
+
+Open `.claude/settings.json` and add a `statusLine` block with a simple command like `echo "✓ Ready"` or `git status --short | wc -l` to see it in action. If you want guidance on structuring the command and refresh interval, run `/statusline-setup` in Claude Code—it'll walk you through the configuration and show examples tailored to common workflows.
+
+## Gotchas
+
+**Command output limits**: The status line is compact real estate. Keep command output short (under 100 characters ideally) or format it as JSON for structured display. Long raw text will truncate or wrap awkwardly.
+
+**Refresh rate cadence**: Avoid intervals shorter than a few seconds—too-frequent runs can pile up processes or create noise. If your command is slow (like a full `npm run check`), use a longer interval or a faster proxy command that just checks file timestamps.
+
+**Shell quirks**: The command runs in your project directory with your user's shell. Use absolute paths or be explicit about working directory. If you use shell features like pipes or conditionals, wrap them in `bash -c "your command"` or `sh -c "your command"` to ensure they work across different shells.
+
+**No secrets in display**: Remember the status line is visible in recordings or screenshots. Never echo API keys, tokens, or passwords—use it for public state only.
