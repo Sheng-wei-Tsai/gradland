@@ -71,6 +71,7 @@ export async function fetchIAFeed(limit = 12): Promise<IAFeedItem[]> {
     const res = await fetch(FEED_URL, {
       next: { revalidate: 21600 },
       headers: { 'User-Agent': 'gradland/1.0 (AU IT career site; RSS reader)' },
+      signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) return [];
 
