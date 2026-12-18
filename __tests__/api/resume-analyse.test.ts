@@ -1,6 +1,6 @@
+// @vitest-environment node
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync } from 'fs';
 import { NextRequest, NextResponse } from 'next/server';
 
 // ── Subscription mock ─────────────────────────────────────────────────────────
@@ -13,284 +13,179 @@ vi.mock('@/lib/subscription', () => ({
   checkEndpointRateLimit: mockCheckEndpointRateLimit,
   recordUsage:            mockRecordUsage,
   rateLimitResponse: () =>
-    new Response(
-      JSON.stringify({ error: 'Rate limit exceeded.', code: 'RATE_LIMIT_EXCEEDED' }),
-      { status: 429, headers: { 'content-type': 'application/json' } },
-    ),
+    new Response(JSON.stringify({ error: 'Rate limit exceeded.' }), { status: 429, headers: { 'content-type': 'application/json' } }),
 }));
 
-// ── Supabase mock ─────────────────────────────────────────────────────────────
-const mockInsertThen = vi.fn();
-const mockInsert     = vi.fn().mockReturnValue({ then: mockInsertThen });
-const mockFrom       = vi.fn().mockReturnValue({ insert: mockInsert });
+// ── Supabase mock: chainable builder that resolves to a configurable result ──
+let previousRow: unknown = null;
+const mockInsert = vi.fn();
+let insertResult: { error: { message: string } | null } = { error: null };
+
+function chain(result: unknown) {
+  const b: Record<string, unknown> = {};
+  for (const m of ['select', 'eq', 'gt', 'gte', 'or', 'order', 'limit']) b[m] = () => b;
+  b.maybeSingle = () => Promise.resolve(result);
+  b.then = (resolve: (v: unknown) => unknown) => resolve(result);
+  return b;
+}
 
 vi.mock('@/lib/auth-server', () => ({
-  createSupabaseService: vi.fn().mockReturnValue({ from: mockFrom }),
+  createSupabaseService: vi.fn().mockReturnValue({
+    from: (table: string) => table === 'resume_analyses'
+      ? { ...chain({ data: previousRow, error: null }), insert: (row: unknown) => { mockInsert(row); return { then: (cb: (r: unknown) => void) => cb(insertResult) }; } }
+      : chain({ data: [], error: null }),          // scraped_jobs → baseline demand
+  }),
 }));
 
 // ── Anthropic mock ────────────────────────────────────────────────────────────
 const mockMessagesCreate = vi.fn();
-
 vi.mock('@anthropic-ai/sdk', () => ({
-  default: vi.fn(function MockAnthropic() {
-    return { messages: { create: mockMessagesCreate } };
-  }),
+  default: vi.fn(function MockAnthropic() { return { messages: { create: mockMessagesCreate } }; }),
 }));
 
 const { POST } = await import('@/app/api/resume-analyse/route');
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-// A real resume PDF, so text extraction and the rule-based checks run for real.
-const RESUME_PDF = readFileSync(join(process.cwd(), 'evals/resume-analyser/fixtures/strong-au-grad.pdf'));
-// A valid PDF with one blank page: no text layer, like a scanned resume.
-const BLANK_PDF = `%PDF-1.4
-1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj
-2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj
-3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj
-trailer<</Root 1 0 R>>
-%%EOF`;
+const FIXTURE = readFileSync('evals/resume-analyser/fixtures/no-metrics-duties.pdf');
+const pdf = (bytes: Uint8Array = FIXTURE) => new File([bytes], 'resume.pdf', { type: 'application/pdf' });
 
-function makePdfFile(sizeBytes?: number): File {
-  const body = sizeBytes === undefined ? new Uint8Array(RESUME_PDF) : new Uint8Array(sizeBytes);
-  return new File([body], 'resume.pdf', { type: 'application/pdf' });
-}
-
-function makeRequest(file: File | null): NextRequest {
+function makeRequest(file: File | null, fields: Record<string, string> = {}): NextRequest {
   const req = new NextRequest('http://localhost/api/resume-analyse', { method: 'POST' });
-  const fd  = new FormData();
+  const fd = new FormData();
   if (file) fd.append('resume', file);
+  for (const [k, v] of Object.entries(fields)) fd.append(k, v);
   vi.spyOn(req, 'formData').mockResolvedValue(fd);
   return req;
 }
 
-const rated = (rating: number, quote: string) => ({ rating, evidence: [quote], feedback: 'Specific feedback.' });
-// Ratings add up to 12 of 15, so the content score is 80. strong-au-grad passes every check.
-const validModelOutput = {
-  summary: 'A solid resume for the AU market.',
-  criteria: {
-    impact:         rated(3, 'Cut median page load from 2.9s to 1.5s (48%) by adding PostgreSQL indexes and caching'),
-    technical:      rated(2, 'Set up GitHub Actions CI with 140 Jest tests'),
-    skillsEvidence: rated(2, 'Built a FastAPI service'),
-    clarity:        rated(2, 'Led a team of 40 engineers at Google'),
-    targeting:      rated(3, 'Graduate software engineer'),
-  },
-  strengths:     [{ point: 'Quantified achievements', evidence: ['raised module coverage from 41% to 78%'] }],
-  actionItems:   [{ priority: 'medium', action: 'Add a LinkedIn link' }],
-  topRolesMatch: ['Software Engineer'],
-  missingSkills: [],
-};
-const modelReply = (output: unknown) => ({
-  content: [{ type: 'text', text: JSON.stringify(output) }],
+const coachReply = (payload: unknown) => ({
+  content: [{ type: 'text', text: JSON.stringify(payload) }],
+  usage: { input_tokens: 500, output_tokens: 200 },
   stop_reason: 'end_turn',
-  usage: { input_tokens: 4000, output_tokens: 600 },
 });
 
 const validAuth = { user: { id: 'u1' } };
 
 describe('POST /api/resume-analyse', () => {
-  it('returns 401 without session', async () => {
-    mockRequireSubscription.mockResolvedValueOnce(
-      NextResponse.json(
-        { error: 'Authentication required', code: 'UNAUTHENTICATED' },
-        { status: 401 },
-      ),
-    );
-    const res = await POST(makeRequest(makePdfFile()));
-    expect(res.status).toBe(401);
+  beforeEach(() => {
+    vi.clearAllMocks();
+    previousRow = null;
+    insertResult = { error: null };
+    mockCheckEndpointRateLimit.mockResolvedValue(true);
+    delete process.env.ANTHROPIC_API_KEY;
   });
 
-  it('returns 403 SUBSCRIPTION_REQUIRED without active plan', async () => {
-    mockRequireSubscription.mockResolvedValueOnce(
-      NextResponse.json(
-        { error: 'Subscription required', code: 'SUBSCRIPTION_REQUIRED' },
-        { status: 403 },
-      ),
-    );
-    const res  = await POST(makeRequest(makePdfFile()));
-    expect(res.status).toBe(403);
-    const body = await res.json();
-    expect(body.code).toBe('SUBSCRIPTION_REQUIRED');
+  it('returns 401 without a session', async () => {
+    mockRequireSubscription.mockResolvedValueOnce(NextResponse.json({ error: 'Unauthorized' }, { status: 401 }));
+    expect((await POST(makeRequest(pdf()))).status).toBe(401);
   });
 
-  describe('authenticated requests', () => {
-    beforeEach(() => {
-      mockRequireSubscription.mockResolvedValue(validAuth);
-      mockCheckEndpointRateLimit.mockResolvedValue(true);
-    });
+  it('returns 403 without an active plan', async () => {
+    mockRequireSubscription.mockResolvedValueOnce(NextResponse.json({ code: 'SUBSCRIPTION_REQUIRED' }, { status: 403 }));
+    expect((await POST(makeRequest(pdf()))).status).toBe(403);
+  });
 
-    it('returns 429 when endpoint rate limit is reached', async () => {
+  describe('authenticated', () => {
+    beforeEach(() => mockRequireSubscription.mockResolvedValue(validAuth));
+
+    it('returns 429 when the endpoint limit is reached', async () => {
       mockCheckEndpointRateLimit.mockResolvedValueOnce(false);
-      const res = await POST(makeRequest(makePdfFile()));
-      expect(res.status).toBe(429);
+      expect((await POST(makeRequest(pdf()))).status).toBe(429);
     });
 
-    it('returns 503 when ANTHROPIC_API_KEY is missing', async () => {
-      const saved = process.env.ANTHROPIC_API_KEY;
-      delete process.env.ANTHROPIC_API_KEY;
-      const res  = await POST(makeRequest(makePdfFile()));
-      process.env.ANTHROPIC_API_KEY = saved;
-      expect(res.status).toBe(503);
-      const body = await res.json();
-      expect(body.error).toContain('not configured');
+    it('validates the upload', async () => {
+      expect((await POST(makeRequest(null))).status).toBe(400);
+      expect((await POST(makeRequest(new File(['x'], 'r.docx', { type: 'application/msword' })))).status).toBe(400);
+      expect((await POST(makeRequest(pdf(new Uint8Array(5 * 1024 * 1024 + 1))))).status).toBe(400);
     });
 
-    it('returns 400 when request body is not multipart/form-data', async () => {
-      const req = new NextRequest('http://localhost/api/resume-analyse', { method: 'POST' });
-      vi.spyOn(req, 'formData').mockRejectedValue(new TypeError('invalid form data'));
-      const res  = await POST(req);
-      expect(res.status).toBe(400);
-      const body = await res.json();
-      expect(body.error).toBeTruthy();
-    });
-
-    it('returns 400 when no file is provided', async () => {
-      const res  = await POST(makeRequest(null));
-      expect(res.status).toBe(400);
-      const body = await res.json();
-      expect(body.error).toBeTruthy();
-    });
-
-    it('returns 400 for a non-PDF file type', async () => {
-      const docx = new File([new Uint8Array(100)], 'resume.docx', {
-        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      });
-      const res  = await POST(makeRequest(docx));
-      expect(res.status).toBe(400);
-      const body = await res.json();
-      expect(body.error).toContain('PDF');
-    });
-
-    it('returns 400 for a file larger than 5 MB', async () => {
-      const res  = await POST(makeRequest(makePdfFile(6 * 1024 * 1024)));
-      expect(res.status).toBe(400);
-      const body = await res.json();
-      expect(body.error).toContain('5 MB');
-    });
-
-    it('returns 502 when Anthropic API throws', async () => {
-      mockRecordUsage.mockClear();
-      mockMessagesCreate.mockRejectedValueOnce(new Error('Service unavailable'));
-      const res = await POST(makeRequest(makePdfFile()));
-      expect(res.status).toBe(502);
+    it('returns 422 with advice when the PDF has no readable text layer', async () => {
+      const res = await POST(makeRequest(pdf(new Uint8Array(2048))));
+      expect(res.status).toBe(422);
+      expect((await res.json()).error).toMatch(/text PDF/);
       expect(mockRecordUsage).not.toHaveBeenCalled();
     });
 
-    it('returns 500 when Anthropic returns malformed JSON', async () => {
-      mockMessagesCreate.mockResolvedValueOnce({
-        ...modelReply('x'), content: [{ type: 'text', text: 'not-valid-json' }],
-      });
-      const res = await POST(makeRequest(makePdfFile()));
-      expect(res.status).toBe(500);
-    });
-
-    it('returns 200 with a score computed from the ratings and the checks', async () => {
-      mockMessagesCreate.mockResolvedValueOnce(modelReply(validModelOutput));
-      const res  = await POST(makeRequest(makePdfFile()));
+    it('scores without an API key — the score never depends on the model', async () => {
+      const res = await POST(makeRequest(pdf()));
       expect(res.status).toBe(200);
       const body = await res.json();
-      expect(body.contentScore).toBe(80);
-      expect(body.checksScore).toBe(100);
-      expect(body.overallScore).toBe(80);
-      expect(body.scoreLabel).toBe('Strong');
-      expect(body.interviewReadiness).toBe('Ready to apply now');
-      expect(body.checks).toHaveLength(17);
-      // the invented quote is flagged; the other five are in the PDF text
-      expect(body.quotesFound).toEqual({ found: 5, total: 6 });
-      const clarity = body.criteria.find((c: { id: string }) => c.id === 'clarity');
-      expect(clarity.evidence[0].found).toBe(false);
-    });
-
-    it('returns 422 without calling Claude when the PDF has no text', async () => {
-      mockMessagesCreate.mockClear();
-      mockRecordUsage.mockClear();
-      const blank = new File([BLANK_PDF], 'scan.pdf', { type: 'application/pdf' });
-      const res = await POST(makeRequest(blank));
-      expect(res.status).toBe(422);
-      expect((await res.json()).code).toBe('no-text');
+      expect(body.coaching).toBeNull();
+      expect(body.report.version).toMatch(/^\d{4}\.\d{2}-\d+$/);
+      expect(body.report.score).toBeGreaterThanOrEqual(30);
+      expect(body.report.score).toBeLessThanOrEqual(68);
+      expect(body.report.criteria.find((c: { id: string }) => c.id === 'quantified').measured).toMatch(/0 of 7 bullets/);
       expect(mockMessagesCreate).not.toHaveBeenCalled();
-      expect(mockRecordUsage).not.toHaveBeenCalled();
-    });
-
-    it('returns 400 when the file is not a readable PDF', async () => {
-      mockMessagesCreate.mockClear();
-      const res = await POST(makeRequest(makePdfFile(1024)));
-      expect(res.status).toBe(400);
-      expect(mockMessagesCreate).not.toHaveBeenCalled();
-    });
-
-    it('returns 500 when the model output does not match the schema', async () => {
-      mockMessagesCreate.mockResolvedValueOnce(modelReply({ ...validModelOutput, criteria: {} }));
-      const res = await POST(makeRequest(makePdfFile()));
-      expect(res.status).toBe(500);
-    });
-
-    it('stores checks and content scores, not the PDF', async () => {
-      mockInsert.mockClear();
-      mockMessagesCreate.mockResolvedValueOnce(modelReply(validModelOutput));
-      await POST(makeRequest(makePdfFile()));
-      expect(mockInsert).toHaveBeenCalledWith({
-        user_id: 'u1', overall_score: 80, format_score: 100, content_score: 80, market_fit_score: null,
-      });
-    });
-
-    it('calls recordUsage after successful analysis', async () => {
-      mockRecordUsage.mockClear();
-      mockMessagesCreate.mockResolvedValueOnce({
-        ...modelReply(validModelOutput),
-      });
-      await POST(makeRequest(makePdfFile()));
       expect(mockRecordUsage).toHaveBeenCalledWith('u1', 'resume-analyse');
     });
 
-    it('does not call recordUsage when analysis JSON is malformed', async () => {
-      mockRecordUsage.mockClear();
-      mockMessagesCreate.mockResolvedValueOnce({
-        ...modelReply('x'), content: [{ type: 'text', text: 'not-valid-json' }],
-      });
-      await POST(makeRequest(makePdfFile()));
-      expect(mockRecordUsage).not.toHaveBeenCalled();
+    it('uses the requested role and level', async () => {
+      const body = await (await POST(makeRequest(pdf(), { role: 'data-engineer', level: 'senior' }))).json();
+      expect(body.report.role.id).toBe('data-engineer');
+      expect(body.report.level).toBe('senior');
+      expect(body.inferredRoleId).toBe('software-engineer');
     });
 
-    it('logs console.error when insert returns a Supabase error', async () => {
-      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      mockInsertThen.mockImplementationOnce((cb: (r: { error: { message: string } }) => void) =>
-        cb({ error: { message: 'unique constraint violation' } }),
-      );
-      mockMessagesCreate.mockResolvedValueOnce({
-        ...modelReply(validModelOutput),
-      });
-      await POST(makeRequest(makePdfFile()));
-      expect(errorSpy).toHaveBeenCalledWith(
-        '[resume-analyse] insert failed:',
-        'unique constraint violation',
-      );
-      errorSpy.mockRestore();
+    it('ignores an unknown role or level', async () => {
+      const body = await (await POST(makeRequest(pdf(), { role: 'astronaut', level: 'ceo' }))).json();
+      expect(body.report.role.id).toBe('software-engineer');
+      expect(body.report.level).toBe('graduate');
     });
 
-    it('calls Anthropic with claude-haiku-5-5 (thinking off) and a base64 PDF document', async () => {
-      mockMessagesCreate.mockResolvedValueOnce({
-        ...modelReply(validModelOutput),
-      });
-      await POST(makeRequest(makePdfFile()));
-      expect(mockMessagesCreate).toHaveBeenCalledWith(
-        expect.objectContaining({
-          model: 'claude-haiku-5-5',
-          thinking: { type: 'disabled' },
-          messages: expect.arrayContaining([
-            expect.objectContaining({
-              content: expect.arrayContaining([
-                expect.objectContaining({
-                  type: 'document',
-                  source: expect.objectContaining({
-                    type:       'base64',
-                    media_type: 'application/pdf',
-                  }),
-                }),
-              ]),
-            }),
-          ]),
-        }),
-      );
+    it('adds validated coaching and drops rewrites that invent numbers', async () => {
+      process.env.ANTHROPIC_API_KEY = 'sk-test';
+      mockMessagesCreate.mockResolvedValueOnce(coachReply({
+        rewrites: [
+          { before: 'Responsible for fixing bugs', after: 'Fixed [N] production bugs in the claims system, cutting open defects by [X]%', why: 'Outcome plus metric slots' },
+          { before: 'Helped with testing', after: 'Tested 40 releases and cut regressions by 30%', why: 'Invented figures' },
+        ],
+        summary: 'Software developer with 2 years building Java and Spring systems.',
+      }));
+      const body = await (await POST(makeRequest(pdf()))).json();
+      expect(body.coaching.rewrites).toHaveLength(1);
+      expect(body.coaching.rewrites[0].after).toMatch(/^Fixed \[N\]/);
+      expect(body.coaching.summary).toMatch(/2 years/);
+    });
+
+    it('sends the model text bullets only (no PDF), with thinking off', async () => {
+      process.env.ANTHROPIC_API_KEY = 'sk-test';
+      mockMessagesCreate.mockResolvedValueOnce(coachReply({ rewrites: [], summary: null }));
+      await POST(makeRequest(pdf()));
+      const req = mockMessagesCreate.mock.calls[0][0];
+      expect(req.model).toBe('claude-haiku-5-5');
+      expect(req.thinking).toEqual({ type: 'disabled' });
+      expect(typeof req.messages[0].content).toBe('string');
+      expect(req.messages[0].content).toMatch(/<resume_bullets>/);
+    });
+
+    it('still returns the report when coaching fails', async () => {
+      process.env.ANTHROPIC_API_KEY = 'sk-test';
+      mockMessagesCreate.mockRejectedValueOnce(new Error('overloaded'));
+      const res = await POST(makeRequest(pdf()));
+      expect(res.status).toBe(200);
+      expect((await res.json()).coaching).toBeNull();
+    });
+
+    it('stores points per criterion (no resume text) with the rubric version', async () => {
+      await POST(makeRequest(pdf()));
+      const row = mockInsert.mock.calls[0][0];
+      expect(row).toMatchObject({ user_id: 'u1', rubric_version: expect.any(String), target_role: 'software-engineer' });
+      expect(row.criteria[0]).toEqual({ id: expect.any(String), earned: expect.any(Number), weight: expect.any(Number) });
+      expect(JSON.stringify(row)).not.toMatch(/Responsible for/);
+    });
+
+    it('logs when the insert fails but still answers', async () => {
+      insertResult = { error: { message: 'column missing' } };
+      const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      expect((await POST(makeRequest(pdf()))).status).toBe(200);
+      expect(spy).toHaveBeenCalledWith('[resume-analyse] insert failed:', 'column missing');
+      spy.mockRestore();
+    });
+
+    it('returns the previous score for progress tracking', async () => {
+      previousRow = { overall_score: 40, analysed_at: '2026-12-01T00:00:00Z', rubric_version: 'x', criteria: [{ id: 'quantified', earned: 0 }] };
+      const body = await (await POST(makeRequest(pdf()))).json();
+      expect(body.previous).toEqual({ score: 40, analysedAt: '2026-12-01T00:00:00Z', criteria: [{ id: 'quantified', earned: 0 }] });
     });
   });
 });

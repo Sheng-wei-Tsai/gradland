@@ -1,9 +1,21 @@
 name: Scrape AU IT Jobs
 
+# The single job ingestion pipeline: every source → public.scraped_jobs.
+# /api/jobs and the /jobs page read only that table (newest first).
+#
+# Secrets (repo Settings → Secrets and variables → Actions):
+#   NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY — required
+#   ADZUNA_APP_ID, ADZUNA_APP_KEY — Adzuna (free key, developer.adzuna.com)
+#   RAPIDAPI_KEY                  — JSearch (free plan ≈ 100 requests/month)
+#   JOOBLE_API_KEY                — optional
+# A source whose key is missing is skipped with a warning; the per-source
+# table in the run summary shows what each source contributed.
+
 on:
   schedule:
-    - cron: '0 20 * * *'  # 6am AEST (UTC+10) daily
-  workflow_dispatch: {}    # manual trigger from GitHub UI
+    - cron: '0 20 * * *'  # 06:00 AEST — full run incl. JSearch
+    - cron: '0 8 * * *'   # 18:00 AEST — refresh without JSearch (quota)
+  workflow_dispatch: {}
 
 permissions:
   contents: read
@@ -15,7 +27,7 @@ concurrency:
 jobs:
   scrape:
     runs-on: ubuntu-latest
-    timeout-minutes: 30    # Apify actors can take up to 10 min each
+    timeout-minutes: 30
 
     steps:
       - uses: actions/checkout@v5
@@ -28,12 +40,13 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Scrape AU IT jobs (Greenhouse + Lever + Workday + Ashby + Smartrec + APS + Hatch + Jora + ACS + 80kh)
+      - name: Ingest AU IT jobs (employer ATS boards + ACS + Adzuna + JSearch + remote boards)
         env:
           NEXT_PUBLIC_SUPABASE_URL:  ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
-          # APIFY is now opt-in fallback only. Free direct ATS APIs cover Workday + Ashby.
-          # To re-enable as fallback (e.g. if a Workday tenant blocks direct fetch):
-          #   APIFY_API_KEY:        ${{ secrets.APIFY_API_KEY }}
-          #   USE_APIFY_FALLBACK:   'true'
+          ADZUNA_APP_ID:             ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY:            ${{ secrets.ADZUNA_APP_KEY }}
+          RAPIDAPI_KEY:              ${{ secrets.RAPIDAPI_KEY }}
+          JOOBLE_API_KEY:            ${{ secrets.JOOBLE_API_KEY }}
+          JSEARCH_QUERIES:           ${{ github.event.schedule == '0 8 * * *' && '0' || '3' }}
         run: npx tsx scripts/scrape-au-jobs.ts

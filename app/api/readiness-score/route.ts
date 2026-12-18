@@ -152,8 +152,10 @@ export async function GET() {
   const band = getBand(score);
   const boost = boostAction(components, role);
 
-  // Upsert daily snapshot (fire-and-forget)
-  sb.from('readiness_snapshots').upsert(
+  // Upsert daily snapshot (fire-and-forget). Skip users with no activity at
+  // all: an all-zero row carries no information, and recording one on every
+  // dashboard visit filled the table with nothing but zeros.
+  if (score > 0) sb.from('readiness_snapshots').upsert(
     {
       user_id:         user.id,
       score,

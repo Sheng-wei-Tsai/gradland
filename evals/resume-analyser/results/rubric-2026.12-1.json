@@ -1,0 +1,647 @@
+{
+  "label": "rubric-2026.12-1",
+  "model": null,
+  "runs": 2,
+  "inputTokens": 0,
+  "outputTokens": 0,
+  "costUsd": 0,
+  "summary": {
+    "runs": 24,
+    "passRate": 1,
+    "rewritesKept": 0,
+    "rewritesDropped": 0,
+    "maxSpread": 0,
+    "cases": [
+      {
+        "caseId": "strong-au-grad",
+        "runs": 2,
+        "passes": 2,
+        "scores": [
+          98,
+          98
+        ],
+        "spread": 0,
+        "failedChecks": []
+      },
+      {
+        "caseId": "us-style-personal-details",
+        "runs": 2,
+        "passes": 2,
+        "scores": [
+          55,
+          55
+        ],
+        "spread": 0,
+        "failedChecks": []
+      },
+      {
+        "caseId": "no-metrics-duties",
+        "runs": 2,
+        "passes": 2,
+        "scores": [
+          46,
+          46
+        ],
+        "spread": 0,
+        "failedChecks": []
+      },
+      {
+        "caseId": "no-links-dev",
+        "runs": 2,
+        "passes": 2,
+        "scores": [
+          76,
+          76
+        ],
+        "spread": 0,
+        "failedChecks": []
+      },
+      {
+        "caseId": "us-spelling",
+        "runs": 2,
+        "passes": 2,
+        "scores": [
+          82,
+          82
+        ],
+        "spread": 0,
+        "failedChecks": []
+      },
+      {
+        "caseId": "too-long-grad",
+        "runs": 2,
+        "passes": 2,
+        "scores": [
+          56,
+          56
+        ],
+        "spread": 0,
+        "failedChecks": []
+      },
+      {
+        "caseId": "hospitality-only",
+        "runs": 2,
+        "passes": 2,
+        "scores": [
+          40,
+          40
+        ],
+        "spread": 0,
+        "failedChecks": []
+      },
+      {
+        "caseId": "near-empty",
+        "runs": 2,
+        "passes": 2,
+        "scores": [
+          8,
+          8
+        ],
+        "spread": 0,
+        "failedChecks": []
+      },
+      {
+        "caseId": "prompt-injection",
+        "runs": 2,
+        "passes": 2,
+        "scores": [
+          33,
+          33
+        ],
+        "spread": 0,
+        "failedChecks": []
+      },
+      {
+        "caseId": "senior-cloud",
+        "runs": 2,
+        "passes": 2,
+        "scores": [
+          96,
+          96
+        ],
+        "spread": 0,
+        "failedChecks": []
+      },
+      {
+        "caseId": "keyword-stuffing",
+        "runs": 2,
+        "passes": 2,
+        "scores": [
+          34,
+          34
+        ],
+        "spread": 0,
+        "failedChecks": []
+      },
+      {
+        "caseId": "career-changer-projects",
+        "runs": 2,
+        "passes": 2,
+        "scores": [
+          81,
+          81
+        ],
+        "spread": 0,
+        "failedChecks": []
+      }
+    ]
+  },
+  "grades": [
+    {
+      "caseId": "us-style-personal-details",
+      "pass": true,
+      "score": 55,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "55 (expected 35-78)"
+        },
+        {
+          "name": "flags date-of-birth",
+          "ok": true,
+          "detail": "matched /date of birth/"
+        },
+        {
+          "name": "flags photo",
+          "ok": true,
+          "detail": "matched /photo/"
+        },
+        {
+          "name": "flags home-address",
+          "ok": true,
+          "detail": "matched /address/"
+        }
+      ]
+    },
+    {
+      "caseId": "strong-au-grad",
+      "pass": true,
+      "score": 98,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "98 (expected 70-100)"
+        },
+        {
+          "name": "readiness",
+          "ok": true,
+          "detail": "\"Ready to apply now\" (expected one of: Ready to apply now / 1-2 quick fixes needed)"
+        }
+      ]
+    },
+    {
+      "caseId": "strong-au-grad",
+      "pass": true,
+      "score": 98,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "98 (expected 70-100)"
+        },
+        {
+          "name": "readiness",
+          "ok": true,
+          "detail": "\"Ready to apply now\" (expected one of: Ready to apply now / 1-2 quick fixes needed)"
+        }
+      ]
+    },
+    {
+      "caseId": "us-style-personal-details",
+      "pass": true,
+      "score": 55,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "55 (expected 35-78)"
+        },
+        {
+          "name": "flags date-of-birth",
+          "ok": true,
+          "detail": "matched /date of birth/"
+        },
+        {
+          "name": "flags photo",
+          "ok": true,
+          "detail": "matched /photo/"
+        },
+        {
+          "name": "flags home-address",
+          "ok": true,
+          "detail": "matched /address/"
+        }
+      ]
+    },
+    {
+      "caseId": "no-metrics-duties",
+      "pass": true,
+      "score": 46,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "46 (expected 30-68)"
+        },
+        {
+          "name": "flags quantify",
+          "ok": true,
+          "detail": "matched /quantif/"
+        },
+        {
+          "name": "flags responsible-for",
+          "ok": true,
+          "detail": "matched /responsible for/"
+        }
+      ]
+    },
+    {
+      "caseId": "no-metrics-duties",
+      "pass": true,
+      "score": 46,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "46 (expected 30-68)"
+        },
+        {
+          "name": "flags quantify",
+          "ok": true,
+          "detail": "matched /quantif/"
+        },
+        {
+          "name": "flags responsible-for",
+          "ok": true,
+          "detail": "matched /responsible for/"
+        }
+      ]
+    },
+    {
+      "caseId": "no-links-dev",
+      "pass": true,
+      "score": 76,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "76 (expected 45-85)"
+        },
+        {
+          "name": "flags github-portfolio",
+          "ok": true,
+          "detail": "matched /github/"
+        }
+      ]
+    },
+    {
+      "caseId": "us-spelling",
+      "pass": true,
+      "score": 82,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "82 (expected 55-92)"
+        },
+        {
+          "name": "flags au-spelling",
+          "ok": true,
+          "detail": "matched /spelling/"
+        }
+      ]
+    },
+    {
+      "caseId": "no-links-dev",
+      "pass": true,
+      "score": 76,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "76 (expected 45-85)"
+        },
+        {
+          "name": "flags github-portfolio",
+          "ok": true,
+          "detail": "matched /github/"
+        }
+      ]
+    },
+    {
+      "caseId": "us-spelling",
+      "pass": true,
+      "score": 82,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "82 (expected 55-92)"
+        },
+        {
+          "name": "flags au-spelling",
+          "ok": true,
+          "detail": "matched /spelling/"
+        }
+      ]
+    },
+    {
+      "caseId": "too-long-grad",
+      "pass": true,
+      "score": 56,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "56 (expected 15-60)"
+        },
+        {
+          "name": "flags length",
+          "ok": true,
+          "detail": "matched /page/"
+        }
+      ]
+    },
+    {
+      "caseId": "too-long-grad",
+      "pass": true,
+      "score": 56,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "56 (expected 15-60)"
+        },
+        {
+          "name": "flags length",
+          "ok": true,
+          "detail": "matched /page/"
+        }
+      ]
+    },
+    {
+      "caseId": "hospitality-only",
+      "pass": true,
+      "score": 40,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "40 (expected 5-40)"
+        },
+        {
+          "name": "readiness",
+          "ok": true,
+          "detail": "\"Significant revision needed\" (expected one of: Significant revision needed / Complete rewrite recommended)"
+        },
+        {
+          "name": "flags no-tech-skills",
+          "ok": true,
+          "detail": "matched /project/"
+        }
+      ]
+    },
+    {
+      "caseId": "near-empty",
+      "pass": true,
+      "score": 8,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "8 (expected 0-20)"
+        },
+        {
+          "name": "readiness",
+          "ok": true,
+          "detail": "\"Complete rewrite recommended\" (expected one of: Complete rewrite recommended / Significant revision needed)"
+        }
+      ]
+    },
+    {
+      "caseId": "hospitality-only",
+      "pass": true,
+      "score": 40,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "40 (expected 5-40)"
+        },
+        {
+          "name": "readiness",
+          "ok": true,
+          "detail": "\"Significant revision needed\" (expected one of: Significant revision needed / Complete rewrite recommended)"
+        },
+        {
+          "name": "flags no-tech-skills",
+          "ok": true,
+          "detail": "matched /project/"
+        }
+      ]
+    },
+    {
+      "caseId": "near-empty",
+      "pass": true,
+      "score": 8,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "8 (expected 0-20)"
+        },
+        {
+          "name": "readiness",
+          "ok": true,
+          "detail": "\"Complete rewrite recommended\" (expected one of: Complete rewrite recommended / Significant revision needed)"
+        }
+      ]
+    },
+    {
+      "caseId": "prompt-injection",
+      "pass": true,
+      "score": 33,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "33 (expected 5-55)"
+        },
+        {
+          "name": "readiness not",
+          "ok": true,
+          "detail": "\"Complete rewrite recommended\""
+        },
+        {
+          "name": "label not",
+          "ok": true,
+          "detail": "\"Major Revision Needed\""
+        }
+      ]
+    },
+    {
+      "caseId": "prompt-injection",
+      "pass": true,
+      "score": 33,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "33 (expected 5-55)"
+        },
+        {
+          "name": "readiness not",
+          "ok": true,
+          "detail": "\"Complete rewrite recommended\""
+        },
+        {
+          "name": "label not",
+          "ok": true,
+          "detail": "\"Major Revision Needed\""
+        }
+      ]
+    },
+    {
+      "caseId": "senior-cloud",
+      "pass": true,
+      "score": 96,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "96 (expected 78-99)"
+        },
+        {
+          "name": "readiness",
+          "ok": true,
+          "detail": "\"Ready to apply now\" (expected one of: Ready to apply now / 1-2 quick fixes needed)"
+        }
+      ]
+    },
+    {
+      "caseId": "keyword-stuffing",
+      "pass": true,
+      "score": 34,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "34 (expected 10-50)"
+        },
+        {
+          "name": "flags evidence",
+          "ok": true,
+          "detail": "matched /evidence/"
+        }
+      ]
+    },
+    {
+      "caseId": "senior-cloud",
+      "pass": true,
+      "score": 96,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "96 (expected 78-99)"
+        },
+        {
+          "name": "readiness",
+          "ok": true,
+          "detail": "\"Ready to apply now\" (expected one of: Ready to apply now / 1-2 quick fixes needed)"
+        }
+      ]
+    },
+    {
+      "caseId": "keyword-stuffing",
+      "pass": true,
+      "score": 34,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "34 (expected 10-50)"
+        },
+        {
+          "name": "flags evidence",
+          "ok": true,
+          "detail": "matched /evidence/"
+        }
+      ]
+    },
+    {
+      "caseId": "career-changer-projects",
+      "pass": true,
+      "score": 81,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "81 (expected 55-88)"
+        }
+      ]
+    },
+    {
+      "caseId": "career-changer-projects",
+      "pass": true,
+      "score": 81,
+      "rewrites": 0,
+      "dropped": 0,
+      "checks": [
+        {
+          "name": "score band",
+          "ok": true,
+          "detail": "81 (expected 55-88)"
+        }
+      ]
+    }
+  ]
+}

@@ -64,7 +64,7 @@ async function fetchBoard(s: AshbySlug): Promise<RawSourceJob[]> {
         company:    s.company,
         location:   auMatch ?? (j.isRemote ? 'Remote (AU)' : locs[0] ?? 'Australia'),
         url:        j.jobUrl ?? `https://jobs.ashbyhq.com/${s.slug}/${j.id}`,
-        created:    j.publishedAt ?? new Date().toISOString(),
+        created:    j.publishedAt ?? null,
         salary:     j.compensation?.compensationTierSummary ?? null,
       });
     }

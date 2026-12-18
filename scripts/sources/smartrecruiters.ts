@@ -58,7 +58,7 @@ async function fetchCompany(s: SrSlug): Promise<RawSourceJob[]> {
         company:    s.company,
         location:   loc,
         url:        p.applyUrl ?? `https://jobs.smartrecruiters.com/${s.slug}/${p.id}`,
-        created:    p.releasedDate ?? new Date().toISOString(),
+        created:    p.releasedDate ?? null,
       });
     }
     return out;
