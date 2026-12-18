@@ -93,7 +93,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'OpenAI API not configured' }, { status: 503 });
   }
 
-  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 25_000, maxRetries: 1 });
 
   // All four fields are user-supplied. Wrap each in a nonce fence so the
   // model can tell where untrusted input begins and ends, and treat anything

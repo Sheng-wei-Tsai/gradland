@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) return NextResponse.json({ error: 'OpenAI API not configured' }, { status: 503 });
 
-  const client     = new OpenAI({ apiKey });
+  const client     = new OpenAI({ apiKey, timeout: 45_000, maxRetries: 0 });
   const roleLabel  = ROLE_LABELS[role]  ?? 'IT Professional';
   const stageLabel = STAGE_LABELS[jobStage] ?? 'Getting started';
 

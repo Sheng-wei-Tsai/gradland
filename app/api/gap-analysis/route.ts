@@ -142,7 +142,7 @@ export async function POST(req: NextRequest) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) return NextResponse.json({ error: 'OpenAI not configured' }, { status: 503 });
 
-  const client = new OpenAI({ apiKey });
+  const client = new OpenAI({ apiKey, timeout: 25_000, maxRetries: 1 });
 
   const extractionPrompt = `Extract the technical skills and technologies required from this job description.
 Return a JSON array of skill strings only — no explanation, no markdown.
