@@ -80,6 +80,15 @@
 
 ## 🔴 Priority 0 — Blocking Launch
 
+### Trustworthy job pool — featured listings schema + closed-ad removal — 2026-12-18
+- **Why:** production had only 2 rows in `scraped_jobs` (main ran the pre-v3 Jora scraper until PR #822 merged today), and `job_listings` / `public_job_listings` never existed in production because `020_job_listings.sql` shared its number with `020_jobs_v2.sql` and was skipped (028 depended on it). Closed ads also stayed visible for up to 10 days after the sources stopped listing them.
+- **Schema:** `supabase/039_job_listings_restore.sql` — idempotent: `job_listings` table + indexes (incl. unique `stripe_session_id`), RLS with a live-rows-only read policy, column-level grants that never expose `contact_email` / `stripe_session_id`, `public_job_listings` recreated as `security_invoker`.
+- **Closed ads:** `lib/jobs/liveness.ts` + `removeClosedListings()` in `scripts/scrape-au-jobs.ts`. Each run, rows no source re-listed get their apply link checked (≤ `LINK_CHECK_LIMIT`, default 400, 6 at a time). 404/410, a same-site redirect that drops the job id, `?error=true`, or visible "no longer available / position filled" text → deleted. 401/403/429/5xx/timeouts → inconclusive, row keeps its grace period. If >50 % of ≥20 checks look closed the run removes nothing (block-page guard). Summary line added to the Actions run.
+- **Workday apply links were all 404:** `scripts/sources/workday.ts` dropped the career-site segment (`/{site}/job/…`); fixed via `workdayJobUrl()`. Workday pages answer 200 even for removed jobs, so the checker uses the JSON endpoint `/wday/cxs/{tenant}/{site}/job/…` (200 live / 404 removed).
+- **Guard:** `__tests__/scripts/migration-numbers.test.ts` fails on any new duplicate migration number.
+- **Migration:** `039_job_listings_restore.sql` ✅ applied to production 2026-12-18.
+- **Owner actions:** add GitHub Actions secrets `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `RAPIDAPI_KEY` (only the Supabase secrets exist, so aggregators are skipped); set `CRON_SECRET` in Vercel so `/api/cron/expire-job-listings` runs.
+
 ### PR convergence, timeout sweep, P1 trust fixes & backlog hygiene — ✅ Done 2026-12-18
 - **Merged open PRs:** #830 (`css-what >= 8.1.0` audit fix + GitHub Models non-JSON diagnostics), #829 (GitHub Hot rule-based selection + cleaned 111 past posts + updated GitHub Skills), #822 (Jobs v3 pipeline + newest-first job board + deterministic Resume Rubric v2).
 - **AI SDK & external fetch timeouts:** added explicit `timeout` across all 12 OpenAI SDK clients, 2 Anthropic SDK clients, Gemini `generateContentStream` (`app/api/learn/analyse/route.ts`), plus `AbortSignal.timeout` in `lib/kv.ts` and `lib/ia-feed.ts` (`/api/jobs` now reads Supabase `scraped_jobs` only after #822).
