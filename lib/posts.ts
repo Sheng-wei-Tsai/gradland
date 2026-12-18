@@ -85,7 +85,7 @@ export interface QuizQuestion {
 }
 
 /** Extract up to `max` topic items from digest/githot/ai-news markdown content */
-function parseTopics(content: string, source: Post['source'], max = 5): string[] {
+export function parseTopics(content: string, source: Post['source'], max = 5): string[] {
   if (source === 'blog') return [];
   const topics: string[] = [];
   const lines = content.split('\n');
@@ -103,7 +103,7 @@ function parseTopics(content: string, source: Post['source'], max = 5): string[]
 
   if (source === 'githot') {
     // Lines like: ## 1. [user/repo](url)
-    // Followed a few lines later by: **19,025 stars this week** · TypeScript
+    // Followed by a facts line: **15,493 stars** · … · MIT licence · Rust  (older posts: **4,443 stars** (total when posted) · JavaScript · `topic`)
     for (let i = 0; i < lines.length && topics.length < max; i++) {
       const heading = lines[i].match(/^##\s+\d+\.\s+\[([^\]]+)\]/);
       if (!heading) continue;
@@ -114,11 +114,14 @@ function parseTopics(content: string, source: Post['source'], max = 5): string[]
         const sm = lines[j].match(/\*\*([\d,]+)\s+stars/);
         if (sm) { stars = `⭐ ${sm[1].replace(/,(\d{3})$/, 'K').replace(/,\d{3},(\d{3})$/, 'M')}`; break; }
       }
-      // Look for language
+      // Language: the last " · " segment on the facts line that reads like a language name
+      // ("Rust", "C++", "Jupyter Notebook"), skipping topic tags, counts and the licence.
       let lang = '';
       for (let j = i + 1; j <= i + 4 && j < lines.length; j++) {
-        const lm = lines[j].match(/·\s+([A-Za-z+#]+)\s*$/);
-        if (lm) { lang = lm[1]; break; }
+        if (!lines[j].includes(' · ')) continue;
+        const segs = lines[j].split(' · ').slice(1).map(s => s.trim())
+          .filter(s => /^[A-Za-z][A-Za-z+#]*(?: [A-Za-z][A-Za-z+#]*)?$/.test(s) && !/licen[cs]e$/i.test(s));
+        if (segs.length) { lang = segs[segs.length - 1]; break; }
       }
       const meta = [stars, lang].filter(Boolean).join(' · ');
       topics.push(meta ? `${repoName} · ${meta}` : repoName);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getAllPosts, getPostBySlug, getAllClaudeSkills, getClaudeSkillBySlug } from '@/lib/posts';
+import { getAllPosts, getPostBySlug, getAllClaudeSkills, getClaudeSkillBySlug, parseTopics } from '@/lib/posts';
 
 describe('getPostBySlug — path traversal protection', () => {
   it('returns null for slug with .. (deep traversal)', () => {
@@ -173,5 +173,29 @@ describe('getClaudeSkillBySlug()', () => {
     expect(getClaudeSkillBySlug('../../etc/passwd')).toBeNull();
     expect(getClaudeSkillBySlug('../admin')).toBeNull();
     expect(getClaudeSkillBySlug('.hidden')).toBeNull();
+  });
+});
+
+describe('parseTopics — githot cards', () => {
+  const post = (facts: string) => `## 1. [acme/widget](https://github.com/acme/widget)\n\n${facts}\n\nSummary.\n`;
+
+  it('reads stars and a single-word language from the new facts line', () => {
+    expect(parseTopics(post('**15,493 stars** · created 23 days ago (≈674/day) · 1,322 forks · 100+ contributors · MIT licence · Rust'), 'githot'))
+      .toEqual(['widget · ⭐ 15K · Rust']);
+  });
+
+  it('keeps languages with spaces (review finding: "Jupyter Notebook" was dropped)', () => {
+    expect(parseTopics(post('**2,104 stars** · created 9 days ago (≈234/day) · 88 forks · 4 contributors · Apache-2.0 licence · Jupyter Notebook'), 'githot'))
+      .toEqual(['widget · ⭐ 2K · Jupyter Notebook']);
+  });
+
+  it('reads the language from old posts where topic tags follow it', () => {
+    expect(parseTopics(post('**4,443 stars** (total when posted) · JavaScript · `agentic-ai` `ai-agents`'), 'githot'))
+      .toEqual(['widget · ⭐ 4K · JavaScript']);
+  });
+
+  it('never takes the licence for the language', () => {
+    expect(parseTopics(post('**3,000 stars** · created 5 days ago (≈600/day) · 40 forks · 2 contributors · MIT licence'), 'githot'))
+      .toEqual(['widget · ⭐ 3K']);
   });
 });
