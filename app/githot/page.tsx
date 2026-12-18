@@ -4,7 +4,7 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'GitHub Hot — Gradland',
-  description: 'Trending GitHub repositories in software engineering, AI, and cloud — daily picks relevant to Australian IT job seekers.',
+  description: 'New open-source repos gaining GitHub stars fastest, filtered for the languages Australian tech employers hire for — with facts from the GitHub API and install steps copied from each README.',
 };
 
 export default function GithotPage() {
@@ -27,7 +27,8 @@ export default function GithotPage() {
           marginBottom: '0.75rem',
         }} />
         <p className="animate-fade-up delay-1" style={{ color: 'var(--text-muted)', fontSize: '0.9rem', fontWeight: 500 }}>
-          Top trending repos — use case, why it matters, how to apply it.
+          New open-source repos with fast-growing GitHub stars. Each post says how its repos were picked;
+          star counts come from the GitHub API.
         </p>
       </div>
 

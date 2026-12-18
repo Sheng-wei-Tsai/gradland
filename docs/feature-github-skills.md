@@ -1,6 +1,6 @@
 # Feature: GitHub Skills Learning Guide
 
-**Goal:** A curated, interactive learning guide for all 37 GitHub Skills courses — organized into 6 progressive levels, with progress tracking per user, embedded course details, and direct "Start on GitHub" CTAs. Same UX pattern as the Claude Code Guide at `/learn/claude-code`.
+**Goal:** A curated, interactive learning guide for the active GitHub Skills courses (37 as of Dec 2026; archived courses are removed — see `scripts/check-github-skills.ts`) — organized into 6 progressive levels, with progress tracking per user, embedded course details, and direct "Start on GitHub" CTAs. Same UX pattern as the Claude Code Guide at `/learn/claude-code`.
 
 ---
 
@@ -23,7 +23,7 @@ This guide solves all three. It doesn't host the content — it **structures the
 ### Components
 - `app/learn/github/page.tsx` — server component (metadata)
 - `app/learn/github/GitHubSkillsGuide.tsx` — client component (same pattern as ClaudeCodeGuide.tsx)
-- `lib/github-skills.ts` — all 37 courses as structured data
+- `lib/github-skills.ts` — all active courses as structured data
 
 ### Data model
 ```ts
@@ -62,25 +62,23 @@ Core Git + GitHub concepts. Zero prerequisites.
 - communicate-using-markdown
 - github-pages
 
-### ⚡ Collaboration (5 courses)
+### ⚡ Collaboration (4 courses)
 Working with others: PRs, conflicts, history.
 - review-pull-requests
 - resolve-merge-conflicts
-- connect-the-dots
 - change-commit-history
 - introduction-to-repository-management
 
-### 🔧 GitHub Actions (6 courses)
+### 🔧 GitHub Actions (5 courses)
 Automation, CI/CD, Docker, releases.
 - hello-github-actions
 - test-with-actions
 - reusable-workflows
 - workflow-artifacts
-- release-based-workflow
 - publish-docker-images
 
-### 🤖 Copilot & AI (12 courses)
-All Copilot features + AI in Actions + GitHub Spark.
+### 🤖 Copilot & AI (14 courses)
+All Copilot features + AI in Actions.
 - getting-started-with-github-copilot
 - build-applications-w-copilot-agent-mode
 - customize-your-github-copilot-experience
@@ -88,11 +86,13 @@ All Copilot features + AI in Actions + GitHub Spark.
 - expand-your-team-with-copilot
 - copilot-code-review
 - create-applications-with-the-copilot-cli
-- your-first-extension-for-github-copilot
+- test-and-debug-with-github-copilot
+- agent-orchestration-build-your-ai-dream-team
+- idea-to-merge-with-the-copilot-app
 - ai-in-actions
 - create-ai-powered-actions
+- agentic-workflows-that-read-the-room
 - scale-institutional-knowledge-using-copilot-spaces
-- idea-to-app-with-spark
 
 ### 🛡️ Security (5 courses)
 DevSecOps: supply chain, scanning, secrets.
