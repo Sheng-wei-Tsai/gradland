@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
   let coaching: Coaching | null = null;
   if (process.env.ANTHROPIC_API_KEY) {
     try {
-      const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+      const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 20_000, maxRetries: 0 });
       const summaryText = [...(doc.sections.summary ?? []), ...(doc.sections.objective ?? [])].join(' ');
       const { raw, bullets } = await requestCoaching(client, report, summaryText);
       const parsed = parseCoaching(raw, bullets, doc.text);

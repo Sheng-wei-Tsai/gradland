@@ -129,8 +129,8 @@ const TOOL_CARDS = [
     href:        '/dashboard/resume-analyser',
     emoji:       '📄',
     label:       'Resume Analyser',
-    tagLine:     'AI-POWERED · CLAUDE',
-    desc:        'AU recruiter prompt scores your resume — format, keywords, and the specifics Australian hiring managers actually look at.',
+    tagLine:     '20-RULE RUBRIC · AI COACHING',
+    desc:        'Transparent 20-rule rubric scores your resume deterministically — paired with targeted AI bullet rewrites grounded in AU hiring standards.',
     bg:          'linear-gradient(135deg, #064e3b 0%, #065f46 100%)',
     dotColor:    'rgba(30,122,82,0.22)',
     accentColor: 'var(--jade)',
@@ -155,8 +155,8 @@ const TOOL_CARDS = [
     href:        '/interview-prep',
     emoji:       '🎯',
     label:       'Interview Prep',
-    tagLine:     'GAMIFIED · ALEX MENTOR',
-    desc:        'Practice 10 real AU tech questions per role. Mentor Alex streams scored feedback — plus a Reality Check stage international candidates need.',
+    tagLine:     'AI-GENERATED · ALEX MENTOR',
+    desc:        'Practice 10 AI-generated AU tech interview questions per role. Mentor Alex streams feedback — plus a Reality Check stage international candidates need.',
     bg:          'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)',
     dotColor:    'rgba(192,40,28,0.22)',
     accentColor: 'var(--vermilion)',
@@ -580,6 +580,9 @@ export default function InterviewPrepClient() {
                               </p>
                             </div>
                           ))}
+                          <p style={{ fontSize: '0.68rem', color: 'var(--text-muted)', borderTop: '1px solid var(--parchment)', paddingTop: '0.45rem', margin: 0 }}>
+                            Directional overview based on public candidate reports — interview stages and timelines vary by team and change over time.
+                          </p>
                         </div>
                       </details>
                     )}

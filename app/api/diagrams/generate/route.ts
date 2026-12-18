@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) return NextResponse.json({ error: 'OpenAI API not configured' }, { status: 503 });
 
-  const client = new OpenAI({ apiKey });
+  const client = new OpenAI({ apiKey, timeout: 25_000, maxRetries: 1 });
 
   const systemPrompt = `You are an editorial-quality technical diagram generator following the diagram-design system.
 Your output is rendered with Mermaid. Output ONLY raw Mermaid code — no markdown

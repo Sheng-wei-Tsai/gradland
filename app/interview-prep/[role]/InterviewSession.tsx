@@ -792,6 +792,7 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
                     <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ffbd2e' }} />
                     <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#28c940' }} />
                     <span style={{ marginLeft: '0.5rem', fontSize: '0.7rem', color: 'rgba(255,255,255,0.4)', fontFamily: 'monospace' }}>solution</span>
+                    <span style={{ marginLeft: 'auto', fontSize: '0.68rem', color: 'rgba(255,255,255,0.55)' }}>AI-reviewed · not executed</span>
                   </div>
                   <textarea
                     value={userAnswer}

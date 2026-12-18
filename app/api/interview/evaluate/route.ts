@@ -76,7 +76,7 @@ Evaluate now using the required format.`;
   }
 
   try {
-    const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+    const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 25_000, maxRetries: 1 });
     const stream = await client.chat.completions.create({
       model: 'gpt-4.1-mini',
       messages: [
