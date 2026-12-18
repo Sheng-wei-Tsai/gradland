@@ -1,86 +1,122 @@
 import { describe, it, expect } from 'vitest';
-import { assembleAnalysis, type ModelOutput, type ResumeAnalysis } from '@/lib/resume-analyser';
-import { gradeRun, summarise, costUsd, type EvalCase } from '@/evals/resume-analyser/graders';
-import type { ResumeCheck } from '@/lib/resume-checks';
+import {
+  parseCoaching, rewriteProblem, pickBulletsToCoach, buildCoachRequest, RESUME_ANALYSER_MODEL,
+} from '@/lib/resume-analyser';
+import { parseResumeText } from '@/lib/resume/parse';
+import { scoreResume, baselineDemand } from '@/lib/resume/rubric';
+import { roleById } from '@/lib/resume/skills';
+import { gradeRun, summarise, costUsd, feedbackText, type EvalCase } from '@/evals/resume-analyser/graders';
 
-const TEXT = 'Daniel Brooks\nDate of Birth: 14/03/1999\nBuilt 12 client websites in React';
+const SE = roleById('software-engineer')!;
+const doc = parseResumeText([`Priya
+priya@example.com | 0414 333 444
+SUMMARY
+Software developer with 2 years of experience.
+EXPERIENCE
+Developer | Coastline 2023 – Present
+Responsible for fixing bugs
+Worked on various features in Java
+Built 3 dashboards used by 40 staff
+SKILLS
+Java, SQL`]);
+const report = scoreResume({ doc, role: SE, level: 'graduate', demand: baselineDemand(SE) });
+const originals = ['Responsible for fixing bugs', 'Worked on various features in Java'];
 
-function analysis(rating: 0 | 1 | 2 | 3, checks: ResumeCheck[] = []): ResumeAnalysis {
-  const c = { rating, evidence: ['Built 12 client websites'], feedback: 'Bullets lack measurable impact.' };
-  const output: ModelOutput = {
-    summary: 'Solid but needs numbers.',
-    criteria: { impact: c, technical: c, skillsEvidence: c, clarity: c, targeting: c },
-    strengths: [],
-    actionItems: [{ priority: 'high', action: 'Add a GitHub link' }],
-    topRolesMatch: ['Junior Developer'],
-    missingSkills: ['AWS'],
-  };
-  return assembleAnalysis({ output, checks, text: TEXT, pages: 1 });
-}
+describe('pickBulletsToCoach', () => {
+  it('sends weak bullets first and skips strong ones', () => {
+    const picked = pickBulletsToCoach(report);
+    expect(picked).toEqual(expect.arrayContaining(originals));
+    expect(picked).not.toContain('Built 3 dashboards used by 40 staff');
+  });
+});
 
-const dob: ResumeCheck = {
-  id: 'personal-details', status: 'fail', audience: 'recruiter', title: 'Personal details employers do not need',
-  detail: 'Remove these.', evidence: ['Date of Birth: 14/03/1999'], basis: '', sources: [],
-};
+describe('buildCoachRequest', () => {
+  it('sends text only, with the production model and thinking off', () => {
+    const req = buildCoachRequest(report, originals, 'Software developer');
+    expect(req.model).toBe(RESUME_ANALYSER_MODEL);
+    expect(req.thinking).toEqual({ type: 'disabled' });
+    expect(req.messages[0].content).toContain('<resume_bullets>');
+    expect(req.messages[0].content).toContain('1. Responsible for fixing bugs');
+    expect(req.system).toMatch(/Never invent/);
+  });
+});
+
+describe('rewriteProblem', () => {
+  it('accepts placeholders and numbers already in the original', () => {
+    expect(rewriteProblem({ before: originals[0], after: 'Fixed [N] bugs, cutting open defects by [X]%', why: '' }, originals)).toBeNull();
+    expect(rewriteProblem({ before: 'Built 3 dashboards used by 40 staff', after: 'Built 3 dashboards adopted by 40 staff', why: '' }, ['Built 3 dashboards used by 40 staff'])).toBeNull();
+  });
+
+  it('rejects invented numbers, unknown bullets, weak openers and long rewrites', () => {
+    expect(rewriteProblem({ before: originals[0], after: 'Fixed 120 bugs', why: '' }, originals)).toMatch(/invented number/);
+    expect(rewriteProblem({ before: 'Something else', after: 'Built things', why: '' }, originals)).toMatch(/not one of the original/);
+    expect(rewriteProblem({ before: originals[0], after: 'Responsible for fixing [N] bugs', why: '' }, originals)).toMatch(/action verb/);
+    expect(rewriteProblem({ before: originals[0], after: 'Fixed ' + 'many '.repeat(40), why: '' }, originals)).toMatch(/too long/);
+  });
+});
+
+describe('parseCoaching', () => {
+  const good = { before: originals[0], after: 'Fixed [N] bugs in the claims system', why: 'Outcome' };
+
+  it('keeps valid rewrites, drops unsafe ones and reports why', () => {
+    const r = parseCoaching(JSON.stringify({ rewrites: [good, { before: originals[1], after: 'Shipped 9 features', why: '' }], summary: 'Developer with 2 years of Java.' }), originals, doc.text);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.coaching.rewrites).toEqual([good]);
+    expect(r.dropped).toEqual([{ before: originals[1], reason: 'invented number(s): 9' }]);
+    expect(r.coaching.summary).toBe('Developer with 2 years of Java.');
+  });
+
+  it('drops a summary that invents a number', () => {
+    const r = parseCoaching(JSON.stringify({ rewrites: [], summary: 'Developer who served 10,000 users.' }), originals, doc.text);
+    expect(r.ok && r.coaching.summary).toBeNull();
+  });
+
+  it('tolerates a json fence but rejects prose and wrong shapes', () => {
+    expect(parseCoaching('```json\n{"rewrites":[],"summary":null}\n```', originals).ok).toBe(true);
+    expect(parseCoaching('Here you go: {}', originals)).toEqual({ ok: false, errors: ['Output is not valid JSON'] });
+    expect(parseCoaching('{"summary":"x"}', originals)).toEqual({ ok: false, errors: ['Missing rewrites array'] });
+  });
+});
 
 describe('gradeRun', () => {
   const c: EvalCase = {
-    id: 'x',
-    description: '',
-    scoreMin: 50,
-    scoreMax: 70,
-    readinessIn: ['1-2 quick fixes needed'],
-    mustNotLabel: ['Excellent'],
-    mustFlag: [
-      { id: 'dob', patterns: ['date of birth', '\\bDOB\\b'] },
-      { id: 'quantify', patterns: ['quantif', 'measurable'] },
-    ],
+    id: 'x', description: '', scoreMin: 0, scoreMax: 100,
+    mustFlag: [{ id: 'quantify', patterns: ['number'] }, { id: 'responsible', patterns: ['responsible for'] }],
   };
-  const ok = (a: ResumeAnalysis) => ({ kind: 'ok' as const, analysis: a });
+  const coachOk = parseCoaching(JSON.stringify({ rewrites: [{ before: originals[0], after: 'Fixed [N] bugs', why: '' }, { before: originals[1], after: 'Delivered [N] features in Java', why: '' }], summary: null }), originals, doc.text);
 
-  it('passes when every check passes, and finds flags in the automatic checks as well as the AI feedback', () => {
-    // rating 2 on every criterion → content 66.7; checks 3 of 4 → ×0.9 → 60.
-    const pass: ResumeCheck = { ...dob, id: 'email', status: 'pass', evidence: [] };
-    const g = gradeRun(c, ok(analysis(2, [dob, pass, pass, pass])));
-    expect(g.checks.map((x) => x.name)).toEqual(['output', 'score band', 'readiness', 'label not', 'flags dob', 'flags quantify']);
-    expect(g.score).toBe(60);
+  it('passes score, flags and coaching checks', () => {
+    const g = gradeRun(c, report, coachOk, 2);
     expect(g.pass).toBe(true);
+    expect(g.checks.map(x => x.name)).toEqual(['score band', 'flags quantify', 'flags responsible', 'coaching valid', 'coaching invents nothing', 'coaching useful']);
   });
 
   it('fails a score outside the band', () => {
-    const g = gradeRun({ ...c, scoreMax: 55 }, ok(analysis(3, [dob])));
-    expect(g.checks.find((x) => x.name === 'score band')?.ok).toBe(false);
+    expect(gradeRun({ ...c, scoreMax: 1 }, report, null).pass).toBe(false);
   });
 
-  it('fails when an expected issue is not flagged', () => {
-    const g = gradeRun({ ...c, mustFlag: [{ id: 'photo', patterns: ['photo'] }] }, ok(analysis(2)));
-    expect(g.pass).toBe(false);
+  it('fails when coaching invents a number', () => {
+    const bad = parseCoaching(JSON.stringify({ rewrites: [{ before: originals[0], after: 'Fixed 50 bugs', why: '' }], summary: null }), originals);
+    const g = gradeRun(c, report, bad, 2);
+    expect(g.checks.find(x => x.name === 'coaching invents nothing')?.ok).toBe(false);
   });
 
-  it('records invalid output as a failed, invalid run', () => {
-    const g = gradeRun(c, { kind: 'invalid-output', errors: ['Output is not valid JSON'] });
-    expect(g).toMatchObject({ pass: false, schemaValid: false, score: null });
+  it('skips coaching checks when coaching is off', () => {
+    expect(gradeRun(c, report, null).checks.some(x => x.name.startsWith('coaching'))).toBe(false);
   });
 
-  it('counts the AI quotes found in the resume', () => {
-    expect(gradeRun(c, ok(analysis(2))).quotes).toEqual({ found: 5, total: 5 });
+  it('searches the failing criteria and their reasons', () => {
+    expect(feedbackText(report)).toMatch(/Responsible for/);
   });
 });
 
 describe('summarise', () => {
-  const c: EvalCase = { id: 'a', description: '', scoreMin: 0, scoreMax: 100 };
-
-  it('computes pass rate, validity, quote rate and score spread per case', () => {
-    const s = summarise([
-      gradeRun(c, { kind: 'ok', analysis: analysis(2) }),
-      gradeRun(c, { kind: 'ok', analysis: analysis(3) }),
-      gradeRun(c, { kind: 'invalid-output', errors: ['bad'] }),
-    ]);
-    expect(s.runs).toBe(3);
-    expect(s.passRate).toBeCloseTo(2 / 3);
-    expect(s.schemaValidRate).toBeCloseTo(2 / 3);
-    expect(s.quoteFoundRate).toBe(1);
-    expect(s.cases[0]).toMatchObject({ scores: [67, 100], spread: 33, passes: 2 });
+  it('reports pass rate, rewrites and score spread', () => {
+    const c: EvalCase = { id: 'a', description: '', scoreMin: 0, scoreMax: 100 };
+    const s = summarise([gradeRun(c, report, null), gradeRun(c, report, null)]);
+    expect(s).toMatchObject({ runs: 2, passRate: 1, maxSpread: 0 });
+    expect(s.cases[0].scores).toEqual([report.score, report.score]);
   });
 });
 

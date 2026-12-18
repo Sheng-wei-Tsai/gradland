@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'Resume Analyser — Gradland',
   description:
-    'Check your resume against what Australian IT recruiters and applicant tracking systems look for: 17 automatic checks with quotes from your resume, plus a five-part content rubric.',
+    'Score your resume against a published 100-point rubric for Australian IT roles: every point explained with a reason and a source, skills matched to real AU job ads, and rewrites for your weakest bullets.',
 };
 
 export default function ResumeAnalyserLayout({ children }: { children: React.ReactNode }) {
