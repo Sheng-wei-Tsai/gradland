@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { commitAndPublish } from './lib/git-publish';
 import {
-  RULES, assessRepo, rankByStarsPerDay, recentlyFeaturedRepos, extractQuickStart, factsLine, clipToSentence,
+  RULES, assessRepo, rankByStarsPerDay, recentlyFeaturedRepos, extractQuickStart, factsLine, clipToSentence, fenceFor, mdxSafe,
   type Assessment, type GithubRepo,
 } from './lib/githot-select';
 
@@ -180,15 +180,15 @@ function repoToMd(p: Pick, index: number): string {
   const parts  = [
     `## ${index + 1}. [${repo.full_name}](${repo.html_url})`,
     factsLine(facts, repo.language) + (topics ? `\n\n${topics}` : ''),
-    p.writeUp.tldr,
+    mdxSafe(p.writeUp.tldr),
   ];
-  if (p.writeUp.useCase) parts.push(`**Use case**\n\n${p.writeUp.useCase}`);
+  if (p.writeUp.useCase) parts.push(`**Use case**\n\n${mdxSafe(p.writeUp.useCase)}`);
   const pipesToShell = quick && /\b(curl|wget)\b[^\n]*\|\s*(sudo\s+)?(ba|z)?sh\b/.test(quick.code);
   parts.push(quick
-    ? `**Quick start** *(copied from the README — not run by us)*\n\n\`\`\`${quick.lang}\n${quick.code}\n\`\`\``
+    ? `**Quick start** *(copied from the README — not run by us)*\n\n${fenceFor(quick.code)}${quick.lang}\n${quick.code}\n${fenceFor(quick.code)}`
       + (pipesToShell ? '\n\n*This pipes a script from the internet straight into your shell. Open the script and read it before you run it.*' : '')
     : `**Quick start**\n\nThe README has no install command; see [the repo](${repo.html_url}#readme).`);
-  if (p.writeUp.careerAngle) parts.push(`**For your portfolio or interviews**\n\n${p.writeUp.careerAngle}`);
+  if (p.writeUp.careerAngle) parts.push(`**For your portfolio or interviews**\n\n${mdxSafe(p.writeUp.careerAngle)}`);
   return parts.join('\n\n');
 }
 
