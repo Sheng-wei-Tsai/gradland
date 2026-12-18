@@ -147,7 +147,7 @@ Rules:
             },
           },
           { text: prompt },
-        ]);
+        ], { timeout: 60_000 });
 
         for await (const chunk of result.stream) {
           const text = chunk.text();

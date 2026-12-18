@@ -12,7 +12,7 @@ const CONTACT_EMAIL = 'admin@gradland.au';
 
 const cookies: { name: string; provider: string; category: 'Essential' | 'Analytics' | 'Preferences'; purpose: string; retention: string }[] = [
   { name: 'sb-access-token / sb-refresh-token', provider: 'Supabase Auth', category: 'Essential',   purpose: 'Maintains your signed-in session.',                     retention: 'Up to 1 year (cookie); session-only access token.' },
-  { name: 'cookies-consent',                    provider: 'Gradland',   category: 'Essential',   purpose: 'Records your cookie-banner choice so we don&apos;t ask again.', retention: '12 months.' },
+  { name: 'cookies-consent',                    provider: 'Gradland',   category: 'Essential',   purpose: "Records your cookie-banner choice so we don't ask again.", retention: '12 months.' },
   { name: 'theme',                              provider: 'Gradland',   category: 'Preferences', purpose: 'Stores light / dark / system theme preference.',         retention: '12 months (localStorage).' },
   { name: 'lang',                               provider: 'Gradland',   category: 'Preferences', purpose: 'Stores language choice (en / zh-TW).',                   retention: '12 months (localStorage).' },
   { name: 'tp_session_id',                      provider: 'Gradland',   category: 'Analytics',   purpose: 'Anonymous session id for aggregated page-view counts.',  retention: 'Session only (cleared on browser close).' },

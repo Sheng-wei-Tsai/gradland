@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
   const safeInsights = (studyGuide.coreInsights ?? []).slice(0, 10).map(s => s.slice(0, 300));
 
   if (!process.env.OPENAI_API_KEY) return NextResponse.json({ error: 'OpenAI API not configured' }, { status: 503 });
-  const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 25_000, maxRetries: 1 });
 
   const sb = createSupabaseService();
 

@@ -153,6 +153,51 @@ describe('POST /api/resume-match', () => {
       expect(mockRecordUsage).not.toHaveBeenCalled();
     });
 
+    it('returns 502 JSON and skips usage recording when OpenAI returns invalid JSON', async () => {
+      process.env.OPENAI_API_KEY = 'sk-test';
+      mockCreate.mockResolvedValueOnce({ choices: [{ message: { content: 'not valid json {' } }] });
+      const res = await POST(makePost(validBody));
+      expect(res.status).toBe(502);
+      const body = await res.json();
+      expect(body.error).toBeTruthy();
+      expect(mockRecordUsage).not.toHaveBeenCalled();
+    });
+
+    it('returns 502 JSON when OpenAI omits required fields', async () => {
+      process.env.OPENAI_API_KEY = 'sk-test';
+      mockCreate.mockResolvedValueOnce({ choices: [{ message: { content: JSON.stringify({ score: 'high' }) } }] });
+      const res = await POST(makePost(validBody));
+      expect(res.status).toBe(502);
+      expect(mockRecordUsage).not.toHaveBeenCalled();
+    });
+
+    it('clamps score to 0–100 and strips non-string array entries', async () => {
+      process.env.OPENAI_API_KEY = 'sk-test';
+      mockCreate.mockResolvedValueOnce({
+        choices: [{
+          message: {
+            content: JSON.stringify({
+              score: 112.6,
+              summary: '  Strong alignment.  ',
+              matched: ['React', 42, ''],
+              missing: ['Docker'],
+              suggestions: ['Add Docker to projects'],
+            }),
+          },
+        }],
+      });
+      const res = await POST(makePost(validBody));
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body).toEqual({
+        score: 100,
+        summary: 'Strong alignment.',
+        matched: ['React'],
+        missing: ['Docker'],
+        suggestions: ['Add Docker to projects'],
+      });
+    });
+
     it('truncates jobDescription to 3000 chars in the OpenAI prompt', async () => {
       process.env.OPENAI_API_KEY = 'sk-test';
       let capturedContent = '';

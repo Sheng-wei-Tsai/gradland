@@ -59,8 +59,9 @@ export default function PricingPage() {
           Simple, honest pricing
         </h1>
         <p style={{ fontSize: '1rem', color: 'var(--text-secondary)', lineHeight: 1.7, maxWidth: '520px', margin: '0 auto' }}>
-          Free tools to land an AU IT job. Pro adds the visa-pathway intelligence
-          a migration agent would charge $300+ to give you. Cancel anytime.
+          Free tools to land an AU IT job. Pro unlocks the interactive visa-pathway
+          reference planner, AI interview practice, and resume coaching — general
+          information only, not migration advice. Cancel anytime.
         </p>
       </div>
 

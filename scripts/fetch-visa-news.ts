@@ -8,6 +8,11 @@ import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';
 import { commitAndPublish } from './lib/git-publish';
+import {
+  isAuVisaNewsRelevant,
+  parseVisaEnrichment,
+  type VisaNewsEnrichment,
+} from './lib/visa-news-filter';
 
 
 const parser  = new Parser({ timeout: 20000 });
@@ -17,6 +22,24 @@ const MAX_PER_RUN   = 4;
 const daysArg = process.argv.indexOf('--days');
 const LOOKBACK_DAYS = daysArg >= 0 ? parseInt(process.argv[daysArg + 1], 10) : 1;
 const OUT_DIR = path.join(process.cwd(), 'content', 'visa-news');
+const REJECTED_FILE = path.join(process.cwd(), 'data', 'visa-news-rejected.json');
+const MAX_REJECTED_SLUGS = 300;
+
+function loadRejectedSlugs(): Set<string> {
+  try {
+    if (!fs.existsSync(REJECTED_FILE)) return new Set();
+    const parsed = JSON.parse(fs.readFileSync(REJECTED_FILE, 'utf8'));
+    return new Set(Array.isArray(parsed) ? parsed.filter((s): s is string => typeof s === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
+function saveRejectedSlugs(slugs: Set<string>): void {
+  const trimmed = Array.from(slugs).slice(-MAX_REJECTED_SLUGS);
+  fs.mkdirSync(path.dirname(REJECTED_FILE), { recursive: true });
+  fs.writeFileSync(REJECTED_FILE, JSON.stringify(trimmed, null, 2) + '\n', 'utf8');
+}
 
 // requiresAuFilter: drop items whose title/excerpt does not mention Australia or
 // a known Australian visa subclass. Required on broad/global feeds (ABC, SBS,
@@ -34,12 +57,8 @@ const RSS_FEEDS: { id: string; label: string; url: string; requiresAuFilter?: bo
   { id: 'study-international', label: 'Study International',   url: 'https://studyinternational.com/feed/',            requiresAuFilter: true },
 ];
 
-// Items from feeds with requiresAuFilter must match BOTH:
-// 1. at least one Australia signal (country / state / city / AU institution)
-// 2. at least one visa/immigration signal (subclass / migration term / agent body)
-// This prevents a generic "Sydney traffic" ABC story from landing in /visa-news.
-const AU_SIGNAL    = /\b(australia|australian|aussie|nsw|vic|qld|sa|wa|tas|act|nt|sydney|melbourne|brisbane|perth|adelaide|canberra|hobart|darwin|austrade|TEQSA|university of sydney|university of melbourne|monash|UNSW|ANU)\b/i;
-const VISA_SIGNAL  = /\b(visa|migrant|migration|immigration|sponsor(ship|ed)?|skilled worker|skilled migration|nominat(ion|ed)|residency|permanent resident|home affairs|MARA|482|485|189|190|491|500|186|187|TSS|MLTSSL|STSOL|international student|student visa)\b/i;
+// Items from feeds with requiresAuFilter are filtered via isAuVisaNewsRelevant()
+// in scripts/lib/visa-news-filter.ts (strict AU + visa/migration signals + off-topic blocklist).
 
 // Visa type keywords → subclass tags
 const VISA_PATTERNS: { pattern: RegExp; types: string[] }[] = [
@@ -120,8 +139,9 @@ async function fetchFeed(feed: typeof RSS_FEEDS[0]): Promise<FeedItem[]> {
       .filter(item => item.isoDate && new Date(item.isoDate) >= cutoff)
       .filter(item => {
         if (!feed.requiresAuFilter) return true;
-        const text = `${item.title ?? ''} ${item.contentSnippet ?? item.content ?? item.summary ?? ''}`;
-        return AU_SIGNAL.test(text) && VISA_SIGNAL.test(text);
+        const title = item.title ?? '';
+        const excerpt = (item.contentSnippet ?? item.content ?? item.summary ?? '').replace(/<[^>]*>/g, '');
+        return isAuVisaNewsRelevant(title, excerpt);
       })
       .map(item => {
         const title   = item.title ?? 'Untitled';
@@ -151,28 +171,25 @@ async function fetchFeed(feed: typeof RSS_FEEDS[0]): Promise<FeedItem[]> {
 }
 
 // ── Claude enrichment ─────────────────────────────────────────────
-interface Enrichment {
-  whatChanged:      string;
-  whatItMeansForYou: string;
-  actionItems:      string[];
-  whoIsAffected:    string;
-  coverEmoji:       string;
-}
+type Enrichment = VisaNewsEnrichment;
 
 const SYSTEM_PROMPT = `You are a plain-English immigration explainer writing for skilled migrants and international students in Australia.
 Your audience: people on 482, 485, 189, 190, or 500 visas — NOT lawyers, on tight timelines, anxious about their status.
+First decide whether the article is genuinely about Australian visa policy, skilled migration, employer sponsorship, or international student visa rules.
+If it is NOT (for example: general property prices, domestic interstate moves, health/euthanasia laws, crime, sports, overseas visas for Australians), return {"isRelevant": false} and nothing else.
 Tone: direct, empathetic, never alarmist. Think "knowledgeable friend who works in immigration, not a lawyer giving you a bill."
 Always include a reminder to consult a registered migration agent (MARA) where there is legal ambiguity.
 Never give legal advice. Return valid JSON only.`;
 
-async function enrich(item: FeedItem, attempt = 1): Promise<Enrichment | null> {
+async function enrich(item: FeedItem): Promise<Enrichment | null> {
   const prompt = `Source: ${item.label}
 Title: ${item.title}
 URL: ${item.link}
 Excerpt: ${item.excerpt || '(no excerpt — infer from title)'}
 
-Return JSON:
+Return JSON (set "isRelevant": false if this is NOT genuinely about Australian visa/migration/international-student rules):
 {
+  "isRelevant": true,
   "whatChanged": "2-3 sentences — what exactly changed or was announced? Be specific about dates, numbers, and visa subclasses.",
   "whatItMeansForYou": "2-3 sentences — practical consequence for the affected person. Start with 'If you are on a [visa type]...' where relevant.",
   "actionItems": ["- [ ] Concrete action step 1", "- [ ] Concrete action step 2", "- [ ] Concrete action step 3"],
@@ -186,11 +203,7 @@ Return JSON:
       system: SYSTEM_PROMPT,
       prompt,
     });
-    const match = raw.match(/\{[\s\S]*\}/);
-    if (!match) return null;
-    const parsed = JSON.parse(match[0]);
-    if (!parsed.whatChanged || !parsed.whatItMeansForYou) return null;
-    return parsed as Enrichment;
+    return parseVisaEnrichment(raw);
   } catch (err: unknown) {
     if (err instanceof ClaudeQuotaError) throw err;
     console.warn(`  WARNING: Claude failed for "${item.title}": ${(err as Error).message}`);
@@ -271,10 +284,11 @@ async function main() {
     console.log(`  ${feed.id}: ${items.length} recent item${items.length !== 1 ? 's' : ''}`);
   }
 
-  // 2. Deduplicate — skip slugs that already have files
+  // 2. Deduplicate — skip slugs that already have files or were previously rejected as off-topic
+  const rejectedSlugs = loadRejectedSlugs();
   const newItems = allItems.filter(item => {
     const filePath = path.join(OUT_DIR, `${item.slug}.md`);
-    return !fs.existsSync(filePath);
+    return !fs.existsSync(filePath) && !rejectedSlugs.has(item.slug);
   });
 
   console.log(`\n${newItems.length} new item${newItems.length !== 1 ? 's' : ''} (${allItems.length - newItems.length} already exist)\n`);
@@ -292,7 +306,9 @@ async function main() {
   console.log(`Enriching ${toProcess.length} item${toProcess.length !== 1 ? 's' : ''} with Claude...\n`);
 
   const written: string[] = [];
+  let rejectedChanged = false;
   let quotaExhausted = false;
+  const requiresFilterById = new Map(RSS_FEEDS.map(f => [f.id, Boolean(f.requiresAuFilter)]));
   for (const item of toProcess) {
     process.stdout.write(`  -> [${item.feedId}] ${item.title.slice(0, 60)}... `);
     let enrichment: Enrichment | null = null;
@@ -302,11 +318,22 @@ async function main() {
       } catch (err) {
         if (err instanceof ClaudeQuotaError) {
           quotaExhausted = true;
-          console.log('quota hit — writing remaining as plain');
+          console.log('quota hit — skipping remaining broad-feed items');
         } else {
           throw err;
         }
       }
+    }
+    if (enrichment && !enrichment.isRelevant) {
+      rejectedSlugs.add(item.slug);
+      rejectedChanged = true;
+      console.log('skipped (off-topic)');
+      if (!quotaExhausted) await sleep(500);
+      continue;
+    }
+    if (!enrichment && requiresFilterById.get(item.feedId)) {
+      console.log('skipped (unverified — enrichment unavailable)');
+      continue;
     }
     const md = writeMarkdown(item, enrichment);
     const filePath = path.join(OUT_DIR, `${item.slug}.md`);
@@ -318,14 +345,26 @@ async function main() {
     if (!quotaExhausted) await sleep(1000);
   }
 
+  if (rejectedChanged) {
+    saveRejectedSlugs(rejectedSlugs);
+  }
+
   console.log(`\nWrote ${written.length} file${written.length !== 1 ? 's' : ''} to content/visa-news/`);
+
+  const filesToCommit = rejectedChanged ? [...written, REJECTED_FILE] : written;
+  if (filesToCommit.length === 0) {
+    console.log('No relevant articles after enrichment — skipping commit.');
+    process.exit(0);
+  }
 
   // 4. Commit and publish (direct to main, or via auto-merge PR under branch protection)
   console.log('\nPublishing to GitHub...');
   const dateStr = formatDate(new Date());
   await commitAndPublish({
-    add: written,
-    message: `visa-news: ${written.length} new article${written.length !== 1 ? 's' : ''} ${dateStr}`,
+    add: filesToCommit,
+    message: written.length > 0
+      ? `visa-news: ${written.length} new article${written.length !== 1 ? 's' : ''} ${dateStr}`
+      : `visa-news: record rejected off-topic slugs ${dateStr}`,
   });
 }
 
