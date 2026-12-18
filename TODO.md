@@ -1,6 +1,6 @@
 # TODO — Gradland Feature Backlog
 
-**Last updated:** 2026-04-22
+**Last updated:** 2026-12-18
 **Product vision:** The definitive career platform for international IT graduates entering the Australian job market.
 **Single source of truth for:** what is done, what is next, and why.
 
@@ -80,7 +80,13 @@
 
 ## 🔴 Priority 0 — Blocking Launch
 
-### Resume analyser v2 — objective, explained scoring — 2026-12-09
+### PR convergence, timeout sweep, P1 trust fixes & backlog hygiene — ✅ Done 2026-12-18
+- **Merged open PRs:** #830 (`css-what >= 8.1.0` audit fix + GitHub Models non-JSON diagnostics), #829 (GitHub Hot rule-based selection + cleaned 111 past posts + updated GitHub Skills), #822 (Jobs v3 pipeline + newest-first job board + deterministic Resume Rubric v2).
+- **AI SDK & external fetch timeouts:** added explicit `timeout` across all 12 OpenAI SDK clients, 2 Anthropic SDK clients, Gemini `generateContentStream` (`app/api/learn/analyse/route.ts`), plus `AbortSignal.timeout` in `lib/kv.ts` and `lib/ia-feed.ts` (`/api/jobs` now reads Supabase `scraped_jobs` only after #822).
+- **P1 trust audit fixes:** removed Migration Act risk copy (`$300+ migration agent`) from `app/pricing/page.tsx`; updated `app/privacy/page.tsx` sub-processor list (removed retired `ScraperAPI`); updated Interview Prep copy (`InterviewPrepClient.tsx`, `InterviewSession.tsx`) with AI-generated question / AI-reviewed code / community-reported intel disclosures; added strict JSON schema validation to `app/api/resume-match/route.ts`; hardened AU visa-news ingestion (`scripts/lib/visa-news-filter.ts`, `scripts/fetch-visa-news.ts`) with strict AU+visa signals, off-topic blocklist, and Claude `isRelevant` gate, and purged 69 off-topic posts from `content/visa-news/`; fixed literal `&apos;` rendering in `ContactForm.tsx` and `cookies/page.tsx`.
+- **Backlog hygiene:** removed the dead 2026-12-02 Daily Analyst items referencing non-existent files/routes and bulk-closed 605 stale automated bot GitHub issues.
+
+### Resume analyser v2 — objective, explained scoring — ✅ Merged 2026-12-18 (PR #822)
 - **Why:** the old analyser asked Claude for four 0–100 scores with no rubric: the same resume moved up to 6 points between runs (eval: 83% pass), no score had a stated reason, the prompt still called software engineers a JSA 2024 shortage occupation, and a resume with hidden instructions could try to steer the score.
 - **Now — "code measures, AI coaches":** `lib/resume/` parses the PDF's text layer (what an ATS reads) and applies a published 100-point rubric: 20 rules in 5 categories (ATS & length 10, AU conventions & privacy 15, impact & evidence 35, completeness & work rights 15, match to AU job ads 25). Each rule returns measured value, target, why it matters, a source (AHRC, ATO, SEEK, UQ, Adelaide, Grattan, Ladders), quoted evidence and a fix. Same resume → same score (eval spread 0, 24/24 pass).
 - **Market match** uses live demand from `scraped_jobs` (share of the role's AU ads in the last 60 days mentioning each skill, ≥20 ads) and falls back to a labelled baseline list. A skill only listed (not shown in use) counts half.
@@ -3158,30 +3164,6 @@ Verifications done today:
 - 2026-06-13 email try/catch items (admin/job-listings + stripe/webhook).
 - 2026-06-17 undici override item — RESOLVED by commit `4f45b17`; stays on the strike-through watchlist for one more cycle before deletion.
 - 2026-06-15 SVG aria-label items at lines 197/198.
-
-<!-- TEST APPEND -->
-
----
-
-## 🛡 Daily Analyst Findings — 2026-12-02
-
-> Fresh scan — `tsc --noEmit` clean, `npm audit --audit-level=moderate` clean, every Claude-calling route guarded by `requireSubscription()` + `checkEndpointRateLimit()`, every API SELECT has an explicit column list + `.limit(N)`, no missing-await on Next 16 async APIs. Biggest actionable wins today sit in GitHub-Hot `<img>`→`<Image>` migration, a stray hex colour in the plan dashboard, two catch-block `console.log`s that should be `console.error`, and four missing auth-gate Vitest specs on write-only routes.
-
-### Style
-- [ ] Replace '#D32F2F' with var(--vermilion) in app/dashboard/plan/page.tsx:119 and :120 (border + boxShadow for active plan card) [style]
-
-### Code Quality
-- [ ] Change console.log to console.error in app/api/user/delete/route.ts:82 — it is an error-path log, logging at error level gives correct severity in prod [quality]
-- [ ] Change console.log to console.error in app/salary/page.tsx:143 — it is inside a catch block, logging at error level gives correct severity [quality]
-
-### Performance
-- [ ] Add 'avatars.githubusercontent.com' to remotePatterns in next.config.ts, then convert raw <img> to next/image <Image> in: app/githot/page.tsx:62, app/githot/[slug]/page.tsx:224, components/githot/BattleArena.tsx:92, components/githot/VerdictMarquee.tsx:142 [perf]
-
-### Tests
-- [ ] Add Vitest test for /api/saved-jobs — 401 without session for GET and POST [tests]
-- [ ] Add Vitest test for /api/user/delete — 401 without session (DELETE) [tests]
-- [ ] Add Vitest test for /api/user/export — 401 without session (GET) [tests]
-- [ ] Add Vitest test for /api/learning-path (POST) — 401 without session; happy path returns a plan object [tests]
 
 ---
 
