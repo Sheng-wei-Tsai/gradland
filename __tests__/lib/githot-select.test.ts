@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  assessRepo, rankByStarsPerDay, recentlyFeaturedRepos, extractQuickStart, factsLine, repoFacts, clipToSentence,
+  assessRepo, rankByStarsPerDay, recentlyFeaturedRepos, extractQuickStart, factsLine, repoFacts, clipToSentence, fenceFor, mdxSafe,
   type GithubRepo,
 } from '@/scripts/lib/githot-select';
 
@@ -130,5 +130,32 @@ describe('blocklist precision', () => {
   it('blocks game cheats but not tools that merely have "cheat" in the name', () => {
     expect(assessRepo(repo({ description: 'Cheat engine for Unity games' }), opts).rejected.join()).toMatch(/off-topic/);
     expect(assessRepo(repo({ name: 'cheat-on-content', description: 'A Claude Code skill suite that scores content before you post' }), opts).rejected).toEqual([]);
+  });
+});
+
+describe('fenceFor', () => {
+  it('uses three backticks for ordinary code', () => {
+    expect(fenceFor('npm i -g acme')).toBe('```');
+  });
+
+  it('uses a longer fence when the code itself contains backtick fences (review finding)', () => {
+    const code = 'cat > README.md <<EOF\n```js\nconsole.log(1)\n```\nEOF';
+    expect(fenceFor(code)).toBe('````');
+    expect(fenceFor('x ````` y')).toBe('``````');
+  });
+});
+
+describe('mdxSafe', () => {
+  it('escapes characters MDX would parse as JSX or expressions (2026-12-17 page returned HTTP 500 on "(<6 ms")', () => {
+    expect(mdxSafe('a credible benchmark story (<6 ms capture)')).toBe('a credible benchmark story (&lt;6 ms capture)');
+    expect(mdxSafe('config like {"a": 1}')).toBe('config like &#123;"a": 1&#125;');
+  });
+
+  it('leaves inline code untouched, where MDX does not parse', () => {
+    expect(mdxSafe('run `if (a < b) { go() }` then <3')).toBe('run `if (a < b) { go() }` then &lt;3');
+  });
+
+  it('leaves characters the writer already escaped with a backslash alone', () => {
+    expect(mdxSafe('fewer than \\<3 rivals')).toBe('fewer than \\<3 rivals');
   });
 });

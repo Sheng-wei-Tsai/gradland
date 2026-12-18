@@ -205,3 +205,19 @@ export function clipToSentence(text: string, max: number): string {
   const lastSpace = head.slice(0, max - 1).lastIndexOf(' ');
   return (lastSpace > 0 ? head.slice(0, lastSpace) : head.slice(0, max - 1)).replace(/[,;:\s]+$/, '') + '…';
 }
+
+/** A backtick fence longer than any backtick run inside `code`, so README code that itself contains ``` can't close it early. */
+export function fenceFor(code: string): string {
+  const longest = Math.max(0, ...(code.match(/`+/g) ?? []).map(r => r.length));
+  return '`'.repeat(Math.max(3, longest + 1));
+}
+
+/**
+ * Posts are rendered as MDX, where a bare "<6" or "{" in prose is parsed as JSX/an expression and
+ * fails the whole page (2026-12-17 returned HTTP 500 on "(<6 ms"). Escape them outside inline code.
+ */
+export function mdxSafe(text: string): string {
+  return text.split(/(`[^`\n]*`)/).map((part, i) =>
+    i % 2 ? part : part.replace(/(?<!\\)[<{}]/g, c => ({ '<': '&lt;', '{': '&#123;', '}': '&#125;' })[c] as string),
+  ).join('');
+}

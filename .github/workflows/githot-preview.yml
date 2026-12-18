@@ -41,7 +41,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           export CLAUDE_CODE_OAUTH_TOKEN=$(printf '%s' "${CLAUDE_CODE_OAUTH_TOKEN}" | tr -d '\r\n')
-          npx tsx scripts/run-githot.ts --dry-run --out=githot-preview.md 2>&1 | tee githot.log
+          # PRs from forks get no secrets: still exercise live selection and README extraction, just without the write-up.
+          LLM_FLAG=""
+          if [ -z "${CLAUDE_CODE_OAUTH_TOKEN}" ]; then LLM_FLAG="--no-llm"; echo "::notice::No Claude token (fork PR?) — previewing without the AI write-up"; fi
+          npx tsx scripts/run-githot.ts --dry-run ${LLM_FLAG} --out=githot-preview.md 2>&1 | tee githot.log
           # Also print the post to the log: the job summary isn't readable through the REST API.
           if [ -f githot-preview.md ]; then echo '----- githot-preview.md -----'; cat githot-preview.md; fi
       - name: Add selection log and post to the job summary
