@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   alternates:  { canonical: '/privacy' },
 };
 
-const LAST_UPDATED = '9 December 2026';
+const LAST_UPDATED = '18 December 2026';
 const CONTACT_EMAIL = 'admin@gradland.au';
 
 const SUBPROCESSORS: { name: string; purpose: string; region: string; url: string }[] = [
@@ -21,7 +21,6 @@ const SUBPROCESSORS: { name: string; purpose: string; region: string; url: strin
   { name: 'Logo.dev',             purpose: 'Company-logo image proxy',                   region: 'United States',                       url: 'https://logo.dev/privacy' },
   { name: 'Adzuna Ltd',           purpose: 'Job listing search (AU market)',             region: 'United Kingdom / AU',                 url: 'https://www.adzuna.com.au/about/privacy-policy' },
   { name: 'RapidAPI Inc. (JSearch)', purpose: 'Aggregated job listing search',          region: 'United States',                       url: 'https://rapidapi.com/privacy' },
-  { name: 'ScraperAPI LLC',       purpose: 'Job listing scraping proxy',                 region: 'United States',                       url: 'https://www.scraperapi.com/privacy-policy' },
   { name: 'Sentry Inc.',          purpose: 'Error monitoring and performance observability', region: 'United States',                   url: 'https://sentry.io/privacy/' },
 ];
 

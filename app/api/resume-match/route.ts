@@ -27,7 +27,7 @@ export async function POST(req: NextRequest) {
   if (!process.env.OPENAI_API_KEY) {
     return NextResponse.json({ error: 'OpenAI API not configured' }, { status: 503 });
   }
-  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 25_000, maxRetries: 1 });
 
   let body: { jobDescription?: string };
   try {
@@ -85,7 +85,38 @@ Rules:
     return NextResponse.json({ error: 'AI service temporarily unavailable' }, { status: 502 });
   }
 
+  const raw = response.choices[0]?.message?.content ?? '';
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return NextResponse.json({ error: 'AI returned an invalid response. Please try again.' }, { status: 502 });
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return NextResponse.json({ error: 'AI returned an unexpected format. Please try again.' }, { status: 502 });
+  }
+
+  const obj = parsed as Record<string, unknown>;
+  const rawScore = typeof obj.score === 'number' && Number.isFinite(obj.score) ? obj.score : null;
+  const summary  = typeof obj.summary === 'string' ? obj.summary.trim() : '';
+  const toStringList = (v: unknown) =>
+    Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim().length > 0).map(x => x.trim()).slice(0, 20) : null;
+
+  const matched     = toStringList(obj.matched);
+  const missing     = toStringList(obj.missing);
+  const suggestions = toStringList(obj.suggestions);
+
+  if (rawScore === null || !summary || !matched || !missing || !suggestions) {
+    return NextResponse.json({ error: 'AI returned an incomplete match report. Please try again.' }, { status: 502 });
+  }
+
   void recordUsage(auth.user.id, 'resume-match');
-  const raw = response.choices[0].message.content ?? '{}';
-  return new Response(raw, { headers: { 'Content-Type': 'application/json' } });
+  return NextResponse.json({
+    score: Math.max(0, Math.min(100, Math.round(rawScore))),
+    summary,
+    matched,
+    missing,
+    suggestions,
+  });
 }
