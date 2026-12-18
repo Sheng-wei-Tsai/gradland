@@ -45,8 +45,8 @@ export const viewport: Viewport = {
   // with `env(safe-area-inset-*)` in components that sit at screen edges.
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#fdf5e4' },
-    { media: '(prefers-color-scheme: dark)',  color: '#07050f' },
+    { media: '(prefers-color-scheme: light)', color: '#fffaf0' },
+    { media: '(prefers-color-scheme: dark)',  color: '#102928' },
   ],
 };
 
@@ -90,6 +90,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       data-theme="light"
       suppressHydrationWarning
       className={`${spaceGrotesk.variable} ${lora.variable} ${caveat.variable}`}

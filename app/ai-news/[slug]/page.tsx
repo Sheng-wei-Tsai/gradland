@@ -1,3 +1,5 @@
+import { Postcard } from '@/components/SectionIntro';
+import ReadingTools from '@/components/ReadingTools';
 import { getAllAINews, getAINewsBySlug } from '@/lib/posts';
 import { notFound } from 'next/navigation';
 import { MDXRemote } from 'next-mdx-remote/rsc';
@@ -70,7 +72,7 @@ export default async function AINewsPostPage({ params }: { params: Promise<{ slu
     <div style={{ maxWidth: '720px', margin: '0 auto', padding: '0 1.5rem' }}>
       {/* JSON-LD structured data for Google rich results — server-owned content only */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
-      <div style={{ paddingTop: '3rem', paddingBottom: '1.5rem' }}>
+      <div style={{ paddingTop: '1.5rem', paddingBottom: '1rem' }}>
         <Link href="/posts/ai-news" style={{
           fontSize: '0.88rem', color: 'var(--text-muted)', textDecoration: 'none',
           display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginBottom: '2rem',
@@ -91,7 +93,7 @@ export default async function AINewsPostPage({ params }: { params: Promise<{ slu
           </span>
         </div>
 
-        <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>{post.coverEmoji}</div>
+        <div className="story-art"><Postcard scene="sail" /></div>
 
         <h1 className="animate-fade-up" style={{
           fontFamily: "'Lora', serif",
@@ -133,6 +135,7 @@ export default async function AINewsPostPage({ params }: { params: Promise<{ slu
         )}
       </div>
 
+      <ReadingTools />
       <article className="prose animate-fade-up delay-2" style={{ paddingBottom: '5rem' }}>
         <MDXRemote source={post.content} {...(mdxOptions as object)} />
       </article>

@@ -1,4 +1,5 @@
 'use client';
+import SectionIntro from '@/components/SectionIntro';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
@@ -129,24 +130,10 @@ export default function LearnPageClient({ paths }: { paths: SkillPath[] }) {
   }
 
   return (
-    <div style={{ maxWidth: '720px', margin: '0 auto', padding: '0 1.5rem' }}>
-
-      {/* ── Hero ─────────────────────────────────────────────── */}
-      <motion.section variants={fadeUp} initial="hidden" animate="visible"
-        style={{ paddingTop: '4.5rem', paddingBottom: '2.5rem' }}
-      >
-        <h1 style={{
-          fontFamily: "'Lora', serif",
-          fontSize: 'clamp(2rem, 4vw, 2.8rem)', fontWeight: 700,
-          color: 'var(--brown-dark)', lineHeight: 1.15, marginBottom: '1rem',
-        }}>
-          IT Career Pathways
-        </h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '1rem', lineHeight: 1.6, maxWidth: '52ch' }}>
-          Skill roadmaps for landing your first IT job in Australia. Tick off what you know,
-          get reminded to review at the right intervals, and actually make it stick.
-        </p>
-      </motion.section>
+    <div className="guide-page">
+      <SectionIntro title="What would you like to learn?" scene="hills">
+        Pick a role you’re curious about. Tick off what you already know and come back when it’s time for a refresher.
+      </SectionIntro>
 
       {/* ── How it works (accordion) ─────────────────────────── */}
       <motion.section variants={fadeUp} initial="hidden" animate="visible"

@@ -1,8 +1,8 @@
 'use client';
+import { Postcard } from '@/components/SectionIntro';
 import { useState, useEffect, Suspense } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { useRouter, useSearchParams } from 'next/navigation';
-import LogoMark from '@/components/icons/LogoMark';
 
 type Tab = 'signin' | 'register';
 
@@ -74,12 +74,12 @@ function LoginPageInner() {
   const anyOauthLoading = oauthLoading !== null;
 
   return (
-    <div style={{ maxWidth: '440px', margin: '0 auto', padding: '4rem 1.5rem 5rem' }}>
+    <div style={{ maxWidth: '440px', margin: '0 auto', padding: '1.5rem 1.5rem 5rem' }}>
 
       {/* Header */}
       <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
         <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '1.25rem' }}>
-          <LogoMark size={64} />
+          <Postcard scene="sail" />
         </div>
         <h1 style={{
           fontFamily: "'Lora', serif", fontSize: '1.9rem', fontWeight: 700,
@@ -89,8 +89,8 @@ function LoginPageInner() {
         </h1>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', lineHeight: 1.5 }}>
           {tab === 'register'
-            ? 'Join to track jobs, learn, and use AI tools.'
-            : 'Sign in to continue to your dashboard.'}
+            ? 'Keep your shortlist, practice sessions and progress together.'
+            : 'Sign in to pick up where you left off.'}
         </p>
       </div>
 

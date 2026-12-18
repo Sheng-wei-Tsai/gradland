@@ -1,3 +1,4 @@
+import SectionIntro from '@/components/SectionIntro';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import ContactForm from './ContactForm';
@@ -13,17 +14,9 @@ const CONTACT_EMAIL = 'admin@gradland.au';
 const containerStyle: React.CSSProperties = {
   maxWidth: '680px',
   margin: '0 auto',
-  padding: '3rem 1.5rem 5rem',
+  padding: '0 1.5rem 5rem',
   color: 'var(--text-primary)',
   lineHeight: 1.7,
-};
-
-const h1Style: React.CSSProperties = {
-  fontFamily: "'Lora', serif",
-  fontSize: '2rem',
-  fontWeight: 700,
-  color: 'var(--brown-dark)',
-  marginBottom: '0.5rem',
 };
 
 const h2Style: React.CSSProperties = {
@@ -38,10 +31,9 @@ const h2Style: React.CSSProperties = {
 export default function ContactPage() {
   return (
     <div style={containerStyle}>
-      <h1 style={h1Style}>Contact</h1>
-      <p style={{ color: 'var(--text-muted)', fontSize: '0.92rem', marginBottom: '1.75rem' }}>
+      <SectionIntro title="Get in touch" scene="wattle">
         Gradland is run as a sole trader in Sydney, Australia. Email is the fastest way to reach us.
-      </p>
+      </SectionIntro>
 
       <h2 style={h2Style}>Email</h2>
       <p>

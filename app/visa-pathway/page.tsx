@@ -1,4 +1,5 @@
 'use client';
+import { Postcard } from '@/components/SectionIntro';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { CSIT, audLabel, financialYearLabel, longDate } from '@/lib/au-facts';
@@ -28,12 +29,13 @@ export default function VisaPathwayPage() {
         }}>
           Pro feature
         </span>
+        <Postcard scene="sail" />
         <h1 style={{
           fontFamily: "'Lora', serif",
           fontSize: 'clamp(1.7rem, 4vw, 2.4rem)', fontWeight: 700,
           color: 'var(--brown-dark)', lineHeight: 1.15, marginBottom: '0.7rem',
         }}>
-          Your Visa Pathway to PR
+          Explore your visa options
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.7, maxWidth: '56ch', marginBottom: '0.5rem' }}>
           One question every international grad asks: <em>"Which visa actually gets me to permanent residency, and how long does it take?"</em>

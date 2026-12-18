@@ -46,89 +46,15 @@ export default function CookieConsent() {
     <div
       role="dialog"
       aria-label="Cookie preferences"
-      style={{
-        position: 'fixed',
-        bottom: '1rem',
-        left: '1rem',
-        right: '1rem',
-        maxWidth: '420px',
-        marginLeft: 'auto',
-        marginRight: 'auto',
-        zIndex: 1000,
-        background: 'var(--warm-white)',
-        border: 'var(--panel-border)',
-        boxShadow: 'var(--panel-shadow)',
-        borderRadius: '12px',
-        padding: '1.1rem 1.25rem',
-        color: 'var(--text-primary)',
-        fontFamily: "'Space Grotesk', sans-serif",
-      }}
+      className="cookie-panel"
     >
-      <p
-        style={{
-          fontFamily: "'Lora', serif",
-          fontWeight: 700,
-          fontSize: '0.95rem',
-          marginTop: 0,
-          marginBottom: '0.5rem',
-          color: 'var(--brown-dark)',
-        }}
-      >
-        Cookies on Gradland
+      <p>
+        We use essential cookies for sign-in. Anonymous analytics stay off until you accept.{' '}
+        <Link href="/cookies">Cookies Policy</Link>
       </p>
-      <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.55, margin: 0 }}>
-        Essential cookies keep you signed in. Analytics cookies help us count page views — they&apos;re
-        anonymous and off until you say otherwise. See our{' '}
-        <Link href="/cookies" style={{ color: 'var(--vermilion)', textDecoration: 'underline' }}>
-          Cookies Policy
-        </Link>
-        .
-      </p>
-      <div
-        style={{
-          display: 'flex',
-          gap: '0.6rem',
-          marginTop: '1rem',
-          flexWrap: 'wrap',
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => choose('essential')}
-          style={{
-            flex: '1 1 140px',
-            padding: '0.55rem 0.9rem',
-            background: 'transparent',
-            border: '2px solid var(--ink)',
-            borderRadius: '8px',
-            color: 'var(--text-primary)',
-            fontWeight: 600,
-            fontSize: '0.85rem',
-            cursor: 'pointer',
-            fontFamily: 'inherit',
-          }}
-        >
-          Essential only
-        </button>
-        <button
-          type="button"
-          onClick={() => choose('accepted')}
-          style={{
-            flex: '1 1 140px',
-            padding: '0.55rem 0.9rem',
-            background: 'var(--vermilion)',
-            border: '2px solid var(--ink)',
-            borderRadius: '8px',
-            color: 'white',
-            fontWeight: 700,
-            fontSize: '0.85rem',
-            cursor: 'pointer',
-            fontFamily: 'inherit',
-            boxShadow: 'var(--panel-shadow)',
-          }}
-        >
-          Accept all
-        </button>
+      <div>
+        <button type="button" onClick={() => choose('essential')}>Essential only</button>
+        <button type="button" onClick={() => choose('accepted')}>Accept all</button>
       </div>
     </div>
   );

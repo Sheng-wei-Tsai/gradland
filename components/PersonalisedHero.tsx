@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState, useCallback } from 'react';
+import { Postcard } from '@/components/SectionIntro';
 import Image from 'next/image';
 import Link from 'next/link';
 import MermaidDiagram from '@/components/MermaidDiagram';
@@ -96,7 +97,7 @@ function getNextAction(s: DashboardSummary): { emoji: string; title: string; bod
     href:  `/learn/${s.reviewDue.pathId}`, cta: 'Review now →',
   };
   if (s.resumeStaleDays !== null && s.resumeStaleDays > 14) return {
-    emoji: '📄', title: 'Resume getting stale',
+    emoji: '📄', title: 'Time for a resume refresh?',
     body:  `Last analysed ${s.resumeStaleDays} days ago. AU job market moves fast — update before applying.`,
     href:  '/dashboard/resume-analyser', cta: 'Analyse →',
   };
@@ -197,7 +198,7 @@ export default function PersonalisedHero({ user }: { user: User }) {
   return (
     <section style={{ paddingTop: '3rem', paddingBottom: '2.5rem' }}>
       {/* Greeting */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.5rem' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.5rem', flexWrap: 'wrap', overflowWrap: 'anywhere' }}>
         {user.user_metadata?.avatar_url && (
           <Image src={user.user_metadata.avatar_url} alt="" width={40} height={40} priority style={{ borderRadius: '50%', flexShrink: 0 }} />
         )}
@@ -211,6 +212,7 @@ export default function PersonalisedHero({ user }: { user: User }) {
             </p>
           )}
         </div>
+        <div style={{ marginLeft: 'auto', flexShrink: 0 }}><Postcard scene="sail" /></div>
       </div>
 
       {/* Next action hero card */}

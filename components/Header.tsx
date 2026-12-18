@@ -165,7 +165,18 @@ export default function Header() {
     if (mobileSheet) {
       const prev = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
-      return () => { document.body.style.overflow = prev; };
+      const close = (event: KeyboardEvent) => {
+        if (event.key === 'Escape') setMobileSheet(null);
+      };
+      const viewport = window.matchMedia('(max-width: 640px)');
+      const reset = () => setMobileSheet(null);
+      viewport.addEventListener('change', reset);
+      document.addEventListener('keydown', close);
+      return () => {
+        document.body.style.overflow = prev;
+        viewport.removeEventListener('change', reset);
+        document.removeEventListener('keydown', close);
+      };
     }
   }, [mobileSheet]);
 
@@ -183,7 +194,7 @@ export default function Header() {
   };
   const isAnyActive = (hrefs: string[]) => hrefs.some(h => isActive(h));
 
-  const toolsActive    = useMemo(() => isAnyActive(ALL_TOOLS_HREFS),    [pathname, currentTab]); // eslint-disable-line react-hooks/exhaustive-deps
+  const toolsActive    = useMemo(() => !isActive('/jobs') && isAnyActive(ALL_TOOLS_HREFS),    [pathname, currentTab]); // eslint-disable-line react-hooks/exhaustive-deps
   const insightsActive = useMemo(() => isAnyActive(ALL_INSIGHTS_HREFS), [pathname, currentTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const toolsOpen     = desktopMenu === 'tools';
@@ -198,17 +209,12 @@ export default function Header() {
         <div className="tp-header-inner">
 
           {/* Brand lockup */}
-          <Link href="/" className="nav-focus brand-lockup" style={{
-            display: 'inline-flex', alignItems: 'center', gap: '0.55rem',
-            fontFamily: "'Lora', serif", fontWeight: 700, fontSize: '1rem',
-            color: 'var(--brown-dark)', textDecoration: 'none', whiteSpace: 'nowrap',
-            letterSpacing: '-0.01em',
-          }} aria-label="Gradland — home">
+          <Link href="/" className="nav-focus brand-lockup" aria-label="Gradland — home">
             <LogoMark size={32} withShadow={false} decorative />
             <span>Gradland</span>
           </Link>
 
-          <nav ref={navRef} className="tp-nav-rail" aria-label="Primary">
+          <nav ref={navRef} className="tp-nav-rail" onKeyDown={e => { if (e.key === 'Escape') setDesktopMenu(null); }} aria-label="Primary">
             {/* Jobs — direct link, surfaced as tier-0 destination */}
             <Link
               href="/jobs"
@@ -220,11 +226,10 @@ export default function Header() {
             </Link>
 
             {/* Tools — mega-menu */}
-            <div style={{ position: 'relative' }}>
+            <div>
               <button
                 type="button"
                 onClick={() => setDesktopMenu(m => m === 'tools' ? null : 'tools')}
-                onKeyDown={e => { if (e.key === 'Escape') setDesktopMenu(null); }}
                 aria-haspopup="menu"
                 aria-expanded={toolsOpen}
                 className="tp-tab tp-tab--menu nav-focus"
@@ -244,11 +249,10 @@ export default function Header() {
             </div>
 
             {/* Insights — mega-menu */}
-            <div style={{ position: 'relative' }}>
+            <div>
               <button
                 type="button"
                 onClick={() => setDesktopMenu(m => m === 'insights' ? null : 'insights')}
-                onKeyDown={e => { if (e.key === 'Escape') setDesktopMenu(null); }}
                 aria-haspopup="menu"
                 aria-expanded={insightsOpen}
                 className="tp-tab tp-tab--menu nav-focus"
@@ -278,10 +282,7 @@ export default function Header() {
             </Link>
           </nav>
 
-          <div style={{ flex: 1 }} />
-
-          {/* Right-side toggles + auth — hidden on mobile (bottom-nav handles nav + auth). */}
-          <div className="header-right-actions" style={{ display: 'contents' }}>
+          <div className="header-right-actions">
             <LangToggle />
             <ThemeToggle />
 
@@ -305,21 +306,7 @@ export default function Header() {
                   </button>
                 </ReadinessScoreMini>
               ) : (
-                <>
-                  <Link href="/login" className="nav-focus" style={{
-                    padding: '0.45rem 1rem', borderRadius: '6px',
-                    fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-secondary)',
-                    textDecoration: 'none', border: '2px solid var(--parchment)',
-                    background: 'transparent', whiteSpace: 'nowrap',
-                  }}>{t('signIn')}</Link>
-                  <Link href="/login" className="nav-focus" style={{
-                    padding: '0.5rem 1.1rem', borderRadius: '6px',
-                    fontSize: '0.85rem', fontWeight: 700, color: 'white',
-                    background: 'var(--vermilion)', textDecoration: 'none',
-                    boxShadow: '2px 2px 0 rgba(20,10,5,0.3)', whiteSpace: 'nowrap',
-                    border: '2px solid var(--ink)',
-                  }}>{t('startFree')} →</Link>
-                </>
+                <Link href="/login" className="nav-focus header-login">{t('signIn')}</Link>
               )}
 
               {avatarOpen && user && (
@@ -444,17 +431,10 @@ export default function Header() {
           </BottomSheet>
         )}
 
-        {/* Tab bar */}
-        <div style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'space-around',
-          background: 'var(--warm-white)',
-          backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)',
-          border: '2.5px solid var(--parchment)', borderRadius: '8px',
-          padding: '0.55rem 0.25rem', boxShadow: 'var(--panel-shadow)', width: '100%',
-        }}>
+        <div className="mobile-tabs">
           <MobileTabLink href="/" active={isActive('/')}                    label={t('home')}       icon="rocket"      />
           <MobileTabButton active={toolsActive}    open={mobileSheet === 'tools'}    onClick={() => setMobileSheet(s => s === 'tools'    ? null : 'tools')}    label={t('tools')}    icon="target"   />
-          <MobileTabLink   href="/jobs"            active={isActive('/jobs')}                                       label={t('tools_jobs').split(' ').slice(0,2).join(' ')}  icon="briefcase" />
+          <MobileTabLink   href="/jobs"            active={isActive('/jobs')}                                       label={t('tools_jobs') === 'Find AU jobs' ? 'Jobs' : t('tools_jobs')}  icon="briefcase" />
           <MobileTabButton active={insightsActive} open={mobileSheet === 'insights'} onClick={() => setMobileSheet(s => s === 'insights' ? null : 'insights')} label={t('insights')} icon="newspaper" />
           {user
             ? <MobileTabButton active={mobileSheet === 'account'} open={mobileSheet === 'account'} onClick={() => setMobileSheet(s => s === 'account' ? null : 'account')} label={t('me')} icon="person" />
@@ -471,18 +451,18 @@ export default function Header() {
 function BottomSheet({ title, children, onClose }: { title: string; children: React.ReactNode; onClose: () => void }) {
   return (
     <div role="dialog" aria-modal="true" aria-label={title} style={{
-      position: 'fixed', bottom: '5.5rem', left: '50%', transform: 'translateX(-50%)',
+      position: 'fixed', bottom: 'calc(5.5rem + env(safe-area-inset-bottom))', left: '50%', transform: 'translateX(-50%)',
       width: 'calc(100% - 2.4rem)', maxWidth: '480px', maxHeight: '70vh', overflowY: 'auto',
-      background: 'var(--warm-white)', border: '2.5px solid rgba(20,10,5,0.16)',
+      background: 'var(--warm-white)', border: 'var(--panel-border)',
       borderRadius: '16px', padding: '0.75rem', zIndex: 95,
-      boxShadow: '4px 4px 0 rgba(20,10,5,0.12), 0 -4px 32px rgba(44,31,20,0.1)',
+      boxShadow: 'var(--panel-shadow-lg)',
       animation: 'sheetSlideUp 0.22s cubic-bezier(0.34, 1.56, 0.64, 1)',
     }}>
       <div style={{ height: '3px', background: 'linear-gradient(90deg, var(--vermilion) 0%, var(--gold) 50%, var(--jade) 100%)', borderRadius: '2px', marginBottom: '0.5rem' }} />
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0 0.5rem 0.4rem' }}>
         <p style={{ fontSize: '0.7rem', fontWeight: 700, letterSpacing: '0.1em', color: 'var(--text-muted)', textTransform: 'uppercase', margin: 0 }}>{title}</p>
         <button onClick={onClose} aria-label="Close" className="nav-focus" style={{
-          width: '28px', height: '28px', borderRadius: '6px',
+          width: '44px', height: '44px', borderRadius: '6px',
           background: 'transparent', border: 'none', cursor: 'pointer',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
           color: 'var(--text-muted)', fontSize: '1.1rem', fontFamily: 'inherit',
@@ -550,9 +530,9 @@ function bottomSheetIconStyle(active: boolean): React.CSSProperties {
 
 function MobileTabLink({ href, active, label, icon }: { href: string; active: boolean; label: string; icon: EIconName }) {
   return (
-    <Link href={href} className="nav-focus" style={mobileTabStyle(active, false)}>
-      <EIcon name={icon} size={18} style={{ color: active ? 'white' : 'var(--text-muted)' }} />
-      <span style={{ fontSize: '0.6rem', fontWeight: active ? 600 : 500, color: active ? 'white' : 'var(--text-muted)', whiteSpace: 'nowrap' }}>{label}</span>
+    <Link href={href} className="nav-focus" aria-current={active ? 'page' : undefined}>
+      <EIcon name={icon} size={19} />
+      <span>{label}</span>
     </Link>
   );
 }
@@ -560,25 +540,11 @@ function MobileTabLink({ href, active, label, icon }: { href: string; active: bo
 function MobileTabButton({ active, open, onClick, label, icon }: {
   active: boolean; open: boolean; onClick: () => void; label: string; icon: EIconName;
 }) {
-  const highlight = active || open;
   return (
-    <button onClick={onClick} aria-label={label} aria-expanded={open} aria-haspopup="true" className="nav-focus" style={{
-      ...mobileTabStyle(highlight, false),
-      background: highlight ? 'var(--vermilion)' : 'transparent',
-      border: 'none', cursor: 'pointer', fontFamily: 'inherit',
-    }}>
-      <EIcon name={icon} size={18} style={{ color: highlight ? 'white' : 'var(--text-muted)' }} />
-      <span style={{ fontSize: '0.6rem', fontWeight: highlight ? 600 : 500, color: highlight ? 'white' : 'var(--text-muted)', whiteSpace: 'nowrap' }}>{label}</span>
+    <button onClick={onClick} aria-label={label} aria-expanded={open} aria-haspopup="dialog"
+      data-active={active || open} className="nav-focus">
+      <EIcon name={icon} size={19} />
+      <span>{label}</span>
     </button>
   );
-}
-
-function mobileTabStyle(active: boolean, _open: boolean): React.CSSProperties {
-  return {
-    display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.2rem',
-    textDecoration: 'none', padding: '0.35rem 0.5rem', borderRadius: '4px',
-    background: active ? 'var(--vermilion)' : 'transparent',
-    boxShadow: active ? '2px 2px 0 rgba(20,10,5,0.3)' : 'none',
-    transition: 'all 0.15s cubic-bezier(0.34, 1.56, 0.64, 1)', minWidth: '44px',
-  };
 }

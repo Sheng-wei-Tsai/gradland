@@ -1,4 +1,5 @@
 'use client';
+import SectionIntro from '@/components/SectionIntro';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -10,7 +11,7 @@ import type { JobListing, JobsResponse } from '@/lib/jobs/query';
 import { JobCard, JobDetailModal } from './components/JobCard';
 import FeaturedJobCard from './components/FeaturedJobCard';
 import JobFilters from './components/JobFilters';
-import { DEFAULT_FILTERS, LOCATION_OPTIONS, buildJobsParams, postedGroup, updatedLabel, type JobFilters as Filters } from './jobs-ui';
+import { DEFAULT_FILTERS, LOCATION_OPTIONS, initialJobsFilters, buildJobsParams, postedGroup, updatedLabel, type JobFilters as Filters } from './jobs-ui';
 
 const PREFS_KEY = 'jobs-filters-v2';
 
@@ -56,7 +57,10 @@ export default function JobsPage() {
   const [alertSaved, setAlertSaved] = useState(false);
   const requestId = useRef(0);
 
-  useEffect(() => { setFilters(loadPrefs()); }, []);
+  useEffect(() => {
+    const location = new URLSearchParams(window.location.search).get('location');
+    setFilters(initialJobsFilters(loadPrefs(), location));
+  }, []);
 
   const load = useCallback(async (f: Filters, p: number) => {
     const id = ++requestId.current;
@@ -151,16 +155,11 @@ export default function JobsPage() {
   let lastGroup = '';
 
   return (
-    <div style={{ maxWidth: '780px', margin: '0 auto', padding: '0 1rem' }}>
-      <header style={{ paddingTop: '3rem', paddingBottom: '1.5rem' }}>
-        <h1 style={{ fontFamily: "'Lora', serif", fontSize: 'clamp(1.8rem, 5vw, 2.4rem)', fontWeight: 700, color: 'var(--brown-dark)', marginBottom: '0.5rem' }}>
-          IT jobs in Australia
-        </h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '1rem', margin: 0 }}>
-          Newest first, from employer career sites, ACS and the major job boards — with each role&apos;s visa and work-rights conditions flagged.
-          {' '}{user ? <Link href="/dashboard" style={{ color: 'var(--terracotta)' }}>Saved jobs →</Link> : 'Sign in to save jobs and track applications.'}
-        </p>
-      </header>
+    <div className="guide-page">
+      <SectionIntro title="IT jobs in Australia" scene="sail">
+        Start with a place you’d like to call home. Check each role’s work rights before you apply.
+        {' '}{user ? <Link href="/dashboard">Saved jobs →</Link> : <Link href="/login">Sign in to save your shortlist.</Link>}
+      </SectionIntro>
 
       {filters && <JobFilters filters={filters} onChange={setFilters} busy={status === 'loading'} />}
 

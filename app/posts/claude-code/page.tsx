@@ -12,7 +12,7 @@ export default function PostsClaudeCodeNewsPage() {
   const news = getAllClaudeCode();
 
   return (
-    <div style={{ maxWidth: '900px', margin: '0 auto', padding: '3rem 1.5rem 4rem' }}>
+    <div style={{ maxWidth: '900px', margin: '0 auto', paddingBottom: '4rem' }}>
       <header style={{ marginBottom: '2rem' }}>
         <div style={{
           fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase',
@@ -20,14 +20,14 @@ export default function PostsClaudeCodeNewsPage() {
         }}>
           Auto-curated news
         </div>
-        <h1 style={{
+        <h2 style={{
           fontFamily: "'Lora', serif",
           fontSize: 'clamp(1.9rem, 4.5vw, 2.6rem)',
           fontWeight: 700, color: 'var(--brown-dark)',
           marginBottom: '0.6rem',
         }}>
           Claude Code news
-        </h1>
+        </h2>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.98rem', lineHeight: 1.55, maxWidth: '640px' }}>
           Daily summaries of Claude / Anthropic announcements, new Claude Code docs pages, and research notes — pulled straight from official sources.
         </p>

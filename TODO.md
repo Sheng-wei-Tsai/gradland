@@ -248,6 +248,14 @@
 
 ## 🔴 Priority 1 — Retention Engine
 
+### Interface refresh — ✅ Done — 2026-12-18
+
+[Browser proof and test output](docs/proof/interface-refresh/README.md)
+- [x] Make the next career action clear on first visit. Refresh shared navigation, theme controls, consent, guest landing and tool discovery. Keep personal progress and writing available for returning users. See `PLAN.md`.
+- Files include `app/{page.tsx,globals.css}`, `components/{Header,LangToggle,ThemeToggle,CookieConsent,HomepageHero,SocialProof,PublicHero}.tsx`, homepage tests and visual proof.
+- [x] Extend the illustrated coastal theme to reading and career tools. Add state selection, topic discovery and friendly task introductions. Files include `components/{Coast,SectionIntro,PostCard,PostsTabs,BlogList,Footer}.tsx`, article views and pages under `app/{posts,jobs,learn,interview-prep,au-insights,visa-pathway,cover-letter,dashboard,login}`, tests and design guidance. Also includes article reading controls in the seven story templates, network, scam alerts, contact, shared theme metadata, language provider and personal greeting.
+
+
 ### Recruitment scam alerts — reviewed community reports (2026-12-03)
 **Why:** international grads get fake-recruiter emails (free Gmail, no company named, asks for CV/ID/fees). A reviewed, public list plus red-flag guidance protects users and is shareable.
 **What:** `/scam-alerts` (red flags, lookup, report form) · `POST/GET /api/scam-reports` (signed-in, 5/day, pending until reviewed) · `/admin/scam-reports` approve/reject/reopen · `supabase/035_scam_reports.sql` (RLS: users insert/read own; public view = approved, aggregated, no reporter or description).

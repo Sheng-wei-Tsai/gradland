@@ -1,3 +1,4 @@
+import SectionIntro from '@/components/SectionIntro';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { createSupabaseService } from '@/lib/auth-server';
@@ -26,9 +27,6 @@ async function loadAlerts(): Promise<{ alerts: PublicScamAlert[]; failed: boolea
   return { alerts: (data ?? []) as PublicScamAlert[], failed: Boolean(error) };
 }
 
-const h1Style: React.CSSProperties = {
-  fontFamily: "'Lora', serif", fontSize: '2rem', fontWeight: 700, color: 'var(--brown-dark)', marginBottom: '0.5rem',
-};
 const h2Style: React.CSSProperties = {
   fontFamily: "'Lora', serif", fontSize: '1.2rem', fontWeight: 700, color: 'var(--brown-dark)', margin: '2.25rem 0 0.75rem',
 };
@@ -37,12 +35,11 @@ export default async function ScamAlertsPage() {
   const { alerts, failed } = await loadAlerts();
 
   return (
-    <div style={{ maxWidth: '820px', margin: '0 auto', padding: '3rem 1.5rem 5rem', color: 'var(--text-primary)', lineHeight: 1.7 }}>
-      <h1 style={h1Style}>Recruitment scam alerts</h1>
-      <p style={{ color: 'var(--text-secondary)', marginBottom: '1.25rem' }}>
+    <div style={{ maxWidth: '820px', margin: '0 auto', padding: '0 1.5rem 5rem', color: 'var(--text-primary)', lineHeight: 1.7 }}>
+      <SectionIntro title="Recruitment scam alerts" scene="hills">
         Fake recruiters target international graduates with flattering emails, then ask for fees, ID documents or
         bank details. Check an address here before you send your resume, and report the ones that contact you.
-      </p>
+      </SectionIntro>
 
       <h2 style={h2Style}>Red flags to watch for</h2>
       <ul style={{ paddingLeft: '1.2rem' }}>

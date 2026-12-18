@@ -1,4 +1,6 @@
 'use client';
+import EIcon from '@/components/icons/EIcon';
+import SectionIntro from '@/components/SectionIntro';
 import React from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { useState, useEffect } from 'react';
@@ -125,59 +127,15 @@ const difficultyBg: Record<string, string> = {
 
 // ── Tool cards config ─────────────────────────────────────────────────────────
 const TOOL_CARDS = [
-  {
-    href:        '/dashboard/resume-analyser',
-    emoji:       '📄',
-    label:       'Resume Analyser',
-    tagLine:     '20-RULE RUBRIC · AI COACHING',
-    desc:        'Transparent 20-rule rubric scores your resume deterministically — paired with targeted AI bullet rewrites grounded in AU hiring standards.',
-    bg:          'linear-gradient(135deg, #064e3b 0%, #065f46 100%)',
-    dotColor:    'rgba(30,122,82,0.22)',
-    accentColor: 'var(--jade)',
-    accentBg:    'rgba(30,122,82,0.12)',
-    cta:         'Analyse my resume',
-    progressKey: 'resume' as const,
-  },
-  {
-    href:        '/cover-letter',
-    emoji:       '✉️',
-    label:       'Cover Letter',
-    tagLine:     'GPT-4.1 · AU ENGLISH',
-    desc:        'Paste the job description — GPT-4.1 writes a 4-paragraph cover letter in Australian English, tailored and ready to send.',
-    bg:          'linear-gradient(135deg, #451a03 0%, #78350f 100%)',
-    dotColor:    'rgba(200,138,20,0.22)',
-    accentColor: 'var(--gold)',
-    accentBg:    'rgba(200,138,20,0.12)',
-    cta:         'Generate cover letter',
-    progressKey: 'coverLetter' as const,
-  },
-  {
-    href:        '/interview-prep',
-    emoji:       '🎯',
-    label:       'Interview Prep',
-    tagLine:     'AI-GENERATED · ALEX MENTOR',
-    desc:        'Practice 10 AI-generated AU tech interview questions per role. Mentor Alex streams feedback — plus a Reality Check stage international candidates need.',
-    bg:          'linear-gradient(135deg, #1e1b4b 0%, #312e81 100%)',
-    dotColor:    'rgba(192,40,28,0.22)',
-    accentColor: 'var(--vermilion)',
-    accentBg:    'rgba(192,40,28,0.12)',
-    cta:         'Start practising',
-    progressKey: 'interview' as const,
-  },
-  {
-    href:        '/interview-prep/networking',
-    emoji:       '🤝',
-    label:       'Networking Hub',
-    tagLine:     'FREE · AU MARKET',
-    desc:        'LinkedIn templates, GitHub checklist, AU tech meetup map for 4 cities, and a 30-day action plan — the #1 gap for international grads.',
-    bg:          'linear-gradient(135deg, #042f2e 0%, #134e4a 100%)',
-    dotColor:    'rgba(30,122,82,0.22)',
-    accentColor: 'var(--jade)',
-    accentBg:    'rgba(30,122,82,0.12)',
-    cta:         'Start networking',
-    progressKey: 'networking' as const,
-  },
-];
+  { href: '#practice', icon: 'target', label: 'Mock interview', progressKey: 'interview',
+    desc: 'Choose a role and talk through a tricky question. Get feedback from Alex, your AI coach.', cta: 'Pick a role' },
+  { href: '/interview-prep/networking', icon: 'wave', label: 'Networking', progressKey: 'networking',
+    desc: 'Find a local tech meetup or try a friendly opening line for your first LinkedIn message.', cta: 'Meet people' },
+  { href: '/dashboard/resume-analyser', icon: 'resume', label: 'Resume analyser', progressKey: 'resume',
+    desc: 'Check your resume against 20 published rules and find a project worth talking about.', cta: 'Check my resume' },
+  { href: '/cover-letter', icon: 'pencil-letter', label: 'Cover letter', progressKey: 'coverLetter',
+    desc: 'Start with the job ad and draft a letter that connects your experience to the role.', cta: 'Draft a letter' },
+] as const;
 
 const HOW_STEPS = [
   { n: '1', label: 'Pick a role',             body: 'Choose the job type you\'re targeting in the Australian market.' },
@@ -225,7 +183,7 @@ export default function InterviewPrepClient() {
     });
   }, [user]);
 
-  function getProgressLabel(key: typeof TOOL_CARDS[0]['progressKey']): React.ReactNode {
+  function getProgressLabel(key: typeof TOOL_CARDS[number]['progressKey']): React.ReactNode {
     if (progLoading) {
       return (
         <span style={{ display: 'inline-block', width: '60px', height: '18px', borderRadius: '99px', background: 'rgba(255,255,255,0.1)', animation: 'shimmer 1.4s ease infinite' }} />
@@ -249,132 +207,29 @@ export default function InterviewPrepClient() {
   }
 
   return (
-    <div style={{ maxWidth: '800px', margin: '0 auto', padding: '0 1.5rem' }}>
+    <div className="guide-page">
+      <SectionIntro title="Let’s get you interview ready" scene="wattle">
+        Think of a project you’re proud of. Practise explaining your part in it, then try a question for the role you want.
+      </SectionIntro>
 
-      {/* ── Hero ─────────────────────────────────────────────────────────── */}
-      <motion.section
-        variants={fadeUp} initial="hidden" animate="visible"
-        style={{ paddingTop: '4.5rem', paddingBottom: '2.5rem' }}
-      >
-        <h1 style={{
-          fontFamily: "'Lora', serif",
-          fontSize: 'clamp(1.8rem, 4vw, 2.6rem)', fontWeight: 700,
-          color: 'var(--brown-dark)', lineHeight: 1.15, marginBottom: '0.9rem',
-        }}>
-          Land the Job
-        </h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '1rem', lineHeight: 1.6, maxWidth: '54ch' }}>
-          Four tools to take you from application to offer — built specifically for international IT graduates in Australia.
-        </p>
-      </motion.section>
-
-      {/* ── Comic tool cards — stacked full-width ───────────────────────── */}
-      <motion.section
-        variants={fadeUp} initial="hidden" animate="visible"
-        style={{ display: 'flex', flexDirection: 'column', gap: '1.1rem', marginBottom: '2.5rem' }}
-      >
+      <section className="prep-grid">
         {TOOL_CARDS.map(tool => (
-          <motion.div
-            key={tool.href}
-            whileTap={prefersReduced ? {} : { scale: 0.98, y: 2 }}
-          >
-            <Link href={tool.href} className="comic-tool-card" tabIndex={0}>
-              <div style={{
-                background: tool.bg,
-                borderRadius: '11px',
-                padding: '1.6rem 1.8rem',
-                display: 'flex',
-                alignItems: 'stretch',
-                gap: '1.5rem',
-                position: 'relative',
-                overflow: 'hidden',
-                minHeight: '9rem',
-              }}>
-                {/* Dot halftone — right decorative panel */}
-                <div
-                  className="comic-card-dots"
-                  style={{
-                    position: 'absolute', top: 0, right: 0,
-                    width: '38%', height: '100%',
-                    background: `radial-gradient(circle, ${tool.dotColor} 0.06em, transparent 0.06em)`,
-                    backgroundSize: '0.55em 0.55em',
-                    pointerEvents: 'none',
-                  }}
-                />
-
-                {/* Ambient glow */}
-                <div style={{ position: 'absolute', top: '-20px', right: '60px', width: '120px', height: '120px', borderRadius: '50%', background: tool.dotColor, filter: 'blur(35px)', pointerEvents: 'none' }} />
-
-                {/* Content */}
-                <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column' }}>
-                  {/* Tag label — comic-book caps style */}
-                  <p style={{
-                    fontFamily: 'Impact, "Arial Narrow Bold", sans-serif',
-                    fontSize: '0.65rem', fontWeight: 400, letterSpacing: '0.12em',
-                    color: tool.accentColor, marginBottom: '0.4rem',
-                    textTransform: 'uppercase',
-                  }}>
-                    {tool.tagLine}
-                  </p>
-
-                  {/* Title */}
-                  <h3 style={{
-                    fontFamily: "'Lora', serif", fontSize: '1.15rem', fontWeight: 700,
-                    color: 'white', lineHeight: 1.2, marginBottom: '0.5rem',
-                  }}>
-                    {tool.label}
-                  </h3>
-
-                  {/* Description */}
-                  <p style={{
-                    fontSize: '0.83rem', color: 'rgba(248,250,252,0.72)',
-                    lineHeight: 1.6, marginBottom: '0.9rem', maxWidth: '52ch',
-                  }}>
-                    {tool.desc}
-                  </p>
-
-                  {/* Progress + CTA row */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: 'auto', flexWrap: 'wrap' }}>
-                    {/* CTA — yellow comic button style */}
-                    <span style={{
-                      display: 'inline-block',
-                      background: tool.accentColor,
-                      color: '#0f172a',
-                      padding: '0.42rem 1.1rem',
-                      borderRadius: '99px',
-                      fontSize: '0.82rem',
-                      fontWeight: 700,
-                      border: '2px solid rgba(0,0,0,0.25)',
-                      boxShadow: '3px 3px 0 rgba(0,0,0,0.3)',
-                      letterSpacing: '0.01em',
-                    }}>
-                      {tool.cta} →
-                    </span>
-                    {getProgressLabel(tool.progressKey)}
-                  </div>
-                </div>
-
-                {/* Right emoji — large, ghost, decorative */}
-                <div style={{
-                  position: 'absolute', right: '1.4rem', top: '50%', transform: 'translateY(-50%)',
-                  fontSize: '4.5rem', lineHeight: 1,
-                  opacity: 0.18, pointerEvents: 'none',
-                  userSelect: 'none',
-                  filter: 'drop-shadow(0 4px 12px rgba(0,0,0,0.4))',
-                }}>
-                  {tool.emoji}
-                </div>
-              </div>
-            </Link>
-          </motion.div>
+          <Link href={tool.href} key={tool.href} onClick={() => {
+            if (tool.progressKey === 'interview') setRolesOpen(true);
+          }}>
+            <EIcon name={tool.icon} size={26} aria-hidden />
+            <h2>{tool.label}</h2>
+            <p>{tool.desc}</p>
+            <div>{tool.cta} → {getProgressLabel(tool.progressKey)}</div>
+          </Link>
         ))}
-      </motion.section>
+      </section>
 
       {/* ── Practice by Role header ─────────────────────────────────────── */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem' }}>
+      <div id="practice" style={{ scrollMarginTop: '6rem', display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1.5rem' }}>
         <div style={{ flex: 1, height: '1px', background: 'var(--parchment)' }} />
         <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.1em', whiteSpace: 'nowrap' }}>
-          🎯 Practice by Role
+          Practise by role
         </span>
         <div style={{ flex: 1, height: '1px', background: 'var(--parchment)' }} />
       </div>
@@ -498,7 +353,6 @@ export default function InterviewPrepClient() {
                     variants={roleCardIn(i * 0.07)}
                     initial="hidden" animate="visible" exit="exit"
                   >
-                    <Link href={`/interview-prep/${role.id}`} style={{ textDecoration: 'none' }}>
                       <motion.div
                         whileHover={prefersReduced ? {} : { scale: 1.01, y: -2 }}
                         whileTap={prefersReduced ? {} : { scale: 0.99 }}
@@ -513,50 +367,51 @@ export default function InterviewPrepClient() {
                           transition: 'box-shadow 0.2s',
                         }}
                       >
-                        <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                            <span style={{ fontSize: '1.5rem', lineHeight: 1 }}>{role.emoji}</span>
-                            <div>
-                              <h3 style={{ fontFamily: "'Lora', serif", fontSize: '0.97rem', fontWeight: 700, color: 'var(--brown-dark)', marginBottom: '0.2rem' }}>
-                                {role.title}
-                              </h3>
-                              <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
-                                {role.badge ? (
-                                  <span style={{ fontSize: '0.63rem', fontWeight: 700, color: 'var(--jade)', background: 'rgba(30,122,82,0.12)', padding: '0.13em 0.5em', borderRadius: '4px' }}>
-                                    {role.badge}
-                                  </span>
-                                ) : (
-                                  <>
-                                    <span style={{ fontSize: '0.63rem', fontWeight: 700, color: difficultyColor[role.difficulty], background: difficultyBg[role.difficulty], padding: '0.13em 0.5em', borderRadius: '4px' }}>
-                                      {role.difficulty}
+                        <Link href={`/interview-prep/${role.id}`} style={{ display: 'block', textDecoration: 'none' }}>
+                          <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+                              <span style={{ fontSize: '1.5rem', lineHeight: 1 }}>{role.emoji}</span>
+                              <div>
+                                <h3 style={{ fontFamily: "'Lora', serif", fontSize: '0.97rem', fontWeight: 700, color: 'var(--brown-dark)', marginBottom: '0.2rem' }}>
+                                  {role.title}
+                                </h3>
+                                <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap' }}>
+                                  {role.badge ? (
+                                    <span style={{ fontSize: '0.63rem', fontWeight: 700, color: 'var(--jade)', background: 'rgba(30,122,82,0.12)', padding: '0.13em 0.5em', borderRadius: '4px' }}>
+                                      {role.badge}
                                     </span>
-                                    <span style={{ fontSize: '0.63rem', fontWeight: 700, color: demandColor[role.demand], background: demandBg[role.demand], padding: '0.13em 0.5em', borderRadius: '4px' }}>
-                                      {role.demand} Demand
-                                    </span>
-                                  </>
-                                )}
+                                  ) : (
+                                    <>
+                                      <span style={{ fontSize: '0.63rem', fontWeight: 700, color: difficultyColor[role.difficulty], background: difficultyBg[role.difficulty], padding: '0.13em 0.5em', borderRadius: '4px' }}>
+                                        {role.difficulty}
+                                      </span>
+                                      <span style={{ fontSize: '0.63rem', fontWeight: 700, color: demandColor[role.demand], background: demandBg[role.demand], padding: '0.13em 0.5em', borderRadius: '4px' }}>
+                                        {role.demand} Demand
+                                      </span>
+                                    </>
+                                  )}
+                                </div>
                               </div>
                             </div>
+                            <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', flexShrink: 0, marginTop: '0.15rem' }}>→</span>
                           </div>
-                          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', flexShrink: 0, marginTop: '0.15rem' }}>→</span>
-                        </div>
 
-                        <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '0.85rem' }}>
-                          {role.description}
-                        </p>
-                        <div style={{ display: 'flex', gap: '1.4rem', marginBottom: '0.85rem' }}>
-                          <div>
-                            <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Salary</div>
-                            <div style={{ fontSize: '0.83rem', fontWeight: 600, color: 'var(--brown-dark)' }}>{role.salaryRange}</div>
+                          <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '0.85rem' }}>
+                            {role.description}
+                          </p>
+                          <div style={{ display: 'flex', gap: '1.4rem', marginBottom: '0.85rem' }}>
+                            <div>
+                              <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Salary</div>
+                              <div style={{ fontSize: '0.83rem', fontWeight: 600, color: 'var(--brown-dark)' }}>{role.salaryRange}</div>
+                            </div>
+                            <div>
+                              <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Questions</div>
+                              <div style={{ fontSize: '0.83rem', fontWeight: 600, color: 'var(--brown-dark)' }}>{role.questionCount} questions</div>
+                            </div>
                           </div>
-                          <div>
-                            <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Questions</div>
-                            <div style={{ fontSize: '0.83rem', fontWeight: 600, color: 'var(--brown-dark)' }}>{role.questionCount} questions</div>
-                          </div>
-                        </div>
+                        </Link>
                         <CompanyLinks companies={role.companies} />
                       </motion.div>
-                    </Link>
 
                     {/* Company Intel — expandable below card */}
                     {intelEntries.length > 0 && (

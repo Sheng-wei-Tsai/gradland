@@ -2,6 +2,7 @@
 import { useAuth } from '@/components/AuthProvider';
 import PersonalisedHero from '@/components/PersonalisedHero';
 import PublicHero from '@/components/PublicHero';
+import type { Stats } from '@/components/SocialProof';
 
 function Shimmer({ w, h, radius = 8 }: { w: string; h: number; radius?: number }) {
   return (
@@ -60,10 +61,13 @@ function HeroSkeleton() {
   );
 }
 
-export default function HomepageHero() {
+export default function HomepageHero({ children, ...stats }: Stats & { children: React.ReactNode }) {
   const { user, loading } = useAuth();
 
-  if (loading) return <HeroSkeleton />;
-  if (user) return <PersonalisedHero user={user} />;
-  return <PublicHero />;
+  if (!loading && !user) return <PublicHero {...stats} />;
+  return (
+    <div style={{ maxWidth: 720, margin: 'auto', paddingInline: 'var(--site-gutter)' }}>
+      {user ? <><PersonalisedHero user={user} />{children}</> : <HeroSkeleton />}
+    </div>
+  );
 }

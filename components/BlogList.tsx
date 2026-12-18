@@ -108,8 +108,9 @@ export default function BlogList({ posts, tags }: { posts: Post[]; tags: string[
   }, [query, tags, tagCounts]);
 
   // ── Filter logic ──────────────────────────────────────────────────────────
+  const [quick, setQuick] = useState(false);
   const filtered = useMemo(() => {
-    let result = posts;
+    let result = quick ? posts.filter(p => parseInt(p.readingTime, 10) <= 5) : posts;
 
     if (activeTag) {
       result = result.filter(p => p.tags.some(t => lc(t) === lc(activeTag)));
@@ -127,9 +128,9 @@ export default function BlogList({ posts, tags }: { posts: Post[]; tags: string[
       );
     }
     return result;
-  }, [posts, activeTopic, activeTag, query]);
+  }, [posts, activeTopic, activeTag, query, quick]);
 
-  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [activeTopic, activeTag, query]);
+  useEffect(() => { setVisibleCount(PAGE_SIZE); }, [activeTopic, activeTag, query, quick]);
 
   const visible = filtered.slice(0, visibleCount);
   const hasMore = visibleCount < filtered.length;
@@ -189,8 +190,8 @@ export default function BlogList({ posts, tags }: { posts: Post[]; tags: string[
     setSearchFocused(false);
   };
 
-  const clearAll = () => { setActiveTag(null); setActiveTopic(null); setQuery(''); };
-  const hasFilter = Boolean(activeTag || activeTopic || query.trim());
+  const clearAll = () => { setActiveTag(null); setActiveTopic(null); setQuery(''); setQuick(false); };
+  const hasFilter = Boolean(quick || activeTag || activeTopic || query.trim());
   const activeChipLabel = activeTag ?? (activeTopic && TOPICS.find(t => t.id === activeTopic)?.label) ?? null;
 
   return (
@@ -213,7 +214,7 @@ export default function BlogList({ posts, tags }: { posts: Post[]; tags: string[
           </svg>
           <input
             type="text"
-            placeholder="Search by title, topic, or keyword…"
+            aria-label="Search the journal" placeholder="Search the journal…"
             value={query}
             onChange={e => setQuery(e.target.value)}
             onFocus={() => setSearchFocused(true)}
@@ -222,7 +223,7 @@ export default function BlogList({ posts, tags }: { posts: Post[]; tags: string[
               paddingLeft: '2.5rem', paddingRight: '5.5rem',
               paddingTop: '0.7rem', paddingBottom: '0.7rem',
               background: 'var(--warm-white)', border: 'var(--panel-border)',
-              borderRadius: '8px', boxShadow: '3px 3px 0 var(--ink)',
+              borderRadius: '8px', boxShadow: 'var(--panel-shadow)',
               fontSize: '0.92rem', color: 'var(--text-primary)',
               fontFamily: 'inherit', transition: 'box-shadow 0.15s ease',
             }}
@@ -235,7 +236,7 @@ export default function BlogList({ posts, tags }: { posts: Post[]; tags: string[
                 position: 'absolute', right: '0.85rem', top: '50%', transform: 'translateY(-50%)',
                 fontFamily: 'inherit', fontSize: '0.68rem', fontWeight: 600,
                 color: 'var(--text-muted)', background: 'var(--parchment)',
-                border: '1.5px solid var(--ink)', borderRadius: '4px',
+                border: 'var(--panel-border)', borderRadius: '4px',
                 padding: '0.12rem 0.45rem', letterSpacing: '0.04em',
                 pointerEvents: 'none',
               }}
@@ -254,7 +255,7 @@ export default function BlogList({ posts, tags }: { posts: Post[]; tags: string[
                 position: 'absolute', top: 'calc(100% + 8px)', left: 0, right: 0,
                 background: 'var(--warm-white)',
                 border: 'var(--panel-border)', borderRadius: '8px',
-                boxShadow: '3px 3px 0 var(--ink)',
+                boxShadow: 'var(--panel-shadow)',
                 padding: '0.45rem', zIndex: 10,
                 display: 'flex', flexDirection: 'column', gap: '0.15rem',
               }}
@@ -306,7 +307,7 @@ export default function BlogList({ posts, tags }: { posts: Post[]; tags: string[
                   padding: '0.1rem 0.4rem',
                   borderRadius: '99px',
                   background: active ? 'rgba(255,255,255,0.22)' : 'var(--parchment)',
-                  color: active ? 'rgba(255,255,255,0.92)' : 'var(--text-muted)',
+                  color: active ? 'var(--cream)' : 'var(--text-muted)',
                   fontVariantNumeric: 'tabular-nums',
                 }}>{count}</span>
               </button>
@@ -343,8 +344,8 @@ export default function BlogList({ posts, tags }: { posts: Post[]; tags: string[
                 padding: '0.25em 0.55em 0.25em 0.85em',
                 fontSize: '0.78rem', fontWeight: 700,
                 background: 'var(--vermilion)', color: 'white',
-                borderRadius: '99px', border: '2px solid var(--ink)',
-                boxShadow: '2px 2px 0 var(--ink)',
+                borderRadius: '99px', border: 'var(--panel-border)',
+                boxShadow: 'var(--panel-shadow)',
               }}>
                 {activeChipLabel}
                 <button
@@ -366,7 +367,7 @@ export default function BlogList({ posts, tags }: { posts: Post[]; tags: string[
                 padding: '0.25em 0.55em 0.25em 0.85em',
                 fontSize: '0.78rem', fontWeight: 600,
                 background: 'var(--warm-white)', color: 'var(--text-primary)',
-                borderRadius: '99px', border: '2px solid var(--ink)',
+                borderRadius: '99px', border: 'var(--panel-border)',
               }}>
                 “{query}”
                 <button
@@ -403,7 +404,7 @@ export default function BlogList({ posts, tags }: { posts: Post[]; tags: string[
               padding: '1rem 1.1rem',
               background: 'var(--warm-white)',
               border: 'var(--panel-border)', borderRadius: '8px',
-              boxShadow: '3px 3px 0 var(--ink)',
+              boxShadow: 'var(--panel-shadow)',
               display: 'flex', flexDirection: 'column', gap: '0.85rem',
             }}
           >
@@ -446,18 +447,19 @@ export default function BlogList({ posts, tags }: { posts: Post[]; tags: string[
       </div>
 
       {/* ── Result count ─────────────────────────────────────────────────── */}
-      <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>
-        {hasFilter
+      <div className="journal-results">
+        <button type="button" onClick={() => setQuick(!quick)} aria-pressed={quick}>Coffee break · 5 min or less</button>
+        <span role="status">{hasFilter
           ? `${filtered.length} of ${posts.length} posts`
-          : `${posts.length} posts`}
-      </p>
+          : `${posts.length} posts`}</span>
+      </div>
 
       {/* ── Post list ────────────────────────────────────────────────────── */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         {filtered.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '3rem 2rem', background: 'var(--warm-white)', border: 'var(--panel-border)', boxShadow: 'var(--panel-shadow)', borderRadius: '8px' }}>
-            <p style={{ fontFamily: "'Caveat', cursive", fontSize: '1.4rem', color: 'var(--text-muted)' }}>
-              Nothing matches that filter
+            <p style={{ fontFamily: 'var(--font-lora), serif', fontSize: '1.4rem', color: 'var(--text-muted)' }}>
+              No reads here yet. Try a broader topic.
             </p>
             <button onClick={clearAll} style={{ marginTop: '0.8rem', background: 'none', border: 'none', color: 'var(--vermilion)', cursor: 'pointer', fontSize: '0.88rem', fontFamily: 'inherit', fontWeight: 600 }}>
               Clear filters →
@@ -469,7 +471,6 @@ export default function BlogList({ posts, tags }: { posts: Post[]; tags: string[
               key={`${post.source}-${post.slug}`}
               post={post}
               index={i}
-              basePath={post.source === 'digest' ? '/digest' : post.source === 'githot' ? '/githot' : post.source === 'ai-news' ? '/ai-news' : post.source === 'visa-news' ? '/visa-news' : post.source === 'career-edge' ? '/career-edge' : '/blog'}
             />
           ))
         )}
@@ -505,7 +506,7 @@ export default function BlogList({ posts, tags }: { posts: Post[]; tags: string[
 
       {!hasMore && filtered.length > 0 && (
         <div style={{ textAlign: 'center', padding: '2.5rem 0 4rem', color: 'var(--text-muted)', fontSize: '0.82rem' }}>
-          <div style={{ fontFamily: "'Caveat', cursive", fontSize: '1.1rem', marginBottom: '0.25rem' }}>You&apos;ve read it all ☕</div>
+          <div style={{ fontFamily: 'var(--font-lora), serif', fontSize: '1.1rem', marginBottom: '0.25rem' }}>You&apos;ve read it all ☕</div>
           <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} style={{ background: 'none', border: 'none', color: 'var(--terracotta)', cursor: 'pointer', fontSize: '0.82rem', fontFamily: 'inherit', fontWeight: 600 }}>
             Back to top ↑
           </button>
@@ -521,11 +522,11 @@ function topicChipStyle(active: boolean): React.CSSProperties {
     fontSize: '0.85rem', fontWeight: 600,
     padding: '0.42em 0.95em 0.42em 0.75em',
     borderRadius: '999px',
-    border: '2px solid var(--ink)',
-    background: active ? 'var(--vermilion)' : 'var(--warm-white)',
-    color: active ? 'white' : 'var(--text-primary)',
-    boxShadow: active ? '3px 3px 0 var(--ink)' : '2px 2px 0 rgba(20,10,5,0.12)',
-    transform: active ? 'translate(-1px,-1px)' : 'none',
+    border: 'var(--panel-border)',
+    background: active ? 'var(--ink)' : 'var(--warm-white)',
+    color: active ? 'var(--cream)' : 'var(--text-primary)',
+    boxShadow: 'none',
+    minHeight: 44,
     cursor: 'pointer', fontFamily: 'inherit',
     transition: 'transform 0.12s cubic-bezier(0.34,1.56,0.64,1), background 0.15s ease, box-shadow 0.15s ease',
   };
@@ -537,8 +538,8 @@ function miniTagStyle(active: boolean): React.CSSProperties {
     padding: '0.22em 0.6em',
     borderRadius: '99px',
     border: `1.5px solid ${active ? 'var(--vermilion)' : 'var(--ink)'}`,
-    background: active ? 'var(--vermilion)' : 'transparent',
-    color: active ? 'white' : 'var(--text-primary)',
+    background: active ? 'var(--ink)' : 'transparent',
+    color: active ? 'var(--cream)' : 'var(--text-primary)',
     cursor: 'pointer', fontFamily: 'inherit',
     transition: 'all 0.1s ease',
   };

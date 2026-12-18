@@ -1,4 +1,5 @@
 'use client';
+import { Postcard } from '@/components/SectionIntro';
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -116,13 +117,13 @@ export default function DashboardPage() {
     <div style={{ maxWidth: '760px', margin: '0 auto', padding: '0 1.5rem' }}>
       {/* Header */}
       <div style={{ paddingTop: '3.5rem', paddingBottom: '2rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.5rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.5rem', flexWrap: 'wrap', overflowWrap: 'anywhere' }}>
           {user.user_metadata?.avatar_url && (
             <Image src={user.user_metadata.avatar_url} alt="avatar" width={48} height={48} priority style={{ borderRadius: '50%' }} />
           )}
           <div>
             <h1 style={{ fontFamily: "'Lora', serif", fontSize: 'clamp(1.5rem, 5vw, 2rem)', fontWeight: 700, color: 'var(--brown-dark)' }}>
-              My Dashboard
+              Welcome back
             </h1>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
               {user.user_metadata?.full_name ?? user.email}
@@ -132,6 +133,7 @@ export default function DashboardPage() {
               </button>
             </p>
           </div>
+          <Postcard scene="hills" />
         </div>
 
         {/* Stats */}

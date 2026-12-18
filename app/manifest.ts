@@ -7,8 +7,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description:      'Career platform for international IT graduates landing their first job in Australia.',
     start_url:        '/',
     display:          'standalone',
-    background_color: '#fdf5e4',
-    theme_color:      '#c0281c',
+    background_color: '#fffaf0',
+    theme_color:      '#123e35',
     icons: [
       {
         src:     '/icon.svg',
