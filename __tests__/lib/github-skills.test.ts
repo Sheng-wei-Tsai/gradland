@@ -75,3 +75,18 @@ describe('ALL_GH_COURSES', () => {
     expect(ALL_GH_COURSES).toEqual(fromLevels);
   });
 });
+
+describe('course list hygiene', () => {
+  it('every prerequisite is a course we still list (no dangling links after removals)', () => {
+    const ids = new Set(ALL_GH_COURSES.map(c => c.id));
+    for (const c of ALL_GH_COURSES) {
+      for (const p of c.prerequisites) expect(ids.has(p), `${c.id} → ${p}`).toBe(true);
+    }
+  });
+
+  it('does not list courses GitHub has archived (checked weekly by scripts/check-github-skills.ts)', () => {
+    const archived = ['connect-the-dots', 'release-based-workflow', 'your-first-extension-for-github-copilot', 'idea-to-app-with-spark'];
+    const ids = ALL_GH_COURSES.map(c => c.id);
+    for (const a of archived) expect(ids).not.toContain(a);
+  });
+});
