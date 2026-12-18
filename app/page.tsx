@@ -1,9 +1,8 @@
 import Link from 'next/link';
-import { getAllPosts, getAllDigests, getAllGithot, getAllAINews, getAllVisaNews } from '@/lib/posts';
+import { getAllPosts, getAllDigests, getAllGithot, getAllAINews, getAllVisaNews, getAllClaudeCode, getAllCareerEdge } from '@/lib/posts';
 import PostCard from '@/components/PostCard';
 import PostHeatmap from '@/components/PostHeatmap';
 import HomepageHero from '@/components/HomepageHero';
-import SocialProof from '@/components/SocialProof';
 import { createSupabaseService } from '@/lib/auth-server';
 
 // Static generation — homepage reads only filesystem markdown files.
@@ -11,18 +10,12 @@ import { createSupabaseService } from '@/lib/auth-server';
 export const revalidate = 3600;
 
 export default async function HomePage() {
-  const posts    = getAllPosts().slice(0, 3);
-  const allDates = [
-    ...getAllPosts(),
-    ...getAllDigests(),
-    ...getAllGithot(),
-  ].map(p => p.date.slice(0, 10));
-
-  const totalContent =
-    getAllPosts().length +
-    getAllAINews().length +
-    getAllVisaNews().length +
-    getAllGithot().length;
+  const writing = getAllPosts();
+  const posts = writing.slice(0, 3);
+  const activity = [...writing, ...getAllDigests(), ...getAllGithot()];
+  const allDates = activity.map(p => p.date.slice(0, 10));
+  const totalContent = activity.length + getAllAINews().length + getAllVisaNews().length
+    + getAllClaudeCode().length + getAllCareerEdge().length;
 
   // Fetch aggregate stats — runs at ISR time, cached for 1 hour
   const sb = createSupabaseService();
@@ -32,18 +25,11 @@ export default async function HomePage() {
   ]);
 
   return (
-    <div style={{ maxWidth: '720px', margin: '0 auto', padding: '0 1.5rem' }}>
-
-      {/* ── Hero — personalised for logged-in users, targeted for guests ── */}
-      <HomepageHero />
-
-      {/* ── Social proof — stats + trust signals, guests only via client ── */}
-      <SocialProof
-        resumeCount={resumeCount ?? 0}
-        memberCount={memberCount ?? 0}
-        contentCount={totalContent}
-      />
-
+    <HomepageHero
+      resumeCount={resumeCount ?? 0}
+      memberCount={memberCount ?? 0}
+      contentCount={totalContent}
+    >
       {/* Writing activity heatmap */}
       <PostHeatmap dates={allDates} />
 
@@ -81,6 +67,6 @@ export default async function HomePage() {
         </section>
       )}
 
-    </div>
+    </HomepageHero>
   );
 }

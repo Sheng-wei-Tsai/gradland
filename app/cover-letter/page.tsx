@@ -1,4 +1,5 @@
 'use client';
+import SectionIntro from '@/components/SectionIntro';
 import { useState, useRef, useEffect, Suspense } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
@@ -152,21 +153,11 @@ function CoverLetterContent() {
   };
 
   return (
-    <div style={{ maxWidth: '860px', margin: '0 auto', padding: '0 1.5rem' }}>
-
-      {/* Header */}
-      <div style={{ paddingTop: '3.5rem', paddingBottom: '2rem' }}>
-        <h1 className="animate-fade-up" style={{
-          fontFamily: "'Lora', serif", fontSize: '2.4rem', fontWeight: 700,
-          color: 'var(--brown-dark)', marginBottom: '0.5rem',
-        }}>
-          AI Cover Letter Generator
-        </h1>
-        <p className="animate-fade-up delay-1" style={{ color: 'var(--text-secondary)', fontSize: '1rem' }}>
-          Paste a job description → get a tailored, human-sounding cover letter in seconds.
-          {!user && <span> <Link href="/login" style={{ color: 'var(--terracotta)' }}>Sign in</Link> to save your history.</span>}
-        </p>
-      </div>
+    <div className="guide-page">
+      <SectionIntro title="Your cover letter" scene="wattle">
+        Bring a job ad and a project you loved working on. Use the first draft as a starting point, then make it sound like you.
+        {!user && <> <Link href="/login">Sign in</Link> to save your drafts.</>}
+      </SectionIntro>
 
       <div className="cl-grid">
 

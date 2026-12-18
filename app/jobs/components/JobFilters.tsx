@@ -42,7 +42,7 @@ export default function JobFilters({ filters, onChange, busy }: {
           <input
             id="job-q" type="search" inputMode="search" enterKeyHint="search"
             value={q} onChange={e => setQ(e.target.value)}
-            placeholder="Role, skill or company — e.g. graduate, React, Atlassian"
+            placeholder="Role, skill or company"
             className="search-input-hero" maxLength={100}
             style={{ width: '100%', boxSizing: 'border-box' }}
           />
@@ -53,7 +53,7 @@ export default function JobFilters({ filters, onChange, busy }: {
           {LOCATION_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
         <button type="submit" disabled={busy} className="search-go-btn" style={{
-          background: busy ? 'var(--parchment)' : 'var(--terracotta)', color: busy ? 'var(--text-muted)' : 'white',
+          background: busy ? 'var(--parchment)' : 'var(--ink)', color: busy ? 'var(--text-muted)' : 'var(--cream)',
           border: 'none', borderRadius: '10px', padding: '0.85rem 1.4rem', fontSize: '0.95rem', fontWeight: 700,
           cursor: busy ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '0.4em',
         }}>
@@ -107,7 +107,7 @@ export default function JobFilters({ filters, onChange, busy }: {
         </div>
       </details>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem', alignItems: 'center' }}>
+      <div className="job-quick">
         {QUICK_SEARCHES.map(term => (
           <button key={term} type="button" className={filters.q === term ? 'source-chip source-chip-active' : 'source-chip'}
             onClick={() => set({ q: filters.q === term ? '' : term })}>

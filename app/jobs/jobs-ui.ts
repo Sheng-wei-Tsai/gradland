@@ -36,6 +36,11 @@ export const LOCATION_OPTIONS: { value: JobsLocation; label: string }[] = [
   { value: 'remote', label: 'Remote only' },
 ];
 
+export function initialJobsFilters(saved: JobFilters, location: string | null): JobFilters {
+  const chosen = LOCATION_OPTIONS.find(option => option.value === location);
+  return chosen ? { ...saved, location: chosen.value, remote: false } : saved;
+}
+
 export const TYPE_OPTIONS: { value: JobsType; label: string }[] = [
   { value: 'any',        label: 'Any type' },
   { value: 'full-time',  label: 'Full-time' },

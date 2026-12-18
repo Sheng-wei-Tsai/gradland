@@ -1,5 +1,6 @@
 'use client';
 
+import SectionIntro from '@/components/SectionIntro';
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 
@@ -379,17 +380,13 @@ export default function NetworkPageClient({
   });
 
   return (
-    <div style={{ maxWidth: 900, margin: '0 auto', padding: '2rem 1.5rem 4rem' }}>
+    <div style={{ maxWidth: 900, margin: '0 auto', padding: '0 1.5rem 4rem' }}>
 
       {/* Header */}
       <div style={{ marginBottom: '1.5rem' }}>
-        <h1 style={{ fontFamily: "'Lora', serif", fontWeight: 700, fontSize: 'clamp(1.6rem, 4vw, 2.2rem)', color: 'var(--ink)', marginBottom: '0.5rem' }}>
-          The AU IT Job Seeker Network
-        </h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '1rem', maxWidth: 540, marginBottom: '1.25rem' }}>
-          Connect with international IT graduates in your city who are in the same situation.
-          All profiles are anonymous — no names, no emails.
-        </p>
+        <SectionIntro title="Meet other IT grads" scene="sail">
+          Looking for a study partner or someone to practise interviews with? Find other international graduates in your city. Profiles leave out names and email addresses.
+        </SectionIntro>
 
         {!hasProfile && (
           <Link

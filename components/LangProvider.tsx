@@ -42,7 +42,7 @@ export default function LangProvider({ children }: { children: React.ReactNode }
 
   return (
     <LangContext.Provider value={{ locale, setLocale }}>
-      <NextIntlClientProvider locale={locale} messages={messagesByLocale[locale]}>
+      <NextIntlClientProvider timeZone="Australia/Brisbane" locale={locale} messages={messagesByLocale[locale]}>
         {children}
       </NextIntlClientProvider>
     </LangContext.Provider>

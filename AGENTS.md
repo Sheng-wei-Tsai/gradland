@@ -76,6 +76,8 @@ npm run check        # FULL gate: lockfile sync → npm audit (moderate+) → co
 - One breakpoint: `@media (max-width: 640px)`.
 - `<Link>` for internal routes, `<Image>` with width/height for images.
 - Every data-fetching client component has a skeleton and an explicit error state — no silent failures.
+- Keep company links beside the role link on interview cards. Never nest anchors.
+- Check the signed-out layout at 375px and 641px. Keep hidden form labels at 1px when stretching mobile inputs, and test opening the sign-in sheet before resolving cookie consent.
 - Static by default; `revalidate` for ISR; `force-dynamic` only for per-user DB pages.
 
 **Data**

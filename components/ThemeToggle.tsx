@@ -3,14 +3,11 @@ import { useEffect, useState } from 'react';
 
 export default function ThemeToggle() {
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
-  const [canTransition, setCanTransition] = useState(false);
-
   useEffect(() => {
     const saved = localStorage.getItem('theme') as 'light' | 'dark' | null;
     const initial = saved ?? 'light';
     setTheme(initial);
     document.documentElement.setAttribute('data-theme', initial);
-    requestAnimationFrame(() => requestAnimationFrame(() => setCanTransition(true)));
   }, []);
 
   const toggle = () => {
@@ -27,22 +24,7 @@ export default function ThemeToggle() {
       onClick={toggle}
       aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
       title={isDark ? 'Switch to Sunlit Sandstone (Day)' : 'Switch to Southern Cross (Night)'}
-      style={{
-        width: '38px',
-        height: '38px',
-        borderRadius: '10px',
-        border: '1px solid var(--parchment)',
-        background: 'var(--warm-white)',
-        color: isDark ? '#eab308' : '#0f766e',
-        cursor: 'pointer',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        transition: canTransition ? 'border-color 0.2s ease, background 0.2s ease, transform 0.2s ease' : 'none',
-        flexShrink: 0,
-        padding: 0,
-        boxShadow: 'var(--panel-shadow)',
-      }}
+      className="header-control"
     >
       {isDark ? (
         /* Australian sunlit day icon */

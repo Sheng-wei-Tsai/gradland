@@ -1,164 +1,100 @@
+import { useState } from 'react';
 import Link from 'next/link';
-import { CSIT, audLabel } from '@/lib/au-facts';
+import { useLang } from '@/components/LangProvider';
+import EIcon from '@/components/icons/EIcon';
+import SocialProof, { type Stats } from '@/components/SocialProof';
+import { LOCATION_OPTIONS } from '@/app/jobs/jobs-ui';
+import Coast from '@/components/Coast';
 
-const TOOLS = [
-  {
-    href: '/dashboard/resume-analyser',
-    badge: 'AU Recruiter AI',
-    label: 'Resume Analyser',
-    desc: 'PDF audit calibrated for Australian tech ATS & local spelling.',
-  },
-  {
-    href: '/jobs',
-    badge: 'Live Feed',
-    label: 'AU IT Job Search',
-    desc: 'Aggregated grad & junior roles across Brisbane, Sydney, Melbourne & Remote.',
-  },
-  {
-    href: '/dashboard/visa-tracker',
-    badge: `CSIT ${audLabel(CSIT)}`,
-    label: '485 → 482 Visa Tracker',
-    desc: 'Step-by-step Skills in Demand 482 & PR pathway checklists.',
-  },
-  {
-    href: '/interview-prep',
-    badge: 'Mock Mentor',
-    label: 'Interview Prep',
-    desc: '8 Australian tech tracks, STAR stories & salary negotiation toolkit.',
-  },
-  {
-    href: '/au-insights',
-    badge: '2025–26 Data',
-    label: 'AU Salary & Market Intel',
-    desc: 'ACS benchmarks, visa-sponsoring companies & graduate program dates.',
-  },
-  {
-    href: '/learn/junior-fullstack',
-    badge: 'Skill Paths',
-    label: 'Learning Roadmaps',
-    desc: 'Interactive Mermaid system diagrams & spaced-repetition tracks.',
-  },
-];
+const tools = [
+  { href: '/dashboard/resume-analyser', icon: 'resume', en: 'Resume analyser', zh: '履歷分析' },
+  { href: '/jobs', icon: 'briefcase', en: 'Job search', zh: '搜尋職缺' },
+  { href: '/interview-prep', icon: 'target', en: 'Interview prep', zh: '面試練習' },
+  { href: '/dashboard/visa-tracker', icon: 'passport', en: 'Visa tracker', zh: '簽證追蹤' },
+  { href: '/au-insights', icon: 'chart', en: 'Salary insights', zh: '薪資行情' },
+  { href: '/learn/junior-fullstack', icon: 'books', en: 'Learning paths', zh: '學習路線' },
+] as const;
 
-const AU_HUBS = ['Brisbane', 'Sydney', 'Melbourne', 'Canberra', 'Perth', 'AU Remote'];
+const examples = {
+  en: [
+    ['Project experience', '“Built a booking app for students.”', 'Show the impact', 'How many students used it? Add a real figure and name the technology you used.'],
+    ['Where would you like to work?', '', 'Check your work rights', 'Filter roles by work rights, then check the employer’s requirements before you apply.'],
+    ['Behavioural interview', '“Tell me about a bug you found just before a release.”', 'Try the STAR method', 'Set the scene, explain your task and what you did, then share the result.'],
+  ],
+  zh: [
+    ['專案經驗', '「為學生開發了預約系統。」', '把成果寫具體', '有多少學生使用？補上實際人數，以及你用來開發系統的技術。'],
+    ['想在哪裡工作？', '', '確認工作權限', '先依工作權限篩選職缺，應徵前再確認雇主的要求。'],
+    ['行為面試', '「能分享一次上線前才發現程式錯誤的經驗嗎？」', '試試 STAR 回答法', '交代當時的情境與你的任務，接著說明你採取的行動和最後的結果。'],
+  ],
+};
 
-export default function PublicHero() {
+export default function PublicHero(stats: Stats) {
+  const zh = useLang().locale === 'zh-TW';
+  const lang = zh ? 'zh' : 'en';
+  const [location, setLocation] = useState('');
+  const [selected, select] = useState(0);
+  const [title, detail, hint, advice] = examples[lang][selected];
+  const tool = tools[selected];
+
   return (
-    <>
-      {/* ── Refined Australian Editorial Hero ── */}
-      <section className="public-hero-section">
-        <div style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          fontSize: '0.78rem',
-          color: 'var(--jade)',
-          fontWeight: 700,
-          letterSpacing: '0.07em',
-          textTransform: 'uppercase',
-          marginBottom: '1.1rem',
-        }}>
-          {/* Subtle Southern Cross 5-star emblem */}
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true">
-            <circle cx="12" cy="3.5" r="1.7" />
-            <circle cx="12" cy="20.5" r="1.9" />
-            <circle cx="5.5" cy="11" r="1.6" />
-            <circle cx="18.5" cy="10" r="1.5" />
-            <circle cx="15.2" cy="14.6" r="1.1" />
-          </svg>
-          Built for International IT Graduates in Australia
-        </div>
-
-        <h1 style={{
-          fontFamily: "var(--font-lora, 'Lora'), serif",
-          fontSize: 'clamp(2.1rem, 4.6vw, 3.05rem)',
-          fontWeight: 700,
-          lineHeight: 1.14,
-          color: 'var(--text-primary)',
-          marginBottom: '1.1rem',
-          letterSpacing: '-0.025em',
-        }}>
-          Landing your first tech role<br />in Australia shouldn&apos;t feel<br />like{' '}
-          <span style={{
-            background: 'linear-gradient(125deg, var(--jade) 0%, var(--terracotta) 100%)',
-            WebkitBackgroundClip: 'text',
-            WebkitTextFillColor: 'transparent',
-            backgroundClip: 'text',
-          }}>
-            guesswork.
-          </span>
-        </h1>
-
-        <p style={{
-          fontSize: '1.05rem',
-          color: 'var(--text-secondary)',
-          maxWidth: '50ch',
-          lineHeight: 1.72,
-          marginBottom: '1.35rem',
-        }}>
-          Calibrated for Australian recruiters, 485/482 visa compliance (CSIT {audLabel(CSIT)}),
-          and local engineering hiring — resume analysis, live AU job discovery, company intel,
-          and structured interview prep in one calm workspace.
-        </p>
-
-        <div className="au-city-strip" aria-label="Australian tech hubs covered">
-          {AU_HUBS.map(city => (
-            <span key={city} className="au-city-pill">{city}</span>
-          ))}
-        </div>
-
-        <div className="hero-ctas">
-          <Link href="/login" className="hero-btn-primary">Start free workspace →</Link>
-          <Link href="/jobs" className="hero-btn-secondary">Browse live AU IT jobs →</Link>
+    <div className="home-public" lang={zh ? 'zh-TW' : 'en'}>
+      <section className="coast-hero">
+        <Coast />
+        <div className="home-width">
+          <div className="coast-copy">
+            <h1>{zh ? <>在澳洲展開<br /><em>科技職涯。</em></> : <>Land your first <br />tech job in<br /><em>Australia.</em></>}</h1>
+            <p>{zh
+              ? '為國際 IT 畢業生打造。找出符合工作權限的職缺、改善履歷，練習澳洲企業常見的面試題。'
+              : 'New to the Australian job market? Find roles that fit your work rights, polish your resume and practise interviews with tools for international IT grads.'}</p>
+            <div className="coast-links">
+              <Link href="/login">{zh ? '免費開始' : 'Start for free'} <span aria-hidden="true">→</span></Link>
+              <Link href="/jobs">{zh ? '瀏覽職缺' : 'Browse jobs'} <span aria-hidden="true">↗</span></Link>
+            </div>
+          </div>
         </div>
       </section>
-
-      {/* ── Career Toolkit Grid ── */}
-      <section id="tools" style={{ paddingBottom: '3rem' }}>
-        <div style={{
-          display: 'flex',
-          alignItems: 'baseline',
-          justifyContent: 'space-between',
-          marginBottom: '1rem',
-        }}>
-          <h2 style={{
-            fontFamily: "var(--font-lora, 'Lora'), serif",
-            fontSize: '1.25rem',
-            color: 'var(--text-primary)',
-            margin: 0,
-          }}>
-            Australian Career Toolkit
-          </h2>
-          <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 500 }}>
-            6 core tools · Built for 485 / 482 / PR grads
-          </span>
-        </div>
-
-        <div
-          style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.75rem' }}
-          className="tools-grid"
-        >
-          {TOOLS.map(t => (
-            <Link key={t.href} href={t.href} className="au-tool-card">
-              <span style={{
-                fontSize: '0.68rem',
-                fontWeight: 700,
-                letterSpacing: '0.06em',
-                textTransform: 'uppercase',
-                color: 'var(--jade)',
-              }}>
-                {t.badge}
-              </span>
-              <span style={{ fontSize: '0.96rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                {t.label}
-              </span>
-              <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>
-                {t.desc}
-              </span>
+      <div className="home-width">
+        <SocialProof {...stats} />
+        <section id="tools" className="home-tools">
+          <div>
+            <h2>{zh ? '想先從哪裡開始？' : 'Where would you like to start?'}</h2>
+            <div className="sample-switch" role="group" aria-label={zh ? '選擇示範' : 'Choose an example'}>
+              {tools.slice(0, 3).map((item, i) => (
+                <button key={item.href} aria-pressed={i === selected} onClick={() => select(i)}>
+                  <EIcon name={item.icon} size={22} aria-hidden />
+                  {item[lang]}
+                  <span aria-hidden="true">→</span>
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="home-sample" aria-live="polite">
+            <small>{zh ? '範例' : 'Example'} · {tool[lang]}</small>
+            <h3>{title}</h3>
+            {selected === 1 ? (
+              <select aria-label={zh ? '工作地點' : 'Job location'} className="search-select"
+                value={location} onChange={event => setLocation(event.target.value)}>
+                <option value="">{zh ? '沿用搜尋偏好' : 'Use my search preferences'}</option>
+                {LOCATION_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            ) : (
+              <p>{detail}</p>
+            )}
+            <div>
+              <strong>{hint}</strong>
+              <p>{advice}</p>
+            </div>
+            <Link href={selected === 1 && location ? `/jobs?location=${location}` : tool.href}>{zh ? '開啟' : 'Open'} {tool[lang]} <span aria-hidden="true">↗</span></Link>
+          </div>
+        </section>
+        <nav className="home-more" aria-label={zh ? '更多工具' : 'More career tools'}>
+          {tools.slice(3).map(item => (
+            <Link key={item.href} href={item.href}>
+              <EIcon name={item.icon} size={22} aria-hidden /> {item[lang]} <span aria-hidden="true">↗</span>
             </Link>
           ))}
-        </div>
-      </section>
-    </>
+        </nav>
+      </div>
+    </div>
   );
 }

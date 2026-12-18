@@ -13,7 +13,7 @@ const COL_TOOLS: { href: string; label: string; icon: EIconName }[] = [
 ];
 
 const COL_CONTENT: { href: string; label: string; icon: EIconName }[] = [
-  { href: '/posts',          label: 'All Posts',   icon: 'brush'        },
+  { href: '/posts',          label: 'The journal',   icon: 'brush'        },
   { href: '/posts/research', label: 'AI Digest',   icon: 'robot'        },
   { href: '/posts/githot',   label: 'GitHub Hot',  icon: 'fire'         },
   { href: '/visa-news',      label: 'Visa News',   icon: 'passport'     },
@@ -35,14 +35,7 @@ export default function Footer() {
       borderTop: '1px solid var(--parchment)',
       background: 'var(--warm-white)',
     }}>
-      {/* Accent line */}
-      <div style={{
-        height: '3px',
-        background: 'linear-gradient(90deg, transparent, var(--vermilion) 20%, var(--gold) 50%, var(--vermilion) 80%, transparent)',
-      }} />
-
-      <div style={{ maxWidth: '760px', margin: '0 auto', padding: '3rem 1.5rem 2rem' }}>
-
+      <div className="home-width" style={{ paddingBlock: '3rem 2rem' }}>
         {/* Brand row */}
         <div style={{ marginBottom: '2rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem', marginBottom: '0.75rem' }}>
@@ -72,8 +65,7 @@ export default function Footer() {
             </div>
           </div>
           <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', lineHeight: 1.7, margin: 0, maxWidth: '44ch' }}>
-            Practical tools for international IT grads landing their first job in Australia.
-            Built by someone who went through it.
+            Made by an international IT grad who remembers what it felt like to send that first application in Australia.
           </p>
         </div>
 

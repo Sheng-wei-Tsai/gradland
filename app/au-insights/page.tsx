@@ -1,4 +1,5 @@
 'use client';
+import SectionIntro from '@/components/SectionIntro';
 import { Suspense, useCallback, useEffect, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
@@ -102,22 +103,10 @@ function AUInsightsContent() {
   const active = SECTIONS.find(s => s.id === activeTab)!;
 
   return (
-    <div style={{ maxWidth: '760px', margin: '0 auto', padding: '0 1.5rem' }}>
-
-      {/* Header */}
-      <section style={{ paddingTop: '4.5rem', paddingBottom: '2.5rem' }}>
-        <h1 style={{
-          fontFamily: "'Lora', serif",
-          fontSize: 'clamp(1.8rem, 4vw, 2.6rem)', fontWeight: 700,
-          color: 'var(--brown-dark)', lineHeight: 1.15, marginBottom: '0.9rem',
-        }}>
-          Australian IT Career Insights
-        </h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '1rem', lineHeight: 1.6, maxWidth: '55ch' }}>
-          Practical, opinionated guides to landing and growing an IT career in Australia —
-          the things your university didn't teach you.
-        </p>
-      </section>
+    <div className="guide-page">
+      <SectionIntro title="Inside Australian tech" scene="hills">
+        Curious about pay in your city or when graduate programs open? Pick a topic to get your bearings.
+      </SectionIntro>
 
       {/* Section pill row */}
       <div style={{ position: 'relative', marginBottom: '2.5rem', overflow: 'hidden' }}>

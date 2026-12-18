@@ -1,4 +1,5 @@
 'use client';
+import SectionIntro from '@/components/SectionIntro';
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -224,12 +225,9 @@ export default function VisaTrackerPage() {
           {' · '}
           <Link href="/au-insights?tab=visa" style={{ color: 'var(--terracotta)', textDecoration: 'none' }}>482 Visa Guide</Link>
         </p>
-        <h1 style={{ fontFamily: "'Lora', serif", fontSize: '2rem', fontWeight: 700, color: 'var(--brown-dark)', marginBottom: '0.4rem' }}>
-          Visa Journey Tracker
-        </h1>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-          Track your 482 / Skills in Demand visa — step by step.
-        </p>
+        <SectionIntro title="Your visa tracker" scene="sail">
+          Take your 482 application one step at a time. Mark what’s done and see what’s still on your list.
+        </SectionIntro>
       </div>
 
       {/* Overview cards */}

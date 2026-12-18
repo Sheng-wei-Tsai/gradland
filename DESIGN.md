@@ -1,5 +1,19 @@
 # DESIGN.md — Gradland Design System
 
+## Australian coastal editorial · December 2026
+
+Gradland should feel like getting advice from a graduate who remembers their first Australian job search. Use Australian English. Start with the reader’s next decision and give them a way to act on it. Label sample feedback clearly and leave unavailable statistics out.
+
+- **Illustration** — Use the full coastal scene on the public homepage. Use the smaller sailboat, wattle or headland from `components/SectionIntro.tsx` beside section titles. Keep these decorative, separate from live text and controls. The day and night palettes share the same paths.
+- **Typography** — Lora for editorial headings and long reads, Space Grotesk for actions, filters and short explanations. Use the font variables provided by `next/font`. Give headings room to wrap naturally in both languages.
+- **Colour** — Use `--cream` for the page, `--ink` for the main action and `--jade` for links. Prefer fine borders, restrained shadows and generous spacing. The current values, including night colours, live in `app/globals.css`.
+- **Interaction** — Let visitors choose a job location or explore a resume or interview example. Remember saved filters when no location is selected. Keep keyboard focus visible. On mobile, keep the bottom navigation reachable during consent and put active sheets above the consent panel.
+- **Reading** — Offer a short-read filter in the journal. Place `ReadingTools` immediately before the prose article so readers can enlarge the text.
+
+## Historical reference
+
+The original design below records legacy patterns. For current work use the coastal guidance above, the project rules and the active CSS tokens.
+
 > **Eastern Ink × Comic Panel**
 > A career platform for international IT graduates in Australia, expressed through the visual language of Chinese ink brush art fused with Western comic book panels.
 

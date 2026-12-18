@@ -1,3 +1,5 @@
+import { Postcard } from '@/components/SectionIntro';
+import ReadingTools from '@/components/ReadingTools';
 import { getAllPosts, getPostBySlug } from '@/lib/posts';
 import { notFound } from 'next/navigation';
 import { MDXRemote } from 'next-mdx-remote/rsc';
@@ -77,7 +79,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
       <div className="reading-progress" aria-hidden="true" />
       {/* eslint-disable-next-line react/no-danger -- safe: server-owned content, JSON.stringify escapes </script> */}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
-      <div style={{ paddingTop: '3rem', paddingBottom: '1.5rem' }}>
+      <div style={{ paddingTop: '1.5rem', paddingBottom: '1rem' }}>
         <Link href="/posts/blog" style={{
           fontSize: '0.88rem', color: 'var(--text-muted)', textDecoration: 'none',
           display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginBottom: '2rem',
@@ -85,7 +87,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
           ← Blog
         </Link>
 
-        <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>{post.coverEmoji}</div>
+        <div className="story-art"><Postcard scene="wattle" /></div>
 
         <h1 className="animate-fade-up" style={{
           fontFamily: "'Lora', serif",
@@ -108,6 +110,7 @@ export default async function PostPage({ params }: { params: Promise<{ slug: str
         </div>
       </div>
 
+      <ReadingTools />
       <article className="prose animate-fade-up delay-2" style={{ paddingBottom: '5rem' }}>
         <MDXRemote source={post.content} {...(mdxOptions as object)} />
       </article>

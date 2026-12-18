@@ -1,4 +1,5 @@
 'use client';
+import SectionIntro from '@/components/SectionIntro';
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -79,16 +80,9 @@ export default function ResumeAnalyserPage() {
         <Link href="/dashboard" style={{ fontSize: '0.85rem', color: 'var(--terracotta)', textDecoration: 'none', fontWeight: 600 }}>← Dashboard</Link>
       </div>
 
-      <header style={{ padding: '1.5rem 0 1.5rem' }}>
-        <h1 style={{ fontFamily: "'Lora', serif", fontSize: 'clamp(1.6rem, 4vw, 2.2rem)', fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.15, margin: '0 0 0.6rem' }}>
-          Resume analyser
-        </h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.7, maxWidth: '60ch', margin: 0 }}>
-          Your resume is measured against 20 published rules for the Australian IT market — not a gut-feel AI score.
-          Every point shows what was measured, the target, why it matters (with a source) and exactly how to fix it.
-          Skills are compared with what Australian employers ask for in real job ads.
-        </p>
-      </header>
+      <SectionIntro title="Resume analyser" scene="wattle">
+        Bring your latest resume, even if it’s a little rough. See how it measures up against 20 published checks for Australian IT roles, with sources and practical fixes.
+      </SectionIntro>
 
       <section style={{ background: 'var(--warm-white)', border: 'var(--panel-border)', borderRadius: 14, padding: '1.25rem', boxShadow: 'var(--panel-shadow)', marginBottom: '1.5rem' }}>
         <div
