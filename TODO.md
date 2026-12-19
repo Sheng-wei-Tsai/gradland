@@ -16,6 +16,7 @@
 
 - [x] Stop paid members being left without access when a Stripe webhook fails ✅ 2026-12-19. The webhook logged database errors but returned 200 and marked the event as done, so Stripe never retried. It now returns 500 on failure, records events only after success, and sets the plan from Stripe's current state. Files: `app/api/stripe/webhook/route.ts`, `__tests__/api/stripe-webhook.test.ts`.
 - [x] Close billing gaps before taking live payments ✅ 2026-12-19. Subscribed members who click Subscribe go to the billing portal instead of buying a second plan; checkout stops if the Stripe customer can't be saved; deleting an account cancels every billable plan and stops if it can't; job listings accept cards only, so payment is certain before a listing is created. Files: `app/api/stripe/checkout`, `app/api/stripe/job-listing`, `app/api/account/delete`, `app/pricing/page.tsx`, `lib/stripe-subscriptions.ts`.
+- [x] Let members reach the billing portal to cancel ✅ 2026-12-19. The profile page's "Manage subscription" link went to pricing, which only offered Subscribe, although the terms promise cancelling from the dashboard. Files: `components/ManageSubscriptionRow.tsx`, `app/dashboard/profile/page.tsx`.
 - [x] Remove the Google and Facebook sign-in buttons ✅ 2026-12-19. Neither provider is enabled in Supabase Auth, so both led to a raw 400 error page. Files: `app/login/page.tsx`, `components/AuthProvider.tsx`. Re-add Google once its OAuth credentials are set up.
 
 ## ✅ Done — Full Feature Inventory
