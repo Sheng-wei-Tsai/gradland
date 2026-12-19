@@ -2,23 +2,20 @@ import { Postcard } from '@/components/SectionIntro';
 import ReadingTools from '@/components/ReadingTools';
 import { getAllVisaNews, getVisaNewsBySlug } from '@/lib/posts';
 import { notFound } from 'next/navigation';
-import { MDXRemote } from 'next-mdx-remote/rsc';
+import GeneratedMarkdown from '@/components/GeneratedMarkdown';
 import { format } from 'date-fns';
 import Link from 'next/link';
 import { Metadata } from 'next';
+import type { ComponentProps } from 'react';
 import rehypePrettyCode from 'rehype-pretty-code';
 
-const mdxOptions = {
-  mdxOptions: {
-    rehypePlugins: [
-      [rehypePrettyCode, {
-        theme: { dark: 'github-dark-dimmed', light: 'github-light' },
-        keepBackground: false,
-        defaultLang: 'plaintext',
-      }],
-    ],
-  },
-};
+const rehypePlugins: ComponentProps<typeof GeneratedMarkdown>['rehypePlugins'] = [
+  [rehypePrettyCode, {
+    theme: { dark: 'github-dark-dimmed', light: 'github-light' },
+    keepBackground: false,
+    defaultLang: 'plaintext',
+  }],
+];
 
 const SOURCE_META: Record<string, { label: string; color: string; bg: string; border: string }> = {
   'home-affairs':        { label: 'Dept. of Home Affairs',  color: 'var(--jade)',      bg: 'rgba(30,122,82,0.10)',  border: 'rgba(30,122,82,0.25)' },
@@ -190,7 +187,7 @@ export default async function VisaNewsPostPage({ params }: { params: Promise<{ s
 
       <ReadingTools />
       <article className="prose animate-fade-up delay-2" style={{ paddingBottom: '5rem' }}>
-        <MDXRemote source={post.content} {...(mdxOptions as object)} />
+        <GeneratedMarkdown source={post.content} rehypePlugins={rehypePlugins} />
       </article>
 
       <div style={{
