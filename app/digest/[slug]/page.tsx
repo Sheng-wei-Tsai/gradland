@@ -2,7 +2,7 @@ import { Postcard } from '@/components/SectionIntro';
 import ReadingTools from '@/components/ReadingTools';
 import { getAllDigests, getDigestBySlug } from '@/lib/posts';
 import { notFound } from 'next/navigation';
-import { MDXRemote } from 'next-mdx-remote/rsc';
+import GeneratedMarkdown from '@/components/GeneratedMarkdown';
 import { format } from 'date-fns';
 import Link from 'next/link';
 import { Metadata } from 'next';
@@ -77,7 +77,7 @@ export default async function DigestPostPage({ params }: { params: Promise<{ slu
 
       <ReadingTools />
       <article className="prose animate-fade-up delay-2" style={{ paddingBottom: '5rem' }}>
-        <MDXRemote source={digest.content} components={components} />
+        <GeneratedMarkdown source={digest.content} components={components} />
       </article>
 
       <div style={{

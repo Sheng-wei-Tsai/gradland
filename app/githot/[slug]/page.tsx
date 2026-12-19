@@ -2,22 +2,19 @@ import { Postcard } from '@/components/SectionIntro';
 import ReadingTools from '@/components/ReadingTools';
 import { getAllGithot, getGithotBySlug } from '@/lib/posts';
 import { notFound } from 'next/navigation';
-import { MDXRemote } from 'next-mdx-remote/rsc';
+import GeneratedMarkdown from '@/components/GeneratedMarkdown';
 import { format } from 'date-fns';
 import Link from 'next/link';
 import { Metadata } from 'next';
+import type { ComponentProps } from 'react';
 import rehypePrettyCode from 'rehype-pretty-code';
 
-const mdxOptions = {
-  mdxOptions: {
-    rehypePlugins: [
-      [rehypePrettyCode, {
-        theme: { dark: 'github-dark-dimmed', light: 'github-light' },
-        keepBackground: false,
-      }],
-    ],
-  },
-};
+const rehypePlugins: ComponentProps<typeof GeneratedMarkdown>['rehypePlugins'] = [
+  [rehypePrettyCode, {
+    theme: { dark: 'github-dark-dimmed', light: 'github-light' },
+    keepBackground: false,
+  }],
+];
 
 export async function generateStaticParams() {
   return getAllGithot().map(p => ({ slug: p.slug }));
@@ -69,7 +66,7 @@ export default async function GithotPostPage({ params }: { params: Promise<{ slu
 
       <ReadingTools />
       <article className="prose animate-fade-up delay-2" style={{ paddingBottom: '5rem' }}>
-        <MDXRemote source={post.content} {...(mdxOptions as object)} />
+        <GeneratedMarkdown source={post.content} rehypePlugins={rehypePlugins} />
       </article>
 
       <div style={{
