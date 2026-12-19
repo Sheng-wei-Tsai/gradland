@@ -2873,3 +2873,52 @@ article.prose table { display: block; overflow-x: auto; }
   .dashboard-overview * { transition: none !important; animation: none !important; }
   .dashboard-overview .career-tool-card:hover { transform: none; }
 }
+
+/* Admin overview */
+.admin-page { max-width: 64rem; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; color: var(--ink); }
+.admin-page header { margin-bottom: 1.5rem; }
+.admin-page h1 { font: 600 clamp(1.5rem, 4vw, 2.1rem) var(--font-lora), serif; color: var(--ink); margin: 0 0 .5rem; }
+.admin-page h2 { font: 600 1.1rem/1.3 var(--font-lora), serif; color: var(--ink); margin: 0 0 .6rem; }
+.admin-page .admin-heading { margin: 2rem 0 .75rem; }
+.admin-page nav { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+.admin-page a { color: var(--jade); font-weight: 600; font-size: .9rem; text-decoration: none; display: inline-flex; align-items: center; min-height: 44px; }
+.admin-page a:hover { text-decoration: underline; text-underline-offset: .2em; }
+.admin-page button { font: 600 .88rem var(--font-space), sans-serif; min-height: 44px; padding: 0 1rem; border-radius: 2rem; border: var(--panel-border); background: var(--warm-white); color: var(--text-secondary); cursor: pointer; }
+.admin-page button:hover { background: var(--tint); }
+.admin-page button[aria-pressed="true"] { background: var(--ink); color: var(--cream); }
+.admin-page button:disabled { opacity: .5; cursor: default; }
+.admin-page :focus-visible { outline: 3px solid var(--jade); outline-offset: 2px; }
+.admin-page small { display: block; color: var(--text-muted); font-size: .78rem; line-height: 1.4; margin-top: .25rem; }
+.admin-page [aria-busy="true"] { opacity: .55; }
+.admin-range { display: flex; gap: .5rem; margin-top: .75rem; }
+.admin-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; margin: 0; background: var(--parchment); border: var(--panel-border); border-radius: 1rem; overflow: hidden; }
+.admin-tiles > div { background: var(--warm-white); padding: 1.1rem 1.2rem; }
+.admin-tiles dt { color: var(--text-secondary); font-size: .88rem; }
+.admin-tiles dd { margin: .2rem 0 0; font: 600 2rem/1.15 var(--font-space), sans-serif; }
+.admin-note { color: var(--text-muted); font-size: .84rem; line-height: 1.5; max-width: 75ch; margin: .75rem 0 1.5rem; }
+.admin-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; }
+.admin-card { background: var(--warm-white); border: var(--panel-border); border-radius: 1rem; padding: 1.25rem; min-width: 0; }
+.admin-loading { min-height: 14rem; color: var(--text-muted); }
+.admin-empty { color: var(--text-muted); font-size: .9rem; margin: 0; }
+.admin-bars { position: relative; display: flex; align-items: stretch; height: 8.5rem; padding-top: 1.75rem; border-bottom: 1px solid var(--parchment); }
+.admin-bars-max { position: absolute; top: 0; left: 0; font-size: .75rem; color: var(--text-muted); }
+.admin-bar { flex: 1; display: flex; align-items: flex-end; justify-content: center; padding: 0 1px; min-width: 0; }
+.admin-bar i { width: 100%; max-width: 24px; background: var(--jade); border-radius: 4px 4px 0 0; }
+.admin-bar:hover { background: var(--tint); }
+.admin-tip { display: none; position: absolute; top: 0; right: 0; font-size: .8rem; font-weight: 600; color: var(--ink); }
+.admin-bar:hover .admin-tip { display: block; }
+.admin-axis { display: flex; justify-content: space-between; color: var(--text-muted); font-size: .75rem; margin-top: .35rem; }
+.admin-page summary { cursor: pointer; color: var(--text-secondary); font-size: .84rem; min-height: 44px; display: flex; align-items: center; }
+.admin-page table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+.admin-page :is(th, td) { text-align: left; padding: .6rem .5rem; border-bottom: var(--panel-border); }
+.admin-page th { color: var(--text-muted); font-weight: 600; }
+.admin-page ul { list-style: none; margin: 0; padding: 0; }
+.admin-ranked li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .2rem .75rem; padding: .4rem 0; font-size: .88rem; }
+.admin-ranked li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.admin-ranked li i { grid-column: 1 / -1; height: 6px; background: var(--jade); border-radius: 0 4px 4px 0; }
+.admin-list li { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .55rem 0; border-bottom: var(--panel-border); font-size: .9rem; overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .admin-page { padding: 1.5rem 1rem 3rem; }
+  .admin-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-grid { grid-template-columns: minmax(0, 1fr); }
+}

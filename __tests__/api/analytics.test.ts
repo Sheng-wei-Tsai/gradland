@@ -3,11 +3,11 @@ import { NextRequest } from 'next/server';
 
 // ── Auth mock ──────────────────────────────────────────────────────────────────
 const mockRequireAdmin = vi.fn();
-const mockFrom         = vi.fn();
+const mockRpc          = vi.fn();
 
 vi.mock('@/lib/auth-server', () => ({
   requireAdmin:          mockRequireAdmin,
-  createSupabaseService: vi.fn().mockReturnValue({ from: mockFrom }),
+  createSupabaseService: vi.fn().mockReturnValue({ rpc: mockRpc }),
 }));
 
 // ── Subscription mock (ai-insights) ───────────────────────────────────────────
@@ -39,25 +39,13 @@ const { POST: aiInsightsPOST } = await import('@/app/api/analytics/ai-insights/r
 
 const ADMIN_USER = { id: 'admin-id', email: 'admin@test.com' };
 
-// Builds a chainable Supabase query mock that resolves to { data, error: null }
-function makeQueryChain(data: unknown[] = []) {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const chain: any = {};
-  chain.select = vi.fn().mockReturnValue(chain);
-  chain.gte    = vi.fn().mockReturnValue(chain);
-  chain.not    = vi.fn().mockReturnValue(chain);
-  chain.order  = vi.fn().mockReturnValue(chain);
-  chain.limit  = vi.fn().mockResolvedValue({ data, error: null });
-  return chain;
-}
-
 // =============================================================================
 // GET /api/analytics/summary
 // =============================================================================
 describe('GET /api/analytics/summary', () => {
   beforeEach(() => {
     mockRequireAdmin.mockReset();
-    mockFrom.mockReset();
+    mockRpc.mockReset();
   });
 
   it('returns 403 when caller is not an admin', async () => {
@@ -68,45 +56,28 @@ describe('GET /api/analytics/summary', () => {
     expect(body.error).toBe('Forbidden');
   });
 
-  it('returns 200 with overview, daily, topPages, referrers, countries, devices', async () => {
+  it('maps the SQL stats to the analytics page shape', async () => {
     mockRequireAdmin.mockResolvedValue(ADMIN_USER);
-    // All five parallel Supabase queries return empty arrays — route still builds full shape
-    mockFrom.mockReturnValue(makeQueryChain([]));
-
-    const res  = await summaryGET();
-    const body = await res.json();
+    mockRpc.mockResolvedValue({ error: null, data: {
+      visits: { sessions: 2, views: 3 },
+      daily: [{ date: '2026-05-01', views: 1, sessions: 1, signups: 0 }, { date: '2026-05-02', views: 2, sessions: 1, signups: 1 }],
+      topPages: [{ label: '/jobs', count: 3 }], referrers: [{ label: 'Direct', count: 2 }],
+      countries: [{ label: 'AU', count: 2 }], devices: [{ label: 'mobile', count: 2 }],
+    } });
+    const res = await summaryGET();
     expect(res.status).toBe(200);
-    expect(body).toHaveProperty('overview');
-    expect(body).toHaveProperty('daily');
-    expect(body).toHaveProperty('topPages');
-    expect(body).toHaveProperty('referrers');
-    expect(body).toHaveProperty('countries');
-    expect(body).toHaveProperty('devices');
-    // Always fills exactly 30 days (zeroed where no data)
-    expect(body.daily).toHaveLength(30);
+    expect(await res.json()).toEqual({
+      overview: { totalViews: 3, uniqueSessions: 2, topDay: { date: '2026-05-02', views: 2 } },
+      daily: [{ date: '2026-05-01', views: 1 }, { date: '2026-05-02', views: 2 }],
+      topPages: [{ path: '/jobs', count: 3 }], referrers: [{ source: 'Direct', count: 2 }],
+      countries: [{ country: 'AU', count: 2 }], devices: { mobile: 2, tablet: 0, desktop: 0 },
+    });
   });
 
-  it('aggregates view counts and unique sessions correctly', async () => {
+  it('returns 500 instead of zeros when the query fails', async () => {
     mockRequireAdmin.mockResolvedValue(ADMIN_USER);
-
-    const viewRows = [
-      { created_at: '2026-05-01T10:00:00Z', session_id: 's1' },
-      { created_at: '2026-05-01T11:00:00Z', session_id: 's2' },
-      { created_at: '2026-05-01T12:00:00Z', session_id: 's1' }, // duplicate session
-    ];
-
-    mockFrom
-      .mockReturnValueOnce(makeQueryChain(viewRows))  // allViews
-      .mockReturnValueOnce(makeQueryChain([]))         // pagesRaw
-      .mockReturnValueOnce(makeQueryChain([]))         // referrers
-      .mockReturnValueOnce(makeQueryChain([]))         // countries
-      .mockReturnValueOnce(makeQueryChain([]));        // devices
-
-    const res  = await summaryGET();
-    const body = await res.json();
-    expect(res.status).toBe(200);
-    expect(body.overview.totalViews).toBe(3);
-    expect(body.overview.uniqueSessions).toBe(2); // s1 deduped
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'boom' } });
+    expect((await summaryGET()).status).toBe(500);
   });
 });
 
