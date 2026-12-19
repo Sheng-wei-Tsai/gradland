@@ -29,16 +29,16 @@ function ScoreRing({ score, color }: { score: number; color: string }) {
   return (
     <svg width="88" height="88" viewBox="0 0 88 88" aria-label={`Readiness score: ${score}`} style={{ flexShrink: 0 }}>
       <circle cx="44" cy="44" r={r} fill="none" stroke="var(--parchment)" strokeWidth="10" />
-      <circle
+      {score > 0 && <circle
         cx="44" cy="44" r={r}
         fill="none"
         stroke={color}
         strokeWidth="10"
         strokeLinecap="round"
         strokeDasharray={`${dash} ${circ}`}
-        strokeDashoffset={circ / 4}
+        transform="rotate(-90 44 44)"
         style={{ transition: 'stroke-dasharray 1s ease' }}
-      />
+      />}
     </svg>
   );
 }
@@ -52,25 +52,49 @@ function Bar({ score, color }: { score: number; color: string }) {
 }
 
 // ── Full widget ───────────────────────────────────────────────
-export default function ReadinessScore() {
-  const [data,    setData]    = useState<ReadinessData | null>(null);
+export function useReadiness() {
+  const [data, setData] = useState<ReadinessData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    (async () => {
+    let current = true;
+    async function load() {
       const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { setLoading(false); return; }
-
+      if (!session) return;
       const res = await fetch('/api/readiness-score', {
         headers: { Authorization: `Bearer ${session.access_token}` },
       });
-      if (res.ok) setData(await res.json());
-      setLoading(false);
-    })();
-  }, []);
+      if (!res.ok) throw new Error();
+      const result = await res.json();
+      if (current) setData(result);
+    }
+    load().catch(() => { if (current) setFailed(true); })
+      .finally(() => { if (current) setLoading(false); });
+    return () => { current = false; };
+  }, [attempt]);
 
+  function retry() {
+    setFailed(false);
+    setLoading(true);
+    setAttempt(n => n + 1);
+  }
+  return { data, loading, failed, retry };
+}
+
+export default function ReadinessScore() {
+  const state = useReadiness();
+  return <ReadinessPanel {...state} />;
+}
+
+export function ReadinessPanel({ data, loading, failed, retry, overview, hideBoost }:
+  ReturnType<typeof useReadiness> & { overview?: boolean; hideBoost?: boolean }) {
+  if (failed && overview) return (
+    <div role="alert" style={cardStyle}>Couldn’t load your readiness score. <button onClick={retry}>Try again</button></div>
+  );
   if (loading) return (
-    <div style={{ ...cardStyle, display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '160px' }}>
+    <div role="status" className={overview ? "overview-loading" : undefined} style={{ ...(overview ? {} : cardStyle), display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '160px' }}>
       <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Calculating score…</span>
     </div>
   );
@@ -86,8 +110,8 @@ export default function ReadinessScore() {
   ];
 
   return (
-    <div style={cardStyle}>
-      <h2 style={{ fontFamily: "'Lora', serif", fontSize: '1rem', fontWeight: 600, color: 'var(--brown-dark)', marginBottom: '1.2rem' }}>
+    <div className={overview ? "overview-score" : undefined} style={cardStyle}>
+      <h2 style={overview ? { marginBottom: '1.2rem' } : { fontFamily: "'Lora', serif", fontSize: '1rem', fontWeight: 600, color: 'var(--brown-dark)', marginBottom: '1.2rem' }}>
         Job Readiness Score
       </h2>
 
@@ -121,18 +145,18 @@ export default function ReadinessScore() {
       </div>
 
       {/* Boost suggestion */}
-      <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--parchment)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
+      {!hideBoost && <div style={{ gridColumn: '1 / -1', marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--parchment)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
         <span style={{ fontSize: '0.83rem', color: 'var(--text-muted)' }}>
-          💡 Boost your score:
+          {!overview && '💡 '}Boost your score:
         </span>
         <Link href={boostAction.href} style={{
           padding: '0.35rem 0.9rem', borderRadius: '99px',
-          background: 'var(--terracotta)', color: 'white',
+          background: overview ? 'var(--ink)' : 'var(--terracotta)', color: overview ? 'var(--cream)' : 'white',
           fontSize: '0.82rem', fontWeight: 600, textDecoration: 'none',
         }}>
           {boostAction.label} <span style={{ opacity: 0.8 }}>{boostAction.gain}</span>
         </Link>
-      </div>
+      </div>}
     </div>
   );
 }

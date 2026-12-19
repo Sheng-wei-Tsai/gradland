@@ -1018,63 +1018,6 @@ h3, h4 {
   border-color: rgba(240,230,208,0.15);
 }
 
-/* ── Getting Started Checklist ── */
-.checklist-wrapper {
-  background: var(--warm-white);
-  border: 1px solid var(--parchment);
-  border-radius: 16px;
-  padding: 1.4rem;
-  margin-bottom: 2rem;
-}
-.checklist-step {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  padding: 0.75rem 0.9rem;
-  border-radius: 10px;
-  background: white;
-  border: 1px solid var(--parchment);
-}
-.checklist-step.done {
-  background: rgba(30,122,82,0.05);
-  border-color: rgba(30,122,82,0.18);
-  opacity: 0.7;
-}
-.checklist-step-icon {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--parchment);
-  font-size: 1rem;
-}
-.checklist-step-icon.done {
-  background: rgba(30,122,82,0.12);
-  border: 1.5px solid rgba(30,122,82,0.3);
-  font-size: 0.85rem;
-}
-[data-theme="dark"] .checklist-wrapper,
-:root:not([data-theme="light"]) .checklist-wrapper {
-  border-color: rgba(240,230,208,0.1);
-}
-[data-theme="dark"] .checklist-step,
-:root:not([data-theme="light"]) .checklist-step {
-  background: rgba(255,255,255,0.03);
-  border-color: rgba(240,230,208,0.1);
-}
-[data-theme="dark"] .checklist-step.done,
-:root:not([data-theme="light"]) .checklist-step.done {
-  background: rgba(30,122,82,0.08);
-  border-color: rgba(30,122,82,0.22);
-}
-[data-theme="dark"] .checklist-step-icon,
-:root:not([data-theme="light"]) .checklist-step-icon {
-  background: rgba(240,230,208,0.08);
-}
-
 /* ── Job description HTML (from Seek / Remotive — server-sanitized) ── */
 .job-description-html p  { margin: 0.5em 0; }
 .job-description-html ul { margin: 0.4em 0 0.4em 1.4em; }
@@ -1392,6 +1335,7 @@ body { margin: 0; }
   .mobile-only        { display: flex; }
   .interview-sidebar  { display: none !important; }
   main                { padding-bottom: 6rem !important; }
+  body:has(.mobile-bottom-nav) footer:has(.footer-link-grid) { padding-bottom: calc(6rem + env(safe-area-inset-bottom, 0px)); }
   .tools-grid         { grid-template-columns: 1fr !important; }
 
   /* Career tools — 1 column on mobile, full width */
@@ -1629,17 +1573,6 @@ body { margin: 0; }
   top: 0;
 }
 
-/* ── Dashboard tabs — horizontal scroll on mobile ── */
-.dashboard-tabs {
-  display: flex;
-  gap: 0.5rem;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-  padding-bottom: 2px; /* prevent shadow clip */
-}
-.dashboard-tabs::-webkit-scrollbar { display: none; }
 
 /* ── Dropdown item hover (works on both mouse and touch-tap) ── */
 .drop-item { background: transparent; }
@@ -2811,3 +2744,132 @@ article.prose table { display: block; overflow-x: auto; }
 .reading-tools span { margin-right: .35rem; font: 600 1.15rem var(--font-lora), serif; }
 .reading-tools button:hover, .reading-tools [aria-pressed="true"] { background: var(--tint); }
 .reading-tools:has([aria-pressed="true"]) + article.prose { font-size: 1.3rem; }
+
+/* Signed-in dashboard overview */
+.dashboard-overview {
+  max-width: 54rem;
+  padding: 2rem 1.5rem;
+  margin: auto;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.dashboard-overview :is(button, select, a) {
+  min-height: 44px;
+  min-width: 44px;
+  font-family: var(--font-space), sans-serif;
+}
+.dashboard-overview :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  font-weight: 600;
+  color: var(--jade);
+  text-decoration: none;
+}
+.dashboard-overview button {
+  cursor: pointer;
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: .9rem;
+}
+.dashboard-overview :is(a, button):hover { text-decoration: underline; text-underline-offset: .2em; }
+.dashboard-overview :focus-visible { outline: 3px solid var(--jade); outline-offset: 2px; }
+.dashboard-overview :is(h1, h2) {
+  font-family: var(--font-lora), serif;
+  font-size: 1.25rem;
+  line-height: 1.25;
+  font-weight: 600;
+  color: var(--ink);
+}
+.dashboard-overview h1 { font-size: clamp(1.45rem, 4vw, 2.25rem); }
+.overview-heading { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
+.overview-heading img { flex: none; }
+.overview-heading p { color: var(--text-secondary); margin-top: .35rem; }
+.overview-heading .postcard { margin-left: auto; width: 25%; }
+.overview-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .25rem;
+  margin-bottom: .75rem;
+  font-size: .85rem;
+  color: var(--text-secondary);
+}
+.checklist-wrapper, .overview-loading {
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: var(--panel-border);
+  border-radius: 1rem;
+  background: var(--warm-white);
+  box-shadow: var(--panel-shadow);
+  margin-bottom: 1.75rem;
+}
+.overview-loading {
+  min-height: 18rem;
+  background: repeating-linear-gradient(var(--warm-white) 0 3rem, var(--parchment) 3rem 3.5rem);
+}
+.checklist-track { background: var(--parchment); margin-bottom: 1rem; border-radius: 1rem; }
+.checklist-track div { background: var(--jade); height: .35rem; border-radius: inherit; }
+.dashboard-overview .checklist-step {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: .8rem;
+  padding: .9rem .6rem;
+  border-top: var(--panel-border);
+  font-size: .94rem;
+}
+.checklist-step strong, .career-tool-card strong { color: var(--ink); font-weight: 600; }
+.dashboard-overview small { display: block; margin-top: .2rem; color: var(--text-muted); font: 400 .84rem/1.45 var(--font-space), sans-serif; }
+.checklist-step span:last-child { font-size: .84rem; white-space: nowrap; }
+.checklist-step.next { background: var(--tint); border: none; border-radius: .8rem; padding: 1rem; }
+.checklist-step.next + .checklist-step { border: none; }
+.checklist-step.next strong { font: 600 1.12rem var(--font-lora), serif; }
+.checklist-step.next span:last-child { background: var(--ink); color: var(--cream); padding: .7rem .9rem; border-radius: 2rem; }
+.checklist-step.done, .checklist-step.done strong { color: var(--text-muted); }
+.overview-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1px;
+  background: var(--parchment);
+  border: var(--panel-border);
+  border-radius: 1rem;
+  overflow: hidden;
+  margin: 0 0 1rem;
+}
+.overview-stats div { padding: 1rem; background: var(--warm-white); text-align: center; }
+.overview-stats dt { color: var(--text-secondary); font-size: .86rem; }
+.overview-stats dd { margin: .25rem 0 0; font: 600 1.8rem var(--font-lora), serif; }
+.overview-stats div:last-child dd { color: var(--jade); }
+.overview-score { display: grid; grid-template-columns: 36% 1fr; align-items: center; gap: 0 1rem; }
+.overview-score h2 { grid-column: 1 / -1; }
+.overview-tools { margin: 2rem 0; }
+.overview-tools h2 { margin-bottom: 1rem; }
+.dashboard-overview .career-tool-card { display: flex; justify-content: start; gap: 1rem; }
+.dashboard-tabs {
+  display: flex;
+  border-bottom: var(--panel-border);
+  margin-bottom: 1rem;
+  overflow-x: auto;
+  padding: 5px;
+}
+.dashboard-tabs button { flex: 1 0 auto; white-space: nowrap; padding: 0 .45rem; border-radius: 2rem; color: var(--text-secondary); }
+.dashboard-tabs button[aria-pressed="true"] { background: var(--ink); color: var(--cream); }
+.dashboard-overview .overview-search { justify-content: start; }
+@media (max-width: 640px) {
+  .dashboard-overview { padding: 1.25rem 1rem; }
+  .overview-heading { gap: .6rem; margin-bottom: .75rem; }
+  .overview-heading .postcard { width: 21%; }
+  .overview-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .overview-score { display: block; }
+  .dashboard-tabs button { font-size: clamp(.75rem, 3.4vw, .88rem); padding: 0 .25rem; }
+  .dashboard-overview .checklist-step { gap: .5rem; padding: .8rem 0; }
+  .dashboard-overview .checklist-step.next { padding: .8rem; grid-template-columns: auto 1fr; }
+  .checklist-step.next span:last-child { grid-column: 2; justify-self: start; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-overview * { transition: none !important; animation: none !important; }
+  .dashboard-overview .career-tool-card:hover { transform: none; }
+}
