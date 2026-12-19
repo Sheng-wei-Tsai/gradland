@@ -16,11 +16,14 @@ vi.mock('@/lib/auth-server', () => ({
 // ── Stripe mock ────────────────────────────────────────────────────────────────
 const mockSubsList   = vi.fn();
 const mockSubsCancel = vi.fn();
+const mockSessionsList  = vi.fn();
+const mockSessionExpire = vi.fn();
 
 vi.mock('stripe', () => ({
   default: vi.fn().mockImplementation(function MockStripe() {
     return {
       subscriptions: { list: mockSubsList, cancel: mockSubsCancel },
+      checkout: { sessions: { list: mockSessionsList, expire: mockSessionExpire } },
     };
   }),
 }));
@@ -76,6 +79,7 @@ function makeServiceChain(
 // ── Tests ─────────────────────────────────────────────────────────────────────
 beforeEach(() => {
   vi.clearAllMocks();
+  mockSessionsList.mockResolvedValue({ data: [] });
   process.env.STRIPE_SECRET_KEY = 'sk_test_dummy';
 });
 
@@ -121,7 +125,7 @@ describe('POST /api/account/delete', () => {
     mockGetUser.mockResolvedValue({ data: { user: { id: 'user-pro' } } });
     makeServiceChain({ stripe_customer_id: 'cus_123', subscription_tier: 'pro' });
 
-    mockSubsList.mockResolvedValue({ data: [{ id: 'sub_active_456' }] });
+    mockSubsList.mockResolvedValue({ data: [{ id: 'sub_active_456', status: 'active' }] });
     mockSubsCancel.mockResolvedValue({});
 
     const res  = await POST(makeReq());
@@ -130,7 +134,7 @@ describe('POST /api/account/delete', () => {
     expect(res.status).toBe(200);
     expect(body.ok).toBe(true);
     expect(mockSubsList).toHaveBeenCalledWith(
-      expect.objectContaining({ customer: 'cus_123', status: 'active' })
+      expect.objectContaining({ customer: 'cus_123', status: 'all' })
     );
     expect(mockSubsCancel).toHaveBeenCalledWith('sub_active_456');
   });
@@ -146,18 +150,45 @@ describe('POST /api/account/delete', () => {
     expect(mockSubsCancel).not.toHaveBeenCalled();
   });
 
-  it('returns 200 even when Stripe cancel throws (deletion is not blocked)', async () => {
-    mockGetUser.mockResolvedValue({ data: { user: { id: 'user-stripe-err' } } });
-    makeServiceChain({ stripe_customer_id: 'cus_broken', subscription_tier: 'pro' });
+  it('cancels every plan that can still charge, even for a member shown as free', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'user-past-due' } } });
+    makeServiceChain({ stripe_customer_id: 'cus_1', subscription_tier: 'free' });
+    mockSubsList.mockResolvedValue({ data: [
+      { id: 'sub_past_due', status: 'past_due' }, { id: 'sub_trial', status: 'trialing' },
+      { id: 'sub_old', status: 'canceled' }, { id: 'sub_expired', status: 'incomplete_expired' },
+    ] });
+    expect((await POST(makeReq())).status).toBe(200);
+    expect(mockSubsCancel.mock.calls.flat()).toEqual(['sub_past_due', 'sub_trial']);
+  });
 
+  it('keeps the account when billing could not be stopped', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'user-stripe-err' } } });
+    const { commentsDelete, profileUpdate } = makeServiceChain({ stripe_customer_id: 'cus_broken', subscription_tier: 'pro' });
     mockSubsList.mockRejectedValue(new Error('Stripe API down'));
 
-    const res  = await POST(makeReq());
-    const body = await res.json();
-    expect(res.status).toBe(200);
-    expect(body.ok).toBe(true);
-    // Profile soft-deletion still happened
-    expect(mockSignOut).toHaveBeenCalledOnce();
+    expect((await POST(makeReq())).status).toBe(500);
+    expect(commentsDelete.delete).not.toHaveBeenCalled();
+    expect(profileUpdate.update).not.toHaveBeenCalled();
+    expect(mockSignOut).not.toHaveBeenCalled();
+  });
+
+  it('closes unpaid checkout pages, and keeps the account if one is being paid', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'user-open' } } });
+    const { profileUpdate } = makeServiceChain({ stripe_customer_id: 'cus_open' });
+    mockSessionsList.mockResolvedValue({ data: [{ id: 'cs_open' }] });
+    mockSessionExpire.mockRejectedValueOnce(new Error('session is complete'));
+    expect((await POST(makeReq())).status).toBe(500);
+    expect(mockSessionExpire).toHaveBeenCalledWith('cs_open');
+    expect(profileUpdate.update).not.toHaveBeenCalled();
+  });
+
+  it('still deletes when the customer no longer exists in Stripe', async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: 'user-gone' } } });
+    makeServiceChain({ stripe_customer_id: 'cus_gone', subscription_tier: 'free' });
+    mockSubsList.mockRejectedValue(Object.assign(new Error('No such customer'), { code: 'resource_missing' }));
+    expect((await POST(makeReq())).status).toBe(200);
   });
 
   it('skips Stripe when profile row is null (new user edge case)', async () => {
