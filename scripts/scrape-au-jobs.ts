@@ -51,6 +51,7 @@ import { scrapeICIMS }           from './sources/icims';
 import { scrapeSuccessFactors }  from './sources/successfactors';
 import { normaliseJob, mergeDuplicates, markKnownSponsor, type JobRow } from '../lib/jobs/ingest';
 import { normaliseCompany } from '../lib/jobs/classify';
+import { parseOnly } from './sources/types';
 import { checkJobLink, closuresLookSane, mapWithConcurrency, pickLinkCheckBatch } from '../lib/jobs/liveness';
 
 if (existsSync('.env.local')) dotenv.config({ path: '.env.local' });
@@ -208,7 +209,7 @@ function writeSummary(stats: SourceStat[], unique: number, saved: number | null,
 
 async function main() {
   const DRY_RUN = process.env.DRY_RUN === 'true';
-  const only = process.env.ONLY?.split(',').map(s => s.trim()).filter(Boolean);
+  const only = parseOnly(process.env.ONLY);
 
   if (!DRY_RUN) {
     if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
