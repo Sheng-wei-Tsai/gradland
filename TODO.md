@@ -12,7 +12,7 @@
 - [ ] Redesign the signed-in overview to prioritise unfinished steps and improve mobile readability. Update app/dashboard/page.tsx, GettingStartedChecklist, ReadinessScore, app/globals.css (including footer clearance) and dashboard tests.
 
 - [x] Admin dashboard showing site visits, sign-ups, feature use and site health ✅ 2026-12-19. Why: the owner had no way to see traffic or member numbers. `supabase/042_site_stats.sql` (applied to production 2026-12-19) also fixes visit tracking, which never recorded a row because `page_views` lacked the unique index `/api/track` upserts on. Files: `app/admin/page.tsx`, `app/admin/users/page.tsx`, `app/api/admin/stats`, `app/api/admin/users`, `app/api/analytics/summary`, `lib/site-stats.ts`. Local check: `scripts/test-migration-042.sh`.
-- [ ] Investigate React errors #441 and #62 logged on `/githot/[date]` and `/digest/[date]` (79 in the 90 days to 2026-12-19).
+- [x] Fix 500s on 12 GitHub Hot and AI Digest articles (React errors #441 and #62) ✅ 2026-12-19. Text copied from READMEs was compiled as MDX, so stray tags and braces broke the page. Generated articles now render as plain Markdown through `components/GeneratedMarkdown.tsx`.
 
 ## ✅ Done — Full Feature Inventory
 
