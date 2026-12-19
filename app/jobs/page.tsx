@@ -175,8 +175,7 @@ export default function JobsPage() {
           </p>
           {alertSaved
             ? <span style={{ fontSize: '0.82rem', color: 'var(--jade)' }}>✓ Weekly alert saved</span>
-            : <button type="button" onClick={onSaveSearch} className="job-util-btn"
-                style={{ background: 'none', border: '1px solid var(--parchment)', borderRadius: '99px', padding: '0.3rem 0.9rem', fontSize: '0.82rem', cursor: 'pointer', color: 'var(--text-secondary)', minHeight: '44px' }}>
+            : <button type="button" onClick={onSaveSearch} className="job-util-btn">
                 Save this search
               </button>}
         </div>
@@ -233,8 +232,7 @@ export default function JobsPage() {
 
       {status === 'ready' && hasMore && (
         <div style={{ display: 'flex', justifyContent: 'center', padding: '1.5rem 0' }}>
-          <button type="button" disabled={loadingMore} onClick={() => filters && load(filters, page + 1)} className="job-pagination-btn"
-            style={{ padding: '0.6rem 1.6rem', borderRadius: '99px', border: '1px solid var(--parchment)', background: 'var(--warm-white)', cursor: loadingMore ? 'wait' : 'pointer', color: 'var(--brown-dark)', fontSize: '0.9rem', minHeight: '44px' }}>
+          <button type="button" disabled={loadingMore} onClick={() => filters && load(filters, page + 1)} className="job-pagination-btn">
             {loadingMore ? 'Loading…' : `Load older jobs (${(total - jobs.length).toLocaleString('en-AU')} more)`}
           </button>
         </div>

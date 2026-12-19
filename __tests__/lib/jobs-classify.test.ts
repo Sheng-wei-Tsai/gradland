@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   isITTitle, detectState, isAustralianLocation, remoteOpenToAustralia, isRemoteText,
   classifyWorkRights, detectSeniority, detectEmploymentType,
-  parsePostedDate, parseSalary, formatSalaryRange, stripHtml, clusterKey,
+  parsePostedDate, parseSalary, formatSalaryRange, sanitizeSalaryDisplay, stripHtml, clusterKey,
 } from '@/lib/jobs/classify';
 
 describe('isITTitle', () => {
@@ -141,10 +141,24 @@ describe('parseSalary', () => {
     expect(parseSalary('').text).toBeNull();
   });
 
-  it('formats ranges', () => {
+  it('formats ranges and drops implausible zero/sub-annual numbers', () => {
     expect(formatSalaryRange(90_000, 110_000)).toBe('$90k – $110k');
     expect(formatSalaryRange(90_000, null)).toBe('From $90k');
     expect(formatSalaryRange(null, null)).toBeNull();
+    expect(formatSalaryRange(0, null)).toBeNull();
+    expect(formatSalaryRange(120, null)).toBeNull();
+    expect(formatSalaryRange(400, 499)).toBeNull();
+  });
+
+  it('sanitizes stored salary labels and omits zero-dollar placeholders', () => {
+    expect(sanitizeSalaryDisplay('From $0k', 120, null)).toBeNull();
+    expect(sanitizeSalaryDisplay('From $0k', null, null)).toBeNull();
+    expect(sanitizeSalaryDisplay('Up to $0k', null, 0)).toBeNull();
+    expect(sanitizeSalaryDisplay('$0k – $0k', 0, 0)).toBeNull();
+    expect(sanitizeSalaryDisplay('$0', null, null)).toBeNull();
+    expect(sanitizeSalaryDisplay('   ', null, null)).toBeNull();
+    expect(sanitizeSalaryDisplay('$130k – $180k', 130_000, 180_000)).toBe('$130k – $180k');
+    expect(sanitizeSalaryDisplay('$85/hr', null, null)).toBe('$85/hr');
   });
 });
 

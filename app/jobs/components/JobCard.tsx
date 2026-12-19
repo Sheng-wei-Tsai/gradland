@@ -4,6 +4,7 @@ import Link from 'next/link';
 import GapAnalysisPanel from '@/components/GapAnalysisPanel';
 import SponsorBadge from '@/components/SponsorBadge';
 import EIcon from '@/components/icons/EIcon';
+import { sanitizeSalaryDisplay } from '@/lib/jobs/classify';
 import type { JobListing } from '@/lib/jobs/query';
 import { WORK_RIGHTS_BADGE, SENIORITY_LABEL, postedLabel } from '../jobs-ui';
 
@@ -14,10 +15,10 @@ export interface JobActions {
   onApply:      (job: JobListing) => void;
 }
 
-const TONE_STYLE: Record<'good' | 'bad' | 'neutral', React.CSSProperties> = {
-  good:    { color: 'var(--jade)',      borderColor: 'color-mix(in srgb, var(--jade) 40%, transparent)',      background: 'color-mix(in srgb, var(--jade) 8%, transparent)' },
-  bad:     { color: 'var(--vermilion)', borderColor: 'color-mix(in srgb, var(--vermilion) 40%, transparent)', background: 'color-mix(in srgb, var(--vermilion) 7%, transparent)' },
-  neutral: {},
+const TONE_CLASS: Record<'good' | 'bad' | 'neutral', string> = {
+  good:    'tag tag-positive',
+  bad:     'tag tag-caution',
+  neutral: 'tag',
 };
 
 function coverLetterHref(job: JobListing): string {
@@ -33,16 +34,17 @@ function locationText(job: JobListing): string {
 export function JobBadges({ job }: { job: JobListing }) {
   const rights = WORK_RIGHTS_BADGE[job.work_rights];
   const level = job.seniority ? SENIORITY_LABEL[job.seniority] : undefined;
+  const salary = sanitizeSalaryDisplay(job.salary, job.salary_min, job.salary_max);
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-      {level && <span className="tag" style={TONE_STYLE.good}>{level}</span>}
+      {level && <span className="tag tag-positive">{level}</span>}
       {job.employment_type && <span className="tag" style={{ textTransform: 'capitalize' }}>{job.employment_type}</span>}
-      {job.salary && (
-        <span className="tag" style={{ color: 'var(--terracotta)', display: 'inline-flex', alignItems: 'center', gap: '0.25em' }}>
-          <EIcon name="coin" size={12} />{job.salary}
+      {salary && (
+        <span className="tag tag-salary">
+          <EIcon name="coin" size={12} />{salary}
         </span>
       )}
-      {rights && <span className="tag" title={rights.title} style={TONE_STYLE[rights.tone]}>{rights.label}</span>}
+      {rights && <span className={TONE_CLASS[rights.tone]} title={rights.title}>{rights.label}</span>}
       {job.work_rights !== 'sponsorship' && <SponsorBadge signal={job.sponsor_confirmed} />}
     </div>
   );
@@ -53,27 +55,26 @@ function SourceLinks({ job }: { job: JobListing }) {
   const primary = job.sources[0];
   const extra = job.sources.length - 1;
   if (!primary) return null;
+
+  if (extra <= 0) {
+    return <span className="job-source-meta">via {primary.label}</span>;
+  }
+
   return (
     <span style={{ position: 'relative', display: 'inline-block' }}>
       <button
         type="button"
-        className="tag"
-        onClick={() => extra > 0 && setOpen(v => !v)}
-        aria-expanded={extra > 0 ? open : undefined}
-        aria-haspopup={extra > 0 ? 'true' : undefined}
-        style={{ cursor: extra > 0 ? 'pointer' : 'default', background: 'none' }}
+        className="tag tag-interactive"
+        onClick={() => setOpen(v => !v)}
+        aria-expanded={open}
+        aria-haspopup="true"
       >
-        via {primary.label}{extra > 0 ? ` + ${extra}` : ''}
+        via {primary.label} +{extra}
       </button>
       {open && (
-        <span role="menu" style={{
-          position: 'absolute', top: '1.7rem', left: 0, zIndex: 50, display: 'flex', flexDirection: 'column',
-          background: 'var(--warm-white)', border: 'var(--panel-border)', boxShadow: 'var(--panel-shadow)',
-          borderRadius: '8px', padding: '0.35rem 0', minWidth: '190px',
-        }}>
+        <span role="menu" className="job-source-menu">
           {job.sources.map(s => (
-            <a key={s.name + s.apply_url} role="menuitem" href={s.apply_url} target="_blank" rel="noopener noreferrer"
-              style={{ padding: '0.35rem 0.85rem', fontSize: '0.82rem', color: 'var(--text-primary)', textDecoration: 'none' }}>
+            <a key={s.name + s.apply_url} role="menuitem" href={s.apply_url} target="_blank" rel="noopener noreferrer">
               {s.label} ↗
             </a>
           ))}
@@ -83,37 +84,38 @@ function SourceLinks({ job }: { job: JobListing }) {
   );
 }
 
-function ActionRow({ job, actions, compact }: { job: JobListing; actions: JobActions; compact?: boolean }) {
+function ActionRow({ job, actions, compact, children }: {
+  job: JobListing;
+  actions: JobActions;
+  compact?: boolean;
+  children?: React.ReactNode;
+}) {
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
-      <button
-        type="button"
-        onClick={() => actions.onSaveToggle(job)}
-        className="job-btn-save"
-        aria-pressed={actions.isSaved}
-        style={actions.isSaved ? { border: '1px solid var(--terracotta)', color: 'var(--terracotta)' } : undefined}
-      >
-        <EIcon name={actions.isSaved ? 'heart-filled' : 'heart'} size={13} style={{ marginRight: '0.3em' }} />
-        {actions.isSaved ? 'Saved' : 'Save'}
-      </button>
-      <Link href={coverLetterHref(job)} className="job-btn-cover">
-        <EIcon name="pencil-letter" size={13} style={{ marginRight: '0.3em' }} />Cover letter
-      </Link>
+    <>
       <a
         href={job.url}
         target="_blank"
         rel="noopener noreferrer"
         onClick={() => actions.onApply(job)}
         className="job-apply-link"
-        style={{
-          display: 'inline-flex', alignItems: 'center', justifyContent: 'center', minHeight: '44px',
-          background: 'var(--terracotta)', color: 'white', padding: '0.4rem 1.1rem', borderRadius: '99px',
-          fontSize: '0.88rem', fontWeight: 600, textDecoration: 'none', flex: compact ? 2 : undefined,
-        }}
+        style={compact ? { flex: 2 } : undefined}
       >
         Apply →
       </a>
-    </div>
+      <button
+        type="button"
+        onClick={() => actions.onSaveToggle(job)}
+        className="job-btn-save"
+        aria-pressed={actions.isSaved}
+      >
+        <EIcon name={actions.isSaved ? 'heart-filled' : 'heart'} size={13} />
+        {actions.isSaved ? 'Saved' : 'Save'}
+      </button>
+      <Link href={coverLetterHref(job)} className="job-btn-cover">
+        <EIcon name="pencil-letter" size={13} />Cover letter
+      </Link>
+      {children}
+    </>
   );
 }
 
@@ -130,7 +132,7 @@ export function JobCard({ job, actions, onOpenDetail }: {
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.75rem', alignItems: 'flex-start', marginBottom: '0.6rem' }}>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h3 id={`job-${job.id}-title`} className="job-card-title">{job.title}</h3>
-          <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', margin: '0 0 0.5rem' }}>
+          <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', margin: '0 0 0.55rem' }}>
             {job.company} · {locationText(job)}
           </p>
           <JobBadges job={job} />
@@ -142,14 +144,13 @@ export function JobCard({ job, actions, onOpenDetail }: {
       </div>
 
       {job.description && (
-        <div style={{ fontSize: '0.86rem', color: 'var(--text-secondary)', lineHeight: 1.6, margin: '0.4rem 0' }}>
+        <div style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.62, margin: '0.5rem 0 0.25rem' }}>
           <p style={expanded
             ? { whiteSpace: 'pre-line', margin: 0 }
             : { margin: 0, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' } as React.CSSProperties}>
             {job.description}
           </p>
-          <button type="button" onClick={() => setExpanded(v => !v)} className="job-read-more-btn"
-            style={{ background: 'none', border: 'none', color: 'var(--terracotta)', cursor: 'pointer', fontSize: '0.82rem', padding: '0.2rem 0', minHeight: '44px' }}>
+          <button type="button" onClick={() => setExpanded(v => !v)} className="job-read-more-btn">
             {expanded ? 'Show less ↑' : 'Read more ↓'}
           </button>
           <button type="button" onClick={() => onOpenDetail(job)} className="job-view-details-btn" aria-label={`View full details for ${job.title}`}>
@@ -158,13 +159,18 @@ export function JobCard({ job, actions, onOpenDetail }: {
         </div>
       )}
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginTop: '0.4rem' }}>
-        <ActionRow job={job} actions={actions} />
-        <SourceLinks job={job} />
-      </div>
-
-      <div style={{ marginTop: '0.6rem' }}>
-        <GapAnalysisPanel jobId={job.id} jobTitle={job.title} company={job.company} description={job.description} isLoggedIn={actions.isLoggedIn} />
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem' }}>
+        <ActionRow job={job} actions={actions}>
+          <GapAnalysisPanel
+            jobId={job.id}
+            jobTitle={job.title}
+            company={job.company}
+            description={job.description}
+            isLoggedIn={actions.isLoggedIn}
+            inlineTrigger
+            trailing={<span style={{ marginLeft: 'auto' }}><SourceLinks job={job} /></span>}
+          />
+        </ActionRow>
       </div>
     </article>
   );

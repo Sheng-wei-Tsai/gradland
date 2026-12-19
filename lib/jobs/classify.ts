@@ -235,12 +235,43 @@ export function parseSalary(raw: string | null | undefined): Salary {
   return { text: original.slice(0, 80), min: Math.round(lo), max: hi > lo ? Math.round(hi) : null };
 }
 
+const MIN_ANNUAL_SALARY = 20_000;
+const MAX_ANNUAL_SALARY = 1_000_000;
+
+function validAnnualSalary(n: number | null | undefined): number | null {
+  if (typeof n !== 'number' || !Number.isFinite(n)) return null;
+  return n >= MIN_ANNUAL_SALARY && n <= MAX_ANNUAL_SALARY ? n : null;
+}
+
 export function formatSalaryRange(min: number | null | undefined, max: number | null | undefined): string | null {
+  const lo = validAnnualSalary(min);
+  const hi = validAnnualSalary(max);
   const k = (n: number) => `$${Math.round(n / 1000)}k`;
-  if (min && max && max > min) return `${k(min)} – ${k(max)}`;
-  if (min) return `From ${k(min)}`;
-  if (max) return `Up to ${k(max)}`;
+  if (lo && hi && hi > lo) return `${k(lo)} – ${k(hi)}`;
+  if (lo) return `From ${k(lo)}`;
+  if (hi) return `Up to ${k(hi)}`;
   return null;
+}
+
+/**
+ * Clean a salary label for UI/API display. Drops missing, zero-dollar, or
+ * placeholder strings (e.g. "From $0k", "$0 – $0", "Up to $0k") so cards
+ * simply omit the salary badge when no real figure is available.
+ */
+export function sanitizeSalaryDisplay(
+  salary: string | null | undefined,
+  min?: number | null,
+  max?: number | null,
+): string | null {
+  const formatted = formatSalaryRange(min, max);
+  if (formatted) return formatted;
+  const trimmed = salary?.trim();
+  if (!trimmed) return null;
+  // Drop labels whose only numeric figures are zero (e.g. "From $0k", "$0", "$0k – $0k").
+  const nums = [...trimmed.matchAll(/\d+(?:\.\d+)?/g)].map(m => parseFloat(m[0]));
+  if (nums.length === 0 || nums.every(n => n <= 0)) return null;
+  if (/\$\s*0+(?:\.0+)?\s*k?\b/i.test(trimmed) && nums.some(n => n <= 0)) return null;
+  return trimmed;
 }
 
 // ── Text + dedup ─────────────────────────────────────────────────────────────

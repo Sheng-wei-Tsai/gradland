@@ -15,7 +15,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/auth-server';
 import { checkRateLimit } from '@/lib/rate-limit-db';
-import { ENTRY_LEVEL, OPEN_TO_VISA_HOLDERS } from '@/lib/jobs/classify';
+import { ENTRY_LEVEL, OPEN_TO_VISA_HOLDERS, sanitizeSalaryDisplay } from '@/lib/jobs/classify';
 import { parseJobsQuery, PAGE_SIZE, type JobListing, type JobsResponse } from '@/lib/jobs/query';
 
 const COLUMNS = [
@@ -104,9 +104,9 @@ export async function GET(req: NextRequest) {
     state:             r.state,
     is_remote:         r.is_remote,
     description:       (r.description ?? '').slice(0, DESCRIPTION_LIMIT),
-    salary:            r.salary,
-    salary_min:        r.salary_min,
-    salary_max:        r.salary_max,
+    salary:            sanitizeSalaryDisplay(r.salary, r.salary_min, r.salary_max),
+    salary_min:        r.salary_min && r.salary_min >= 20_000 ? r.salary_min : null,
+    salary_max:        r.salary_max && r.salary_max >= 20_000 ? r.salary_max : null,
     url:               r.url,
     posted_at:         r.posted_at,
     employment_type:   r.employment_type,
