@@ -26,13 +26,20 @@ const mockInsert       = vi.fn().mockReturnValue({ select: mockInsertSelect });
 
 const mockFrom = vi.fn().mockImplementation((table: string) => {
   if (table === 'anonymous_profiles') return { select: mockProfileSelect };
-  return { select: mockDmCountSel, insert: mockInsert };
+  return { select: mockDmCountSel };
 });
 
 vi.mock('@/lib/auth-server', () => ({
   createSupabaseServer: vi.fn().mockResolvedValue({
     auth: { getUser: mockGetUser },
     from: mockFrom,
+  }),
+  createSupabaseService: vi.fn().mockReturnValue({
+    from: (table: string) => {
+      if (table === 'anonymous_profiles') return { select: mockProfileSelect };
+      if (table === 'dm_messages') return { insert: mockInsert };
+      throw new Error('Unexpected privileged access');
+    },
   }),
   unauthorizedResponse: vi.fn().mockReturnValue(
     new Response(JSON.stringify({ error: 'Authentication required' }), { status: 401 }),
@@ -82,7 +89,7 @@ describe('POST /api/network/messages', () => {
 
     mockFrom.mockImplementation((table: string) => {
       if (table === 'anonymous_profiles') return { select: mockProfileSelect };
-      return { select: mockDmCountSel, insert: mockInsert };
+      return { select: mockDmCountSel };
     });
   });
 
@@ -165,6 +172,15 @@ describe('POST /api/network/messages', () => {
     expect(res.status).toBe(429);
   });
 
+  it('fails closed if the outbound count is unavailable', async () => {
+    mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'u1' } } });
+    mockMaybySingle.mockResolvedValueOnce({ data: { id: SENDER_UUID } })
+      .mockResolvedValueOnce({ data: { id: RECIPIENT_UUID } });
+    mockGte.mockResolvedValueOnce({ count: null, error: { message: 'Unavailable' } });
+    expect((await POST(makePost(validBody))).status).toBe(500);
+    expect(mockInsert).not.toHaveBeenCalled();
+  });
+
   it('returns 201 with message on success', async () => {
     mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'u1' } }, error: null });
     mockMaybySingle
@@ -173,6 +189,8 @@ describe('POST /api/network/messages', () => {
     mockGte.mockResolvedValueOnce({ count: 0 });
     const res  = await POST(makePost(validBody));
     expect(res.status).toBe(201);
+    expect(mockProfileEq).toHaveBeenCalledWith('user_id', 'u1');
+    expect(mockInsert).toHaveBeenCalledWith({ ...validBody, sender_profile_id: SENDER_UUID });
     const body = await res.json();
     expect(body.content).toBe('Hello there');
   });

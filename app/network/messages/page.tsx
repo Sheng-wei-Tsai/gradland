@@ -1,6 +1,6 @@
 import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { createSupabaseServer } from '@/lib/auth-server';
+import { createSupabaseService, createSupabaseServer } from '@/lib/auth-server';
 import MessagesClient from './MessagesClient';
 
 export const metadata: Metadata = {
@@ -23,7 +23,7 @@ export default async function MessagesPage({
 
   if (!user) redirect('/login');
 
-  const { data: myProfile } = await sb
+  const { data: myProfile } = await createSupabaseService()
     .from('anonymous_profiles')
     .select('id')
     .eq('user_id', user.id)
