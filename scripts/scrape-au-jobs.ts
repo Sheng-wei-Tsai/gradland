@@ -15,11 +15,16 @@
  *     Jooble (JOOBLE_API_KEY, optional)
  *   Remote boards — Remotive, Jobicy (AU-open roles only)
  *
- * Rows the sources stop listing expire after LISTING_GRACE_DAYS.
+ * Closed ads: a row every source stopped listing gets its apply link checked
+ * (lib/jobs/liveness.ts). 404/410, a redirect that drops the job id, or a
+ * "no longer available" page removes it on this run; anything inconclusive
+ * keeps the row until LISTING_GRACE_DAYS after it was last listed.
  *
  * Run: npx tsx --env-file=.env.local scripts/scrape-au-jobs.ts
  *   DRY_RUN=true  — fetch + normalise, print a sample, write nothing
  *   ONLY=adzuna,greenhouse — run a subset of sources
+ *   LINK_CHECK_LIMIT=800   — approx. unconfirmed rows to link-check per run (0 disables);
+ *     a bigger backlog is split into groups that successive runs take in turn
  */
 
 import dotenv from 'dotenv';
@@ -46,6 +51,7 @@ import { scrapeICIMS }           from './sources/icims';
 import { scrapeSuccessFactors }  from './sources/successfactors';
 import { normaliseJob, mergeDuplicates, markKnownSponsor, type JobRow } from '../lib/jobs/ingest';
 import { normaliseCompany } from '../lib/jobs/classify';
+import { checkJobLink, closuresLookSane, mapWithConcurrency, pickLinkCheckBatch } from '../lib/jobs/liveness';
 
 if (existsSync('.env.local')) dotenv.config({ path: '.env.local' });
 else dotenv.config();
@@ -123,9 +129,62 @@ async function upsert(rows: JobRow[]): Promise<{ saved: number; failed: number; 
   return { saved, failed, firstError };
 }
 
+// ── Closed-ad detection ──────────────────────────────────────────────────────
+
+interface LinkCheckResult { checked: number; closed: number; removed: number; skipped: string | null }
+
+/**
+ * Rows this run did not re-list (last_seen_at older than the run) are either
+ * closed or outside a source's search window. Check their apply links and
+ * delete the ones that are clearly closed. When there are more than
+ * LINK_CHECK_LIMIT, successive runs rotate through them (pickLinkCheckBatch).
+ */
+async function removeClosedListings(runStartIso: string): Promise<LinkCheckResult> {
+  const limit = Math.max(0, Math.min(2000, Number(process.env.LINK_CHECK_LIMIT ?? 800) || 0));
+  if (limit === 0) return { checked: 0, closed: 0, removed: 0, skipped: 'disabled' };
+
+  const sb = db();
+  const unconfirmed: Array<{ id: string; url: string; title: string; company: string }> = [];
+  const PAGE = 1000; // Supabase returns at most 1000 rows per request
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await sb
+      .from('scraped_jobs')
+      .select('id, url, title, company')
+      .lt('last_seen_at', runStartIso)
+      .gt('expires_at', runStartIso)
+      .order('id', { ascending: true })
+      .range(from, from + PAGE - 1);
+    if (error) return { checked: 0, closed: 0, removed: 0, skipped: `query failed: ${error.message}` };
+    unconfirmed.push(...(data ?? []));
+    if ((data ?? []).length < PAGE) break;
+  }
+
+  const { batch: rows, group, groups } = pickLinkCheckBatch(unconfirmed, limit, new Date(runStartIso));
+  console.log(`\n🔎 Link-checking ${rows.length} of ${unconfirmed.length} listings no source re-listed this run (group ${group + 1}/${groups})...`);
+  const verdicts = await mapWithConcurrency(rows, 6, r => checkJobLink(r.url));
+  const closed = rows.filter((_, i) => verdicts[i] === 'closed');
+  const unknown = verdicts.filter(v => v === 'unknown').length;
+  console.log(`  open ${rows.length - closed.length - unknown} · closed ${closed.length} · inconclusive ${unknown}`);
+  for (const r of closed.slice(0, 15)) console.log(`  ✗ ${r.title} — ${r.company}  ${r.url}`);
+
+  if (!closuresLookSane(rows.length, closed.length)) {
+    console.warn(`  ⚠️ ${closed.length}/${rows.length} look closed — too many to trust (block page or classifier bug). Removing none.`);
+    return { checked: rows.length, closed: closed.length, removed: 0, skipped: 'closure rate too high' };
+  }
+
+  let removed = 0;
+  const ids = closed.map(r => r.id);
+  for (let i = 0; i < ids.length; i += 100) {
+    const { error: delErr, count } = await sb.from('scraped_jobs').delete({ count: 'exact' }).in('id', ids.slice(i, i + 100));
+    if (delErr) console.warn(`  Closed-ad delete warning: ${delErr.message}`);
+    else removed += count ?? 0;
+  }
+  return { checked: rows.length, closed: closed.length, removed, skipped: null };
+}
+
 // ── Reporting ────────────────────────────────────────────────────────────────
 
-function writeSummary(stats: SourceStat[], unique: number, saved: number | null, pruned: number | null) {
+function writeSummary(stats: SourceStat[], unique: number, saved: number | null, pruned: number | null, links: LinkCheckResult | null = null) {
   const lines = [
     '### Job ingestion',
     '',
@@ -136,6 +195,10 @@ function writeSummary(stats: SourceStat[], unique: number, saved: number | null,
     `**${unique}** unique jobs after merging duplicates` +
       (saved !== null ? ` · **${saved}** saved` : ' · dry run') +
       (pruned !== null ? ` · **${pruned}** expired rows removed` : ''),
+    ...(links ? ['', links.skipped && links.checked === 0
+      ? `Closed-ad link check skipped (${links.skipped})`
+      : `Closed-ad link check: **${links.checked}** unconfirmed listings checked · **${links.closed}** closed · **${links.removed}** removed` +
+        (links.skipped ? ` (${links.skipped})` : '')] : []),
   ];
   console.log('\n' + lines.join('\n'));
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, lines.join('\n') + '\n');
@@ -196,6 +259,9 @@ async function main() {
   console.log(`\n💾 Saving ${unique.length} jobs...`);
   const { saved, failed, firstError } = await upsert(unique);
 
+  // Only safe once every batch saved — a failed batch would look "not re-listed".
+  const links = failed === 0 ? await removeClosedListings(now.toISOString()) : null;
+
   const { count: pruned, error: pruneErr } = await db()
     .from('scraped_jobs')
     .delete({ count: 'exact' })
@@ -208,7 +274,7 @@ async function main() {
   const { error: legacyErr } = await db().from('scraped_jobs').delete().not('id', 'like', 'job-%');
   if (legacyErr) console.warn(`  Legacy cleanup warning: ${legacyErr.message}`);
 
-  writeSummary(stats, unique.length, saved, pruned ?? 0);
+  writeSummary(stats, unique.length, saved, pruned ?? 0, links);
 
   if (failed > 0) {
     // A green run that saved nothing hid a broken pipeline for three months —

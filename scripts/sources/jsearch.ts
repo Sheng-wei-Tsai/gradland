@@ -1,6 +1,6 @@
 /**
  * JSearch (RapidAPI) — Google for Jobs index: SEEK, LinkedIn, Indeed etc.
- *   GET https://jsearch.p.rapidapi.com/search
+ *   GET https://jsearch.p.rapidapi.com/search-v2
  * Needs RAPIDAPI_KEY. The free plan is ~100 requests/month, so each daily
  * run makes only JSEARCH_QUERIES requests (default 3 → ~90/month).
  */
@@ -27,6 +27,8 @@ interface JSearchHit {
   job_salary_period?: string | null;
 }
 
+interface JSearchResponse { status?: string; message?: string; data?: JSearchHit[] | { jobs?: JSearchHit[] } }
+
 const QUERIES = [
   'graduate software developer in Australia',
   'junior software engineer in Australia',
@@ -49,13 +51,35 @@ export async function scrapeJSearch(): Promise<RawSourceJob[]> {
   }
   const n = Math.max(0, Math.min(QUERIES.length, Number(process.env.JSEARCH_QUERIES ?? 3)));
   const out: RawSourceJob[] = [];
+  let received = 0, failed = 0;
+  let lastError: Error | null = null;
   for (const query of QUERIES.slice(0, n)) {
-    const params = new URLSearchParams({ query, page: '1', num_pages: '1', country: 'au', date_posted: 'week' });
-    const data = await fetchJSON<{ data?: JSearchHit[] }>(`https://jsearch.p.rapidapi.com/search?${params}`, {
-      headers: { 'X-RapidAPI-Key': key, 'X-RapidAPI-Host': 'jsearch.p.rapidapi.com' },
-    });
-    for (const r of data.data ?? []) {
-      if (r.job_country && r.job_country !== 'AU') continue;
+    const params = new URLSearchParams({ query, num_pages: '1', country: 'au', date_posted: 'week' });
+    let data: JSearchResponse;
+    try {
+      data = await fetchJSON<JSearchResponse>(`https://jsearch.p.rapidapi.com/search-v2?${params}`, {
+        headers: { 'X-RapidAPI-Key': key, 'X-RapidAPI-Host': 'jsearch.p.rapidapi.com' },
+        signal: AbortSignal.timeout(60_000), // live Google lookups regularly pass the default 15s
+      });
+    } catch (e) {
+      // Keep what the other queries found; only a run where all fail is an error.
+      lastError = e as Error;
+      failed++;
+      console.warn(`  JSearch "${query}" failed: ${lastError.message.slice(0, 200)}`);
+      continue;
+    }
+    // v2 nests the list under data.jobs (next to a cursor); v1 returned it as data.
+    const hits = Array.isArray(data.data) ? data.data : data.data?.jobs ?? [];
+    received += hits.length;
+    if (hits.length === 0) {
+      // A 200 with no results looks the same as a quiet day — say what came back.
+      console.warn(`  JSearch "${query}": 0 results (status ${data.status ?? '?'}, keys ${Object.keys(data).join('/')}, data ${data.data && !Array.isArray(data.data) ? `{${Object.keys(data.data).join('/')}}` : typeof data.data}${data.message ? `, message: ${data.message.slice(0, 200)}` : ''})`);
+    } else {
+      const countries = [...new Set(hits.map(h => h.job_country ?? 'none'))].join(', ');
+      console.log(`  JSearch "${query}": ${hits.length} results (countries: ${countries})`);
+    }
+    for (const r of hits) {
+      if (r.job_country && r.job_country.toUpperCase() !== 'AU') continue;
       out.push({
         source:         'jsearch',
         externalId:     r.job_id,
@@ -74,6 +98,7 @@ export async function scrapeJSearch(): Promise<RawSourceJob[]> {
     }
     await sleep(1500);
   }
-  console.log(`  JSearch: ${out.length} listings (${n} queries)`);
+  if (lastError && failed === n) throw lastError;
+  console.log(`  JSearch: ${out.length} listings kept of ${received} received (${n} queries)`);
   return out;
 }
