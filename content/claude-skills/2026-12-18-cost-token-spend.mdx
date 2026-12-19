@@ -1,0 +1,56 @@
+---
+title: "/cost — Live token spend"
+date: "2026-12-18"
+excerpt: "You'll learn how to monitor your token consumption in real time with the /cost command, tracking both input and output tokens across your Claude Code session. Understanding live spend helps you optimize prompt efficiency and prevent unexpectedly high usage costs in production AI workflows."
+tags: ["Claude Code", "AI Workflow", "slash-commands"]
+topics: ["/cost", "slash-commands"]
+coverEmoji: "🌳"
+category: "slash-commands"
+short_label: "/cost"
+tier: 1
+position:
+  x: 920
+  y: 80
+prerequisites:
+  - help-command
+docs_url: "https://code.claude.com/docs/en/slash-commands"
+xp_reward: 20
+video_ids:
+  - ntDIxaeo3Wg
+  - qYqIhX9hTQk
+auto_generated: true
+ai_enriched: true
+terminal_scenario:
+  prompt: 'Try the command for: /cost — Live token spend'
+  hint: 'Need a nudge? The command starts with the symbol shown in the title.'
+  match: 'exact'
+  expectedInput: '/cost'
+  successOutput: '✓ Recognised: /cost
+Good. Review the gotchas above before you use this in a real session.'
+quiz: [{"q":"When you run `/cost` in Claude Code, what information does it NOT provide?","options":["Total input tokens consumed in the session","Total output tokens generated in the session","Cache read statistics and cost savings","Your remaining Claude API credits"],"answer":3,"explanation":"/cost shows real-time token spend and cache performance, but it doesn't track your overall API account balance or remaining credits. That information lives in your Claude account settings."},{"q":"In Claude Code, cache reads from the prompt cache cost approximately how much compared to regular input tokens?","options":["The same as regular input tokens","10% of the regular input token cost","50% of the regular input token cost","Nothing—they are always free"],"answer":1,"explanation":"Cache reads are charged at 10% of the input token price, making the prompt cache a significant cost optimization when you re-use large context windows across multiple requests."},{"q":"Which approach helps reduce token costs when working with large codebases in Claude Code?","options":["Creating many small, independent sessions to parallelize work","Writing all instructions inline to avoid file I/O overhead","Using fork agents for complex multi-step tasks to keep large context separate from your main session","Disabling the prompt cache to reduce processing overhead"],"answer":2,"explanation":"Fork agents inherit your context but keep their tool output separate, preventing large intermediate results from bloating your session context. This leverages the prompt cache while keeping costs manageable."}]
+---
+## What it does
+
+`/cost` displays your live token and financial spend for the current session. It breaks down input tokens (tokens you send to Claude), output tokens (tokens Claude generates), and cache reads (tokens reused from earlier turns via prompt caching). Each row shows the token count and its cost in USD, plus a running total. When you run it mid-turn while work is in progress, it updates as the agent finishes its tasks — you see the final tally within seconds, not hours.
+
+The breakdown matters because input and output tokens cost differently. Claude Opus 5.5 charges about 3× less per input token than output, and cache reads cost 10% of a standard input. So a session that reuses context heavily (like iterating on the same file) will show cheaper per-token rates than fresh requests.
+
+## When to use it
+
+Run `/cost` before you start expensive work to know what you're about to pay for. Use it again when done to see the actual tally. It's especially useful when deciding between approaches — writing a one-shot script versus spawning multiple agents, for instance, often differs wildly in cost.
+
+If you're on a tight budget or quota, check `/cost` after each significant task (a code review, a large refactor, an agent-driven investigation). This habit builds intuition for what operations cost and trains you to spot inefficiencies: a fork that's reusing context is cheaper than a fresh agent that re-reads everything; a targeted search is cheaper than a full-codebase grep replayed to an agent.
+
+It's also useful when onboarding colleagues — show them `/cost` after a typical task so they understand the financial stakes and why certain practices (caching, targeted queries, working in branches rather than constantly re-explaining the full context) matter.
+
+## Try it yourself
+
+Pick a task you're about to tackle — a code review, a refactor, or debugging a failing test. Run the command before you start, then run it again when the work is done. Watch how the cache reads kick in if you iterate on the same file, and how output tokens spike if you generate a lot of code or run agents in parallel.
+
+## Gotchas
+
+Costs accrue in real time, so if you leave Claude Code running without active work, idle background jobs (like scheduled agents or long-running builds you're monitoring) will rack up output tokens. Close sessions you're not using.
+
+Cache hits are session-scoped — once you close Claude Code and start a new session, the cache resets. Some of your context gets re-sent, which shows as fresh input tokens. This is worth remembering when budgeting long research projects: one continuous session is cheaper than breaking it into separate runs.
+
+The model you've selected affects all three metrics. Switching to Fable for lower cost or Opus for better reasoning both show immediately in `/cost`. Use this to compare approaches: does the better model's higher spend justify the time you save from needing fewer iterations?
