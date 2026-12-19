@@ -5,7 +5,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
-import ReadinessScore from '@/components/ReadinessScore';
+import EIcon from '@/components/icons/EIcon';
+import { ReadinessPanel, useReadiness } from '@/components/ReadinessScore';
 import GettingStartedChecklist from '@/components/GettingStartedChecklist';
 import type { User } from '@supabase/supabase-js';
 import { supabase, type SavedJob, type JobApplication } from '@/lib/supabase';
@@ -49,13 +50,25 @@ const STATUS_COLORS: Record<string, string> = {
   withdrawn: 'var(--text-muted)',
 };
 const STATUS_LABELS: Record<string, string> = {
-  applied: 'Applied', interview: 'Interview', offer: 'Offer 🎉', rejected: 'Rejected', withdrawn: 'Withdrawn',
+  applied: 'Applied', interview: 'Interview', offer: 'Offer', rejected: 'Rejected', withdrawn: 'Withdrawn',
 };
 
 export default function DashboardPage() {
   const { user, loading, reopenOnboarding } = useAuth();
   const router = useRouter();
 
+  useEffect(() => {
+    if (!loading && !user) router.push('/login');
+  }, [user, loading, router]);
+
+  if (loading || !user) return null;
+  return <Overview key={user.id} user={user} reopenOnboarding={reopenOnboarding} />;
+}
+
+function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: () => void }) {
+  const readiness = useReadiness();
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [savedJobs, setSavedJobs]         = useState<SavedJob[]>([]);
   const [applications, setApplications]   = useState<JobApplication[]>([]);
   const [alerts, setAlerts]               = useState<JobAlert[]>([]);
@@ -67,11 +80,7 @@ export default function DashboardPage() {
   const [hasSkills, setHasSkills]               = useState(false);
 
   useEffect(() => {
-    if (!loading && !user) router.push('/login');
-  }, [user, loading, router]);
-
-  useEffect(() => {
-    if (!user) return;
+    let current = true;
     Promise.all([
       supabase.from('saved_jobs').select('id,job_id,title,company,location,salary,url').eq('user_id', user.id).order('created_at', { ascending: false }).limit(200),
       supabase.from('job_applications').select('id,job_id,title,company,url,status,applied_at').eq('user_id', user.id).order('applied_at', { ascending: false }).limit(200),
@@ -79,7 +88,10 @@ export default function DashboardPage() {
       supabase.from('profiles').select('onboarding_role, onboarding_completed').eq('id', user.id).maybeSingle(),
       supabase.from('resume_analyses').select('id').eq('user_id', user.id).limit(1).maybeSingle(),
       supabase.from('skill_progress').select('id').eq('user_id', user.id).limit(1).maybeSingle(),
-    ]).then(([saved, apps, alts, profile, resume, skills]) => {
+    ]).then(results => {
+      if (!current) return;
+      if (results.some(result => result.error)) throw new Error();
+      const [saved, apps, alts, profile, resume, skills] = results;
       setSavedJobs((saved.data ?? []) as unknown as SavedJob[]);
       setApplications((apps.data ?? []) as unknown as JobApplication[]);
       setAlerts(alts.data ?? []);
@@ -87,12 +99,13 @@ export default function DashboardPage() {
       setOnboardingDone(profile.data?.onboarding_completed ?? false);
       setHasResume(!!resume.data);
       setHasSkills(!!skills.data);
-      setDataLoading(false);
-    });
-  }, [user]);
+    }).catch(() => { if (current) setFailed(true); })
+      .finally(() => { if (current) setDataLoading(false); });
+    return () => { current = false; };
+  }, [user.id, attempt]);
 
   const unsaveJob = async (jobId: string) => {
-    await supabase.from('saved_jobs').delete().eq('user_id', user!.id).eq('job_id', jobId);
+    await supabase.from('saved_jobs').delete().eq('user_id', user.id).eq('job_id', jobId);
     setSavedJobs(prev => prev.filter(j => j.job_id !== jobId));
   };
 
@@ -100,7 +113,7 @@ export default function DashboardPage() {
     const alreadyTracked = applications.some(a => a.job_id === job.job_id);
     if (alreadyTracked) return;
     const { data } = await supabase.from('job_applications').insert({
-      user_id: user!.id, job_id: job.job_id,
+      user_id: user.id, job_id: job.job_id,
       title: job.title, company: job.company, url: job.url, status: 'applied',
     }).select('id,job_id,title,company,url,status,applied_at').maybeSingle();
     if (data) setApplications(prev => [data as unknown as JobApplication, ...prev]);
@@ -111,159 +124,113 @@ export default function DashboardPage() {
     setApplications(prev => prev.map(a => a.id === appId ? { ...a, status } : a));
   };
 
-  if (loading || !user) return null;
+  const hasJob = applications.length > 0 || savedJobs.length > 0;
+  // Interview sessions aren't tracked, so they don't gate completion.
+  const showChecklist = !(onboardingDone && hasResume && hasSkills && hasJob);
+  const boost = readiness.data?.boostAction;
+  const inChecklist = showChecklist && (boost?.href === '/interview-prep' ||
+    (!hasResume && boost?.href === '/dashboard/resume-analyser') ||
+    (!hasSkills && boost?.href === '/learn'));
 
   return (
-    <div style={{ maxWidth: '760px', margin: '0 auto', padding: '0 1.5rem' }}>
-      {/* Header */}
-      <div style={{ paddingTop: '3.5rem', paddingBottom: '2rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.5rem', flexWrap: 'wrap', overflowWrap: 'anywhere' }}>
-          {user.user_metadata?.avatar_url && (
-            <Image src={user.user_metadata.avatar_url} alt="avatar" width={48} height={48} priority style={{ borderRadius: '50%' }} />
-          )}
-          <div>
-            <h1 style={{ fontFamily: "'Lora', serif", fontSize: 'clamp(1.5rem, 5vw, 2rem)', fontWeight: 700, color: 'var(--brown-dark)' }}>
-              Welcome back
-            </h1>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-              {user.user_metadata?.full_name ?? user.email}
-              {' · '}
-              <button onClick={reopenOnboarding} style={{ background: 'none', border: 'none', color: 'var(--terracotta)', fontSize: '0.9rem', cursor: 'pointer', padding: 0 }}>
-                Edit preferences
-              </button>
-            </p>
-          </div>
-          <Postcard scene="hills" />
+    <div className="dashboard-overview">
+      <div className="overview-heading">
+        {user.user_metadata?.avatar_url && (
+          <Image src={user.user_metadata.avatar_url} alt="avatar" width={48} height={48} priority style={{ borderRadius: '50%' }} />
+        )}
+        <div>
+          <h1>Welcome back</h1>
+          <p>{user.user_metadata?.full_name ?? user.email}</p>
+          <button onClick={reopenOnboarding}>Edit preferences</button>
         </div>
-
-        {/* Stats */}
-        <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem', flexWrap: 'wrap' }}>
-          {[
-            { label: 'Saved Jobs',    value: savedJobs.length,                         color: 'var(--terracotta)' },
-            { label: 'Applications',  value: applications.length,                      color: 'var(--terracotta)' },
-            { label: 'Interviews',    value: applications.filter(a => a.status === 'interview').length, color: 'var(--gold)' },
-            { label: 'Offers',        value: applications.filter(a => a.status === 'offer').length,     color: 'var(--jade)' },
-          ].map(stat => (
-            <div key={stat.label} style={{
-              flex: 1, minWidth: '120px', background: 'var(--warm-white)',
-              border: '1px solid var(--parchment)', borderRadius: '12px',
-              padding: '1rem 1.2rem', textAlign: 'center',
-            }}>
-              <div style={{ fontSize: '1.8rem', fontWeight: 700, color: stat.color }}>{stat.value}</div>
-              <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{stat.label}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Readiness Score */}
-      <ReadinessScore />
-      <div style={{ textAlign: 'right', marginTop: '-1rem', marginBottom: '1.5rem' }}>
-        <Link href="/dashboard/profile" style={{ fontSize: '0.82rem', color: 'var(--text-muted)', textDecoration: 'none' }}>
-          View full profile →
-        </Link>
-      </div>
-
-      {/* Career Tools */}
-      <div style={{ marginBottom: '2rem' }}>
-        <h2 style={{ fontFamily: "'Lora', serif", fontSize: '1rem', fontWeight: 600, color: 'var(--brown-dark)', marginBottom: '0.8rem' }}>
-          Career Tools
-        </h2>
-        <div className="career-tools-grid">
-          <Link href="/dashboard/resume-analyser" className="career-tool-card" style={{ borderLeft: '3px solid var(--terracotta)' }}>
-            <span style={{ fontSize: '1.6rem' }}>📄</span>
-            <div>
-              <div style={{ fontWeight: 600, color: 'var(--brown-dark)', fontSize: '0.92rem' }}>Resume Analyser</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>AI feedback for the AU IT job market</div>
-            </div>
-          </Link>
-          <Link href={`/interview-prep/${onboardingRole ? (ROLE_TO_PREP[onboardingRole] ?? 'junior-fullstack') : 'junior-fullstack'}`} className="career-tool-card" style={{ borderLeft: '3px solid var(--jade)' }}>
-            <span style={{ fontSize: '1.6rem' }}>🎯</span>
-            <div>
-              <div style={{ fontWeight: 600, color: 'var(--brown-dark)', fontSize: '0.92rem' }}>Interview Prep</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>Practice with Alex, your AI mentor</div>
-            </div>
-          </Link>
-          <Link href="/au-insights" className="career-tool-card" style={{ borderLeft: '3px solid var(--gold)' }}>
-            <span style={{ fontSize: '1.6rem' }}>🗺</span>
-            <div>
-              <div style={{ fontWeight: 600, color: 'var(--brown-dark)', fontSize: '0.92rem' }}>AU IT Insights</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>Salaries, visas, skill map & more</div>
-            </div>
-          </Link>
-          <Link href="/dashboard/visa-tracker" className="career-tool-card" style={{ borderLeft: '3px solid var(--gold)' }}>
-            <span style={{ fontSize: '1.6rem' }}>🛂</span>
-            <div>
-              <div style={{ fontWeight: 600, color: 'var(--brown-dark)', fontSize: '0.92rem' }}>Visa Journey Tracker</div>
-              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.15rem' }}>Track your 482 / Skills in Demand visa</div>
-            </div>
-          </Link>
-        </div>
-      </div>
-
-      {/* Getting started checklist — shown until all steps are done */}
-      {!dataLoading && (() => {
-        const hasJob = applications.length > 0 || savedJobs.length > 0;
-        const hasInterview = false; // no interview_sessions table yet
-        const allDone = onboardingDone && hasResume && hasSkills && hasJob;
-        return !allDone ? (
-          <GettingStartedChecklist
-            hasResume={hasResume}
-            hasSkills={hasSkills}
-            hasInterview={hasInterview}
-            hasJob={hasJob}
-            onboardingDone={onboardingDone}
-          />
-        ) : null;
-      })()}
-
-      {/* Tabs */}
-      <div className="dashboard-tabs" style={{ marginBottom: '1.5rem' }}>
-          {([
-            ['saved',        `♥ Saved (${savedJobs.length})`],
-            ['applications', `📋 Applications (${applications.length})`],
-            ['alerts',       `🔔 Alerts (${alerts.length})`],
-          ] as const).map(([tab, label]) => (
-          <button key={tab} onClick={() => setActiveTab(tab)} style={{
-            padding: '0.5rem 1.2rem', borderRadius: '99px',
-            background: activeTab === tab ? 'var(--terracotta)' : 'var(--warm-white)',
-            color: activeTab === tab ? 'white' : 'var(--text-secondary)',
-            border: activeTab === tab ? 'none' : '1px solid var(--parchment)',
-            fontWeight: 500, fontSize: '0.9rem', cursor: 'pointer',
-          }}>
-            {label}
-          </button>
-        ))}
+        <Postcard scene="hills" />
       </div>
 
       {dataLoading ? (
-        <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '3rem' }}>Loading...</p>
+        <div className="overview-loading" role="status">Loading dashboard…</div>
+      ) : failed ? (
+        <div role="alert">Couldn’t load your dashboard. <button onClick={() => {
+          setDataLoading(true);
+          setFailed(false);
+          setAttempt(n => n + 1);
+        }}>Try again</button></div>
       ) : (
         <>
+          {showChecklist && (
+            <GettingStartedChecklist hasResume={hasResume} hasSkills={hasSkills}
+              hasInterview={false} hasJob={hasJob} onboardingDone={onboardingDone}
+              boost={boost} onSetup={reopenOnboarding} />
+          )}
+
+          <div className="overview-line">
+            <h2>Job search progress</h2>
+            <Link href="/dashboard/profile">View full profile →</Link>
+          </div>
+          <dl className="overview-stats">
+            {[
+              { label: 'Saved Jobs', value: savedJobs.length },
+              { label: 'Applications', value: applications.length },
+              { label: 'Interviews', value: applications.filter(a => a.status === 'interview').length },
+              { label: 'Offers', value: applications.filter(a => a.status === 'offer').length },
+            ].map(stat => (
+              <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value}</dd></div>
+            ))}
+          </dl>
+          <ReadinessPanel {...readiness} overview hideBoost={inChecklist} />
+
+          <section className="overview-tools">
+            <h2>Career tools</h2>
+            <div className="career-tools-grid">
+              {([
+                ['resume', 'Resume Analyser', 'AI feedback for the AU IT job market', '/dashboard/resume-analyser'],
+                ['target', 'Interview Prep', 'Practise with Alex, your AI mentor', `/interview-prep/${ROLE_TO_PREP[onboardingRole ?? ''] ?? 'junior-fullstack'}`],
+                ['map', 'AU IT Insights', 'Salaries, visas, skill map & more', '/au-insights'],
+                ['passport', 'Visa Journey Tracker', 'Track your 482 / Skills in Demand visa', '/dashboard/visa-tracker'],
+              ] as const).map(([icon, title, description, href]) => (
+                <Link key={href} href={href} className="career-tool-card">
+                  <EIcon name={icon} size={26} />
+                  <span><strong>{title}</strong><small>{description}</small></span>
+                </Link>
+              ))}
+            </div>
+          </section>
+
+          <div className="dashboard-tabs" role="group" aria-label="Job tracker">
+            {([
+              ['saved', 'Saved', savedJobs.length],
+              ['applications', 'Applications', applications.length],
+              ['alerts', 'Alerts', alerts.length],
+            ] as const).map(([tab, label, count]) => (
+              <button key={tab} aria-pressed={activeTab === tab} onClick={() => setActiveTab(tab)}>
+                {label} ({count})
+              </button>
+            ))}
+          </div>
+
           {/* Saved Jobs Tab */}
           {activeTab === 'saved' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', paddingBottom: '4rem' }}>
               {savedJobs.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '2.5rem 1.5rem', background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '16px' }}>
-                  <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}>♡</div>
-                  <p style={{ fontFamily: "'Lora', serif", fontWeight: 600, color: 'var(--brown-dark)', fontSize: '1rem', marginBottom: '0.4rem' }}>Nothing saved yet</p>
-                  <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '1.2rem', maxWidth: '36ch', margin: '0 auto 1.2rem' }}>
+                  <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}><EIcon name="heart" size={36} /></div>
+                  <p style={{ fontFamily: 'var(--font-lora), serif', fontWeight: 600, color: 'var(--brown-dark)', fontSize: '1rem', marginBottom: '0.4rem' }}>Nothing saved yet</p>
+                  <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', maxWidth: '36ch', margin: '0 auto 1.2rem' }}>
                     Hit the heart on any job listing to save it here for later.
                   </p>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginBottom: '1.25rem', textAlign: 'left', maxWidth: '280px', margin: '0 auto 1.25rem' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', textAlign: 'left', maxWidth: '280px', margin: '0 auto 1.25rem' }}>
                     <p style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '0.3rem' }}>Popular searches</p>
                     {[
                       { role: 'Junior Full Stack', loc: 'Sydney', keywords: 'junior+full+stack' },
                       { role: 'DevOps Engineer', loc: 'Melbourne', keywords: 'devops+engineer' },
                       { role: 'Data Engineer', loc: 'Brisbane', keywords: 'data+engineer' },
                     ].map(s => (
-                      <Link key={s.role} href={`/jobs?keywords=${s.keywords}`}
-                        style={{ fontSize: '0.85rem', color: 'var(--terracotta)', textDecoration: 'none', padding: '0.4rem 0.6rem', border: '1px solid var(--parchment)', borderRadius: '8px', background: 'var(--cream)' }}>
-                        → {s.role} · {s.loc}
+                      <Link className="overview-search" key={s.role} href={`/jobs?keywords=${s.keywords}`}
+                        style={{ fontSize: '0.85rem', color: 'var(--jade)', textDecoration: 'none', padding: '0.4rem 0.6rem', border: '1px solid var(--parchment)', borderRadius: '8px', background: 'var(--cream)' }}>
+                        <span aria-hidden="true">→</span><span>{s.role} · {s.loc}</span>
                       </Link>
                     ))}
                   </div>
-                  <Link href="/jobs" style={{ display: 'inline-block', padding: '0.55rem 1.3rem', borderRadius: '99px', background: 'var(--terracotta)', color: 'white', fontSize: '0.9rem', fontWeight: 600, textDecoration: 'none' }}>
+                  <Link href="/jobs" style={{ padding: '0.55rem 1.3rem', borderRadius: '99px', background: 'var(--ink)', color: 'var(--cream)', fontSize: '0.9rem', fontWeight: 600, textDecoration: 'none' }}>
                     Browse all jobs →
                   </Link>
                 </div>
@@ -271,14 +238,14 @@ export default function DashboardPage() {
                 <div key={job.id} style={{ background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '14px', padding: '1.2rem 1.4rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
                     <div>
-                      <h3 style={{ fontFamily: "'Lora', serif", fontSize: '1rem', fontWeight: 600, color: 'var(--brown-dark)', marginBottom: '0.25rem' }}>
+                      <h3 style={{ fontFamily: 'var(--font-lora), serif', fontSize: '1rem', fontWeight: 600, color: 'var(--brown-dark)', marginBottom: '0.25rem' }}>
                         {job.title}
                       </h3>
                       <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-                        {job.company} · {job.location} {job.salary ? `· 💰 ${job.salary}` : ''}
+                        {job.company} · {job.location} {job.salary ? `· ${job.salary}` : ''}
                       </p>
                     </div>
-                    <div style={{ display: 'flex', gap: '0.5rem', flexShrink: 0 }}>
+                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                       <button onClick={() => addToTracker(job)} style={{
                         padding: '0.35rem 0.8rem', borderRadius: '99px',
                         border: '1px solid var(--parchment)', background: 'var(--warm-white)',
@@ -288,12 +255,12 @@ export default function DashboardPage() {
                       </button>
                       <a href={job.url} target="_blank" rel="noopener noreferrer" style={{
                         padding: '0.35rem 0.8rem', borderRadius: '99px',
-                        background: 'var(--terracotta)', color: 'white',
+                        background: 'var(--ink)', color: 'var(--cream)',
                         fontSize: '0.8rem', textDecoration: 'none',
                       }}>Apply →</a>
                       <button onClick={() => unsaveJob(job.job_id)} style={{
                         padding: '0.35rem 0.8rem', borderRadius: '99px',
-                        border: '1px solid rgba(232,64,64,0.3)', background: 'rgba(232,64,64,0.12)',
+                        border: 'var(--panel-border)', background: 'var(--cream)',
                         fontSize: '0.8rem', cursor: 'pointer', color: 'var(--vermilion)',
                       }}>Remove</button>
                     </div>
@@ -308,12 +275,12 @@ export default function DashboardPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', paddingBottom: '4rem' }}>
               {alerts.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '2.5rem 1.5rem', background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '16px' }}>
-                  <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}>🔔</div>
-                  <p style={{ fontFamily: "'Lora', serif", fontWeight: 600, color: 'var(--brown-dark)', fontSize: '1rem', marginBottom: '0.4rem' }}>No saved searches yet</p>
-                  <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '1.2rem', maxWidth: '38ch', margin: '0 auto 1.2rem' }}>
+                  <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}><EIcon name="bell" size={36} /></div>
+                  <p style={{ fontFamily: 'var(--font-lora), serif', fontWeight: 600, color: 'var(--brown-dark)', fontSize: '1rem', marginBottom: '0.4rem' }}>No saved searches yet</p>
+                  <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', maxWidth: '38ch', margin: '0 auto 1.2rem' }}>
                     Search for jobs and click <strong>"Save this search"</strong> to get notified about new listings that match.
                   </p>
-                  <Link href="/jobs" style={{ display: 'inline-block', padding: '0.55rem 1.3rem', borderRadius: '99px', background: 'var(--terracotta)', color: 'white', fontSize: '0.9rem', fontWeight: 600, textDecoration: 'none' }}>
+                  <Link href="/jobs" style={{ padding: '0.55rem 1.3rem', borderRadius: '99px', background: 'var(--ink)', color: 'var(--cream)', fontSize: '0.9rem', fontWeight: 600, textDecoration: 'none' }}>
                     Go to job search →
                   </Link>
                 </div>
@@ -321,7 +288,7 @@ export default function DashboardPage() {
                 <div key={alert.id} style={{ background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '14px', padding: '1.2rem 1.4rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
                     <div>
-                      <h3 style={{ fontFamily: "'Lora', serif", fontSize: '1rem', fontWeight: 600, color: 'var(--brown-dark)', marginBottom: '0.25rem' }}>
+                      <h3 style={{ fontFamily: 'var(--font-lora), serif', fontSize: '1rem', fontWeight: 600, color: 'var(--brown-dark)', marginBottom: '0.25rem' }}>
                         {alert.keywords}
                       </h3>
                       <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
@@ -338,7 +305,7 @@ export default function DashboardPage() {
                           await fetch(`/api/alerts?id=${alert.id}`, { method: 'DELETE' });
                           setAlerts(prev => prev.filter(a => a.id !== alert.id));
                         }}
-                        style={{ padding: '0.35rem 0.8rem', borderRadius: '99px', border: '1px solid rgba(232,64,64,0.3)', background: 'rgba(232,64,64,0.12)', fontSize: '0.8rem', cursor: 'pointer', color: 'var(--vermilion)' }}>
+                        style={{ padding: '0.35rem 0.8rem', borderRadius: '99px', border: 'var(--panel-border)', background: 'var(--cream)', fontSize: '0.8rem', cursor: 'pointer', color: 'var(--vermilion)' }}>
                         Delete
                       </button>
                     </div>
@@ -353,12 +320,12 @@ export default function DashboardPage() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', paddingBottom: '4rem' }}>
               {applications.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '2.5rem 1.5rem', background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '16px' }}>
-                  <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}>📋</div>
-                  <p style={{ fontFamily: "'Lora', serif", fontWeight: 600, color: 'var(--brown-dark)', fontSize: '1rem', marginBottom: '0.4rem' }}>No applications yet</p>
-                  <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: '1.2rem', maxWidth: '40ch', margin: '0 auto 1.2rem' }}>
+                  <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}><EIcon name="briefcase" size={36} /></div>
+                  <p style={{ fontFamily: 'var(--font-lora), serif', fontWeight: 600, color: 'var(--brown-dark)', fontSize: '1rem', marginBottom: '0.4rem' }}>No applications yet</p>
+                  <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', maxWidth: '40ch', margin: '0 auto 1.2rem' }}>
                     Save a job from the listings, then click <strong>"+ Track"</strong> to move it here and track your application status.
                   </p>
-                  <Link href="/jobs" style={{ display: 'inline-block', padding: '0.55rem 1.3rem', borderRadius: '99px', background: 'var(--terracotta)', color: 'white', fontSize: '0.9rem', fontWeight: 600, textDecoration: 'none' }}>
+                  <Link href="/jobs" style={{ padding: '0.55rem 1.3rem', borderRadius: '99px', background: 'var(--ink)', color: 'var(--cream)', fontSize: '0.9rem', fontWeight: 600, textDecoration: 'none' }}>
                     Find jobs to apply →
                   </Link>
                 </div>
@@ -366,7 +333,7 @@ export default function DashboardPage() {
                 <div key={app.id} style={{ background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '14px', padding: '1.2rem 1.4rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
                     <div>
-                      <h3 style={{ fontFamily: "'Lora', serif", fontSize: '1rem', fontWeight: 600, color: 'var(--brown-dark)', marginBottom: '0.2rem' }}>
+                      <h3 style={{ fontFamily: 'var(--font-lora), serif', fontSize: '1rem', fontWeight: 600, color: 'var(--brown-dark)', marginBottom: '0.2rem' }}>
                         {app.title}
                       </h3>
                       <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
@@ -386,8 +353,8 @@ export default function DashboardPage() {
                       </select>
                       {app.status === 'interview' && (
                         <Link href={`/interview-prep/${inferPrepRole(app.title)}`}
-                          style={{ padding: '0.3rem 0.8rem', borderRadius: '99px', background: 'rgba(200,138,20,0.12)', color: 'var(--gold)', border: '1px solid var(--parchment)', fontSize: '0.8rem', fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }}>
-                          🎯 Prep for interview
+                          style={{ padding: '0.3rem 0.8rem', borderRadius: '99px', background: 'var(--tint)', color: 'var(--jade)', border: '1px solid var(--parchment)', fontSize: '0.8rem', fontWeight: 600, textDecoration: 'none', whiteSpace: 'nowrap' }}>
+                          <EIcon name="target" /> Prep for interview
                         </Link>
                       )}
                       <a href={app.url} target="_blank" rel="noopener noreferrer" style={{
