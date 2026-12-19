@@ -66,6 +66,12 @@ async function fetchTenantPage(t: WorkdayTenant, offset: number): Promise<Workda
   }
 }
 
+/** Public apply URL for a Workday posting: https://{tenant}.{wd}.myworkdayjobs.com/{site}/job/… */
+export function workdayJobUrl(t: Pick<WorkdayTenant, 'tenant' | 'wd' | 'site'>, externalPath: string): string {
+  const path = externalPath.startsWith('/') ? externalPath : `/${externalPath}`;
+  return `https://${t.tenant}.${t.wd}.myworkdayjobs.com/${t.site}${path}`;
+}
+
 async function fetchTenantJobs(t: WorkdayTenant): Promise<RawSourceJob[]> {
   const out: RawSourceJob[] = [];
   for (let offset = 0; offset < MAX_OFFSET; offset += PAGE_LIMIT) {
@@ -83,7 +89,9 @@ async function fetchTenantJobs(t: WorkdayTenant): Promise<RawSourceJob[]> {
         title:      j.title,
         company:    t.company,
         location:   loc || 'Australia',
-        url:        `https://${t.tenant}.${t.wd}.myworkdayjobs.com${j.externalPath}`,
+        // externalPath is "/job/<loc>/<slug>" — the public page also needs the
+        // career-site segment, otherwise the link 404s.
+        url:        workdayJobUrl(t, j.externalPath),
         created:    j.postedOn ?? null,
       });
     }

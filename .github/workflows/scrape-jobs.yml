@@ -15,7 +15,15 @@ on:
   schedule:
     - cron: '0 20 * * *'  # 06:00 AEST — full run incl. JSearch
     - cron: '0 8 * * *'   # 18:00 AEST — refresh without JSearch (quota)
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Comma-separated sources to run (blank = all)'
+        default: ''
+      dry_run:
+        description: 'Fetch and report only, write nothing'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -49,4 +57,6 @@ jobs:
           RAPIDAPI_KEY:              ${{ secrets.RAPIDAPI_KEY }}
           JOOBLE_API_KEY:            ${{ secrets.JOOBLE_API_KEY }}
           JSEARCH_QUERIES:           ${{ github.event.schedule == '0 8 * * *' && '0' || '3' }}
+          ONLY:                      ${{ inputs.only }}
+          DRY_RUN:                   ${{ inputs.dry_run && 'true' || 'false' }}
         run: npx tsx scripts/scrape-au-jobs.ts
