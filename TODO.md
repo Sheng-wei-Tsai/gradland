@@ -80,6 +80,11 @@
 
 ## 🔴 Priority 0 — Blocking Launch
 
+### Restore missing schema and tighten client access — 2026-12-19
+- [x] `supabase/040_restore_missing_schema.sql` ✅ applied to production 2026-12-19: network, cache, rate-limit, Stripe dedup tables and `profiles.deleted_at`, with tighter access than 021-030.
+- [x] `supabase/041_profiles_protect_privileged_columns.sql` ✅ applied to production 2026-12-19: clients can write only their name, avatar and interview XP on `profiles`; role, billing and deletion fields are service-role only.
+- Local verification: `scripts/test-migration-040.sh` (fresh and legacy databases, each applied twice).
+
 ### Trustworthy job pool — featured listings schema + closed-ad removal — 2026-12-18
 - **Why:** production had only 2 rows in `scraped_jobs` (main ran the pre-v3 Jora scraper until PR #822 merged today), and `job_listings` / `public_job_listings` never existed in production because `020_job_listings.sql` and `028_job_listings_rls.sql` were never applied there. Most of 021–030 is missing too, so the shared 020 number is not the full explanation; the cause is unknown. Closed ads also stayed visible for up to 10 days after the sources stopped listing them.
 - **Schema:** `supabase/039_job_listings_restore.sql` — idempotent: `job_listings` table + indexes (incl. unique `stripe_session_id`), RLS with a live-rows-only read policy, column-level grants that never expose `contact_email` / `stripe_session_id`, `public_job_listings` recreated as `security_invoker`.
@@ -88,7 +93,7 @@
 - **Guard:** `__tests__/scripts/migration-numbers.test.ts` fails on any new duplicate migration number.
 - **Migration:** `039_job_listings_restore.sql` ✅ applied to production 2026-12-18.
 - **JSearch:** the old `/search` endpoint answered 200 with no jobs; `scripts/sources/jsearch.ts` now calls `/search-v2` and logs what each query returned. `scrape-jobs.yml` takes `only` / `dry_run` inputs for safe source checks.
-- **Still missing in production:** `rate_limits` + `increment_rate_limit`, `stripe_events`, `anonymous_profiles`, `network_messages`, `dm_messages`, `interview_questions_cache`, `cover_letter_fragments_cache`, `profiles.deleted_at`. Needs a new migration; do not apply 030 as written (its `profiles` read policy exposes every non-deleted profile).
+- **Missing schema:** restored by 040 (see above).
 - **Owner actions:** GitHub Actions secrets `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `RAPIDAPI_KEY` ✅ 2026-12-19; set `CRON_SECRET` in Vercel so `/api/cron/expire-job-listings` runs.
 
 ### PR convergence, timeout sweep, P1 trust fixes & backlog hygiene — ✅ Done 2026-12-18
