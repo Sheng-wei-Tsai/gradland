@@ -1,6 +1,6 @@
 # TODO — Gradland Feature Backlog
 
-**Last updated:** 2026-12-18
+**Last updated:** 2026-12-19
 **Product vision:** The definitive career platform for international IT graduates entering the Australian job market.
 **Single source of truth for:** what is done, what is next, and why.
 
@@ -10,6 +10,9 @@
 ---
 
 - [ ] Redesign the signed-in overview to prioritise unfinished steps and improve mobile readability. Update app/dashboard/page.tsx, GettingStartedChecklist, ReadinessScore, app/globals.css (including footer clearance) and dashboard tests.
+
+- [x] Admin dashboard showing site visits, sign-ups, feature use and site health ✅ 2026-12-19. Why: the owner had no way to see traffic or member numbers. `supabase/042_site_stats.sql` (applied to production 2026-12-19) also fixes visit tracking, which never recorded a row because `page_views` lacked the unique index `/api/track` upserts on. Files: `app/admin/page.tsx`, `app/admin/users/page.tsx`, `app/api/admin/stats`, `app/api/admin/users`, `app/api/analytics/summary`, `lib/site-stats.ts`. Local check: `scripts/test-migration-042.sh`.
+- [ ] Investigate React errors #441 and #62 logged on `/githot/[date]` and `/digest/[date]` (79 in the 90 days to 2026-12-19).
 
 ## ✅ Done — Full Feature Inventory
 
