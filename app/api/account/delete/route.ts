@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import Stripe from 'stripe';
+import { billableSubscriptions, expireOpenCheckouts } from '@/lib/stripe-subscriptions';
 import { createSupabaseServer, createSupabaseService } from '@/lib/auth-server';
 import { assertSameOrigin } from '@/lib/safety';
 
@@ -14,29 +15,32 @@ export async function POST(req: NextRequest) {
   const service = createSupabaseService();
 
   // Fetch profile for Stripe customer ID before we delete
-  const { data: profile } = await service
+  const { data: profile, error: profileError } = await service
     .from('profiles')
-    .select('stripe_customer_id, subscription_tier')
+    .select('stripe_customer_id')
     .eq('id', user.id)
     .maybeSingle();
+  if (profileError) {
+    return NextResponse.json({ error: 'Failed to delete account' }, { status: 500 });
+  }
 
-  // Cancel active Stripe subscription if one exists
-  if (profile?.stripe_customer_id && profile.subscription_tier !== 'free') {
+  // Stop all billing first. If that fails, keep the account so the member can retry:
+  // once it is gone they have no way to cancel and would keep being charged.
+  if (profile?.stripe_customer_id) {
     try {
       const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
         apiVersion: '2025-06-30.basil',
       });
-      const subs = await stripe.subscriptions.list({
-        customer: profile.stripe_customer_id,
-        status:   'active',
-        limit:    1,
-      });
-      if (subs.data.length > 0) {
-        await stripe.subscriptions.cancel(subs.data[0].id);
+      await expireOpenCheckouts(stripe, profile.stripe_customer_id);
+      for (const sub of await billableSubscriptions(stripe, profile.stripe_customer_id)) {
+        await stripe.subscriptions.cancel(sub.id);
       }
     } catch (err) {
-      // Log but don't block deletion — billing reconciliation can happen manually
-      console.error('[account/delete] Stripe cancel failed:', err);
+      // The customer no longer exists in Stripe, so nothing can be charged.
+      if ((err as { code?: string }).code !== 'resource_missing') {
+        console.error('[account/delete] Stripe cancel failed:', err);
+        return NextResponse.json({ error: 'Failed to cancel your subscription' }, { status: 500 });
+      }
     }
   }
 
