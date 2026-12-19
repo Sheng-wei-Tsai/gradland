@@ -61,3 +61,9 @@ export async function fetchJSON<T>(url: string, init: RequestInit = {}): Promise
 export function prettySlug(slug: string): string {
   return slug.replace(/[-_]+/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
 }
+
+/** Parse ONLY=a,b. Blank means "all sources" (null): scheduled runs pass ONLY as ''. */
+export function parseOnly(value: string | undefined): string[] | null {
+  const names = (value ?? '').split(',').map(s => s.trim()).filter(Boolean);
+  return names.length ? names : null;
+}
