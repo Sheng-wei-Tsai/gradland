@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createSupabaseServer, unauthorizedResponse } from '@/lib/auth-server';
+import { createSupabaseService, createSupabaseServer, unauthorizedResponse } from '@/lib/auth-server';
 import { assertSameOrigin } from '@/lib/safety';
 
 export const dynamic = 'force-dynamic';
@@ -20,7 +20,7 @@ export async function GET(
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return unauthorizedResponse();
 
-  const { data: myProfile } = await sb
+  const { data: myProfile } = await createSupabaseService()
     .from('anonymous_profiles')
     .select('id')
     .eq('user_id', user.id)
@@ -73,7 +73,7 @@ export async function PATCH(
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return unauthorizedResponse();
 
-  const { data: myProfile } = await sb
+  const { data: myProfile } = await createSupabaseService()
     .from('anonymous_profiles')
     .select('id')
     .eq('user_id', user.id)

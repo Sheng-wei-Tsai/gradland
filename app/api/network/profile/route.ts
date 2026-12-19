@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createSupabaseServer } from '@/lib/auth-server';
+import { createSupabaseService, createSupabaseServer } from '@/lib/auth-server';
 import { assertSameOrigin } from '@/lib/safety';
 
 const VALID_VISA_TYPES = ['485', '482', 'student', 'pr', 'citizen', 'other'] as const;
@@ -13,7 +13,7 @@ export async function GET() {
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const { data } = await sb
+  const { data } = await createSupabaseService()
     .from('anonymous_profiles')
     .select('role_title, visa_type, skills, city, created_at, is_hired, hired_company, hired_skills, hired_message')
     .eq('user_id', user.id)
@@ -70,7 +70,7 @@ export async function POST(req: NextRequest) {
     ? body.hired_message.trim().slice(0, 280)
     : null;
 
-  const { data, error } = await sb
+  const { data, error } = await createSupabaseService()
     .from('anonymous_profiles')
     .upsert(
       {
@@ -102,7 +102,7 @@ export async function DELETE(req: NextRequest) {
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const { error } = await sb.from('anonymous_profiles').delete().eq('user_id', user.id);
+  const { error } = await createSupabaseService().from('anonymous_profiles').delete().eq('user_id', user.id);
   if (error) return NextResponse.json({ error: 'Failed to leave network' }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

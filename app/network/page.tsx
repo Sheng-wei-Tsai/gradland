@@ -1,5 +1,5 @@
 import { Metadata } from 'next';
-import { createSupabaseServer } from '@/lib/auth-server';
+import { createSupabaseService, createSupabaseServer } from '@/lib/auth-server';
 import NetworkPageClient from './NetworkPageClient';
 
 export const metadata: Metadata = {
@@ -34,7 +34,7 @@ export default async function NetworkPage() {
   let unreadCount     = 0;
 
   if (user) {
-    const { data } = await sb
+    const { data } = await createSupabaseService()
       .from('anonymous_profiles')
       .select('id, skills, visa_type, role_title')
       .eq('user_id', user.id)
