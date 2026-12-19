@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -27,6 +27,13 @@ export default function PricingPage() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
+  // Coming back from Stripe can restore this page with the button still disabled
+  useEffect(() => {
+    const reset = (e: PageTransitionEvent) => { if (e.persisted) setLoading(false); };
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
+
   const subscribe = async () => {
     setLoading(true);
     try {
@@ -38,13 +45,13 @@ export default function PricingPage() {
       }
       if (!res.ok) {
         toast.error(data.error ?? 'Something went wrong. Please try again.');
+        setLoading(false);
         return;
       }
-      // Redirect to Stripe Checkout
-      router.push(data.url);
+      // Leave the button disabled while the browser moves to Stripe
+      window.location.assign(data.url);
     } catch {
       toast.error('Network error — please try again.');
-    } finally {
       setLoading(false);
     }
   };

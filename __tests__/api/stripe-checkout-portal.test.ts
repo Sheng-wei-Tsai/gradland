@@ -14,14 +14,18 @@ vi.mock('@/lib/auth-server', () => ({
 const mockCheckoutCreate      = vi.fn();
 const mockCustomersCreate     = vi.fn();
 const mockBillingPortalCreate = vi.fn();
+const mockSubsList            = vi.fn();
+const mockSessionsList        = vi.fn();
+const mockSessionExpire       = vi.fn();
 
 vi.mock('stripe', () => ({
   default: vi.fn().mockImplementation(function MockStripe() {
     return {
       checkout: {
-        sessions: { create: mockCheckoutCreate },
+        sessions: { create: mockCheckoutCreate, list: mockSessionsList, expire: mockSessionExpire },
       },
       customers: { create: mockCustomersCreate },
+      subscriptions: { list: mockSubsList },
       billingPortal: {
         sessions: { create: mockBillingPortalCreate },
       },
@@ -42,6 +46,8 @@ const AUTHED_USER = { id: 'user-123', email: 'user@example.com' };
 
 beforeEach(() => {
   vi.clearAllMocks();
+  mockSubsList.mockResolvedValue({ data: [] });
+  mockSessionsList.mockResolvedValue({ data: [] });
   process.env.STRIPE_SECRET_KEY = 'sk_test_dummy';
   process.env.STRIPE_PRICE_ID   = 'price_test_dummy';
   process.env.NEXT_PUBLIC_APP_URL = 'https://gradland.au';
@@ -84,53 +90,82 @@ describe('POST /api/stripe/checkout', () => {
     expect(mockCustomersCreate).not.toHaveBeenCalled();
   });
 
-  it('creates a new Stripe customer when profile has no stripe_customer_id', async () => {
-    mockGetServerUser.mockResolvedValue(AUTHED_USER);
-    mockFrom.mockReturnValue({
-      select: vi.fn().mockReturnValue({
-        eq: vi.fn().mockReturnValue({
-          maybeSingle: vi.fn().mockResolvedValue({
-            data: { stripe_customer_id: null, email: 'user@example.com', full_name: 'Test User' },
-            error: null,
-          }),
-        }),
-      }),
-      update: vi.fn().mockReturnValue({
-        eq: vi.fn().mockResolvedValue({ error: null }),
-      }),
-    });
-    mockCustomersCreate.mockResolvedValue({ id: 'cus_new_123' });
-    mockCheckoutCreate.mockResolvedValue({ url: 'https://checkout.stripe.com/pay/cs_test_new' });
+  // Profile reads return `reads` in order; saving a new customer returns `saved`.
+  function mockProfile(reads: (object | null)[], saved: { data: object | null; error: { message: string } | null } = { data: null, error: null }) {
+    const maybeSingle = vi.fn();
+    reads.forEach(data => maybeSingle.mockResolvedValueOnce({ data, error: null }));
+    const is = vi.fn(() => ({ select: () => ({ maybeSingle: async () => saved }) }));
+    mockFrom.mockReturnValue({ select: () => ({ eq: () => ({ maybeSingle }) }), update: () => ({ eq: () => ({ is }) }) });
+    return { is };
+  }
+  const NEW = { stripe_customer_id: null, email: 'user@example.com', full_name: 'Test User' };
+  const checkout = () => checkoutPOST(makePost('http://localhost/api/stripe/checkout'));
 
-    const res  = await checkoutPOST(makePost('http://localhost/api/stripe/checkout'));
-    const body = await res.json();
-    expect(res.status).toBe(200);
-    expect(body.url).toBe('https://checkout.stripe.com/pay/cs_test_new');
-    expect(mockCustomersCreate).toHaveBeenCalledOnce();
-    expect(mockCustomersCreate.mock.calls[0][0]).toMatchObject({
-      email:    'user@example.com',
-      metadata: { supabase_user_id: 'user-123' },
-    });
+  it('creates and saves a Stripe customer on first checkout', async () => {
+    mockGetServerUser.mockResolvedValue(AUTHED_USER);
+    const { is } = mockProfile([NEW], { data: { stripe_customer_id: 'cus_new' }, error: null });
+    mockCustomersCreate.mockResolvedValue({ id: 'cus_new' });
+    mockCheckoutCreate.mockResolvedValue({ url: 'https://checkout.stripe.com/new' });
+
+    expect((await (await checkout()).json()).url).toBe('https://checkout.stripe.com/new');
+    expect(mockCustomersCreate.mock.calls[0][0]).toMatchObject({ email: 'user@example.com', metadata: { supabase_user_id: 'user-123' } });
+    expect(is).toHaveBeenCalledWith('stripe_customer_id', null);
+    expect(mockCheckoutCreate.mock.calls[0][0].customer).toBe('cus_new');
   });
 
-  it('creates a new Stripe customer when profile row is null (new user)', async () => {
+  it('uses the customer saved by a simultaneous request', async () => {
     mockGetServerUser.mockResolvedValue(AUTHED_USER);
-    mockFrom.mockReturnValue({
-      select: vi.fn().mockReturnValue({
-        eq: vi.fn().mockReturnValue({
-          maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
-        }),
-      }),
-      update: vi.fn().mockReturnValue({
-        eq: vi.fn().mockResolvedValue({ error: null }),
-      }),
-    });
-    mockCustomersCreate.mockResolvedValue({ id: 'cus_brand_new' });
-    mockCheckoutCreate.mockResolvedValue({ url: 'https://checkout.stripe.com/pay/cs_test_brandnew' });
+    mockProfile([NEW, { stripe_customer_id: 'cus_first' }]);
+    mockCustomersCreate.mockResolvedValue({ id: 'cus_second' });
+    mockCheckoutCreate.mockResolvedValue({ url: 'https://checkout.stripe.com/x' });
+    await checkout();
+    expect(mockCheckoutCreate.mock.calls[0][0].customer).toBe('cus_first');
+    expect(mockSubsList).toHaveBeenCalledWith(expect.objectContaining({ customer: 'cus_first' }));
+  });
 
-    const res = await checkoutPOST(makePost('http://localhost/api/stripe/checkout'));
-    expect(res.status).toBe(200);
-    expect(mockCustomersCreate).toHaveBeenCalledOnce();
+  it('does not take payment when there is no profile to unlock', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockGetServerUser.mockResolvedValue(AUTHED_USER);
+    mockProfile([null]);
+    expect((await checkout()).status).toBe(500);
+    expect(mockCustomersCreate).not.toHaveBeenCalled();
+    expect(mockCheckoutCreate).not.toHaveBeenCalled();
+  });
+
+  it('does not take payment when the customer could not be saved', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockGetServerUser.mockResolvedValue(AUTHED_USER);
+    mockProfile([NEW], { data: null, error: { message: 'down' } });
+    mockCustomersCreate.mockResolvedValue({ id: 'cus_new' });
+    expect((await checkout()).status).toBe(500);
+    expect(mockCheckoutCreate).not.toHaveBeenCalled();
+  });
+
+  it.each(['active', 'trialing', 'past_due', 'unpaid', 'paused'])('opens the billing portal instead of selling a second plan when one is %s', async status => {
+    mockGetServerUser.mockResolvedValue(AUTHED_USER);
+    mockProfile([{ stripe_customer_id: 'cus_1' }]);
+    mockSubsList.mockResolvedValue({ data: [{ status }] });
+    mockBillingPortalCreate.mockResolvedValue({ url: 'https://billing.stripe.com/p' });
+    expect((await (await checkout()).json()).url).toBe('https://billing.stripe.com/p');
+    expect(mockCheckoutCreate).not.toHaveBeenCalled();
+  });
+
+  it('closes earlier unpaid checkout pages before opening a new one', async () => {
+    mockGetServerUser.mockResolvedValue(AUTHED_USER);
+    mockProfile([{ stripe_customer_id: 'cus_1' }]);
+    mockSessionsList.mockResolvedValue({ data: [{ id: 'cs_old' }] });
+    mockCheckoutCreate.mockResolvedValue({ url: 'https://checkout.stripe.com/new' });
+    await checkout();
+    expect(mockSessionExpire).toHaveBeenCalledWith('cs_old');
+    expect(mockCheckoutCreate.mock.calls[0][0].payment_method_types).toEqual(['card']);
+  });
+
+  it.each(['canceled', 'incomplete', 'incomplete_expired'])('allows a new checkout when the old plan is %s', async status => {
+    mockGetServerUser.mockResolvedValue(AUTHED_USER);
+    mockProfile([{ stripe_customer_id: 'cus_1' }]);
+    mockSubsList.mockResolvedValue({ data: [{ status }] });
+    mockCheckoutCreate.mockResolvedValue({ url: 'https://checkout.stripe.com/again' });
+    expect((await (await checkout()).json()).url).toBe('https://checkout.stripe.com/again');
   });
 
   it('creates checkout session with subscription mode', async () => {
@@ -201,34 +236,6 @@ describe('POST /api/stripe/checkout', () => {
     const call = mockCheckoutCreate.mock.calls[0][0];
     expect(call.success_url).toContain('gradland.au/dashboard');
     expect(call.cancel_url).toContain('gradland.au/pricing');
-  });
-
-  it('logs console.error when stripe_customer_id update fails', async () => {
-    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    mockGetServerUser.mockResolvedValue(AUTHED_USER);
-    mockFrom.mockReturnValue({
-      select: vi.fn().mockReturnValue({
-        eq: vi.fn().mockReturnValue({
-          maybeSingle: vi.fn().mockResolvedValue({
-            data: { stripe_customer_id: null, email: 'user@example.com', full_name: 'Test User' },
-            error: null,
-          }),
-        }),
-      }),
-      update: vi.fn().mockReturnValue({
-        eq: vi.fn().mockResolvedValue({ error: { message: 'RLS denied' } }),
-      }),
-    });
-    mockCustomersCreate.mockResolvedValue({ id: 'cus_err_test' });
-    mockCheckoutCreate.mockResolvedValue({ url: 'https://checkout.stripe.com/pay/cs_err' });
-
-    const res = await checkoutPOST(makePost('http://localhost/api/stripe/checkout'));
-    expect(res.status).toBe(200);
-    expect(errorSpy).toHaveBeenCalledWith(
-      '[stripe/checkout] profiles.update stripe_customer_id failed:',
-      'RLS denied',
-    );
-    errorSpy.mockRestore();
   });
 
   it('falls back to NEXT_PUBLIC_APP_URL when Origin header is not in the allowlist', async () => {
