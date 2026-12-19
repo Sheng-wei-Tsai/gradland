@@ -14,6 +14,8 @@
 - [x] Admin dashboard showing site visits, sign-ups, feature use and site health ✅ 2026-12-19. Why: the owner had no way to see traffic or member numbers. `supabase/042_site_stats.sql` (applied to production 2026-12-19) also fixes visit tracking, which never recorded a row because `page_views` lacked the unique index `/api/track` upserts on. Files: `app/admin/page.tsx`, `app/admin/users/page.tsx`, `app/api/admin/stats`, `app/api/admin/users`, `app/api/analytics/summary`, `lib/site-stats.ts`. Local check: `scripts/test-migration-042.sh`.
 - [x] Fix 500s on 12 GitHub Hot and AI Digest articles (React errors #441 and #62) ✅ 2026-12-19. Text copied from READMEs was compiled as MDX, so stray tags and braces broke the page. Generated articles now render as plain Markdown through `components/GeneratedMarkdown.tsx`.
 
+- [x] Remove the Google and Facebook sign-in buttons ✅ 2026-12-19. Neither provider is enabled in Supabase Auth, so both led to a raw 400 error page. Files: `app/login/page.tsx`, `components/AuthProvider.tsx`. Re-add Google once its OAuth credentials are set up.
+
 ## ✅ Done — Full Feature Inventory
 
 ### Infrastructure & CI/CD
