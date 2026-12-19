@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  classifyLiveness, jobTokens, visibleText, closuresLookSane, mapWithConcurrency, workdayApiUrl, type LinkProbe,
+  classifyLiveness, jobTokens, visibleText, closuresLookSane, mapWithConcurrency, workdayApiUrl, pickLinkCheckBatch, type LinkProbe,
 } from '@/lib/jobs/liveness';
 import { workdayJobUrl } from '../../scripts/sources/workday';
 
@@ -139,5 +139,30 @@ describe('Workday links', () => {
     expect(workdayApiUrl(GH)).toBeNull();
     expect(workdayApiUrl('https://bigcommerce.wd12.myworkdayjobs.com/Commerce')).toBeNull();
     expect(workdayApiUrl('https://evil.example.com/myworkdayjobs.com/Commerce/job/x')).toBeNull();
+  });
+});
+
+describe('pickLinkCheckBatch', () => {
+  const rows = Array.from({ length: 2200 }, (_, i) => ({ id: `job-${(i * 7919).toString(16)}` }));
+
+  it('checks everything when it fits in the limit', () => {
+    expect(pickLinkCheckBatch(rows.slice(0, 800), 800, new Date()).batch).toHaveLength(800);
+  });
+
+  it('reaches every row once across consecutive scheduled runs, even when they start late', () => {
+    const seen: string[] = [];
+    for (const start of ['2026-12-18T20:00:00Z', '2026-12-19T13:30:00Z', '2026-12-19T20:05:00Z']) {
+      const { batch, groups } = pickLinkCheckBatch(rows, 800, new Date(start));
+      expect(groups).toBe(3);
+      expect(batch.length).toBeLessThan(1000);
+      seen.push(...batch.map(r => r.id));
+    }
+    expect(seen).toHaveLength(rows.length);
+    expect(new Set(seen).size).toBe(rows.length);
+  });
+
+  it('handles an empty backlog and a disabled check', () => {
+    expect(pickLinkCheckBatch([], 800, new Date()).batch).toEqual([]);
+    expect(pickLinkCheckBatch(rows, 0, new Date()).batch).toEqual([]);
   });
 });

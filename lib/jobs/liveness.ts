@@ -172,3 +172,28 @@ export function closuresLookSane(checked: number, closed: number): boolean {
   if (checked < 20) return true;
   return closed / checked <= 0.5;
 }
+
+const SLOT_MS = 12 * 3_600_000;
+const SLOT_OFFSET_MS = 8 * 3_600_000; // slots start 08:00 / 20:00 UTC, the scheduled run times
+
+/** Stable 32-bit FNV-1a hash, so a row stays in the same group between runs. */
+function hashId(id: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 0x01000193) >>> 0;
+  return h;
+}
+
+/**
+ * Pick which rows to link-check this run. Everything, when it fits in `limit`;
+ * otherwise rows are split by id into equal-ish groups and each scheduled run
+ * (one per 12h slot) takes the next group, so every row is reached in turn
+ * instead of the oldest rows being re-checked forever.
+ */
+export function pickLinkCheckBatch<T extends { id: string }>(rows: T[], limit: number, now: Date): { batch: T[]; group: number; groups: number } {
+  if (limit <= 0 || rows.length === 0) return { batch: [], group: 0, groups: 1 };
+  const groups = Math.ceil(rows.length / limit);
+  const group = Math.floor((now.getTime() - SLOT_OFFSET_MS) / SLOT_MS) % groups;
+  // Groups are hash-sized, so one can slightly exceed `limit`; never truncate it
+  // or the cut rows would be missed on every rotation.
+  return { batch: groups === 1 ? rows : rows.filter(r => hashId(r.id) % groups === group), group, groups };
+}
