@@ -6,28 +6,104 @@ import Stripe from 'stripe';
 import { createSupabaseService } from '@/lib/auth-server';
 import { sendJobListingConfirmation } from '@/lib/email';
 
-async function updateSubscription(
-  userId: string,
-  tier: 'free' | 'pro',
-  expiresAt: string | null,
-  eventId: string,
-) {
-  const sb = createSupabaseService();
-  const { error } = await sb
-    .from('profiles')
-    .update({
-      subscription_tier:       tier,
-      subscription_expires_at: expiresAt,
-    })
-    .eq('id', userId);
-  if (error) console.error(`[stripe/webhook] DB update failed event=${eventId} user=${userId}:`, error.message);
-}
+type Db = ReturnType<typeof createSupabaseService>;
 
-function periodEndToISO(sub: Stripe.Subscription): string {
+function periodEnd(sub: Stripe.Subscription): number {
   // In v22 / basil API, current_period_end lives on the subscription item
   const item = sub.items?.data?.[0] as (Stripe.SubscriptionItem & { current_period_end?: number }) | undefined;
-  const ts   = item?.current_period_end ?? (sub as unknown as { current_period_end?: number }).current_period_end;
-  return ts ? new Date(ts * 1000).toISOString() : new Date(Date.now() + 30 * 86400000).toISOString();
+  return item?.current_period_end
+      ?? (sub as unknown as { current_period_end?: number }).current_period_end
+      ?? Math.floor(Date.now() / 1000) + 30 * 86400;
+}
+
+/**
+ * Sets a member's plan from what Stripe says right now, not from the event.
+ * Events arrive out of order and are retried for days, so an old payload could
+ * otherwise re-grant a cancelled plan or remove a renewed one.
+ */
+async function syncPlan(stripe: Stripe, sb: Db, userId: string, customer: string | { id: string } | null, eventId: string) {
+  if (!customer) throw new Error('event has no customer');
+  const customerId = typeof customer === 'string' ? customer : customer.id;
+  const { data: subs } = await stripe.subscriptions.list({ customer: customerId, status: 'all', limit: 100 });
+  const ends = subs.filter(s => s.status === 'active' || s.status === 'trialing').map(periodEnd);
+
+  const { data, error } = await sb
+    .from('profiles')
+    .update({
+      subscription_tier:       ends.length ? 'pro' : 'free',
+      subscription_expires_at: ends.length ? new Date(Math.max(...ends) * 1000).toISOString() : null,
+    })
+    .eq('id', userId)
+    .select('id');
+  if (error) throw new Error(`profiles update failed: ${error.message}`);
+  // Retrying can't help when the account is gone, so report it instead.
+  if (!data?.length) console.error(`[stripe/webhook] no profile for user=${userId} event=${eventId}`);
+}
+
+async function createJobListing(sb: Db, session: Stripe.Checkout.Session) {
+  const m = session.metadata!;
+  const { error } = await sb.from('job_listings').insert({
+    company:           m.company,
+    title:             m.title,
+    location:          m.location,
+    job_type:          m.jobType,
+    description:       m.description,
+    apply_url:         m.applyUrl,
+    salary:            m.salary || null,
+    contact_email:     m.contactEmail,
+    status:            'pending',
+    stripe_session_id: session.id,
+    expires_at:        new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+  });
+  // Unique on stripe_session_id (039): an earlier delivery already saved it.
+  if (error?.code === '23505') return;
+  if (error) throw new Error(`job_listings insert failed: ${error.message}`);
+
+  try {
+    await sendJobListingConfirmation({
+      to:        m.contactEmail,
+      company:   m.company,
+      title:     m.title,
+      listingId: session.id,
+    });
+  } catch (err) {
+    console.error(`[stripe/webhook] confirmation email failed session=${session.id}:`, err);
+  }
+}
+
+async function handleEvent(stripe: Stripe, sb: Db, event: Stripe.Event) {
+  switch (event.type) {
+    case 'checkout.session.completed': {
+      const session = event.data.object as Stripe.Checkout.Session;
+      if (session.metadata?.type === 'job_listing') return createJobListing(sb, session);
+
+      const userId = session.metadata?.supabase_user_id;
+      if (userId) await syncPlan(stripe, sb, userId, session.customer, event.id);
+      return;
+    }
+
+    case 'invoice.payment_succeeded':
+    case 'invoice.payment_failed': {
+      const invoice = event.data.object as Stripe.Invoice;
+      // In v22 basil, subscription is nested under parent
+      const subRef  = (invoice as unknown as { subscription?: string | null }).subscription
+                   ?? (invoice as unknown as { parent?: { subscription_details?: { subscription?: string } } }).parent?.subscription_details?.subscription;
+      if (!subRef) return;
+
+      const sub    = await stripe.subscriptions.retrieve(subRef);
+      const userId = sub.metadata?.supabase_user_id;
+      if (userId) await syncPlan(stripe, sb, userId, sub.customer, event.id);
+      return;
+    }
+
+    case 'customer.subscription.updated':
+    case 'customer.subscription.deleted': {
+      const sub    = event.data.object as Stripe.Subscription;
+      const userId = sub.metadata?.supabase_user_id;
+      if (userId) await syncPlan(stripe, sb, userId, sub.customer, event.id);
+      return;
+    }
+  }
 }
 
 export async function POST(req: NextRequest) {
@@ -51,117 +127,27 @@ export async function POST(req: NextRequest) {
 
   const sb = createSupabaseService();
 
-  // Idempotency guard — prevents duplicate processing of Stripe event replays.
-  // Requires supabase/027_stripe_events.sql; degrades gracefully if table absent.
-  const { data: dedupRows, error: dedupError } = await sb
+  // Skip replays. If this lookup fails we carry on: every handler is safe to repeat.
+  const { data: seen } = await sb
     .from('stripe_events')
-    .upsert({ event_id: event.id, event_type: event.type }, { onConflict: 'event_id', ignoreDuplicates: true })
-    .select('event_id');
-  if (!dedupError && Array.isArray(dedupRows) && dedupRows.length === 0) {
-    return NextResponse.json({ received: true, replay: true });
+    .select('event_id')
+    .eq('event_id', event.id)
+    .maybeSingle();
+  if (seen) return NextResponse.json({ received: true, replay: true });
+
+  try {
+    await handleEvent(stripe, sb, event);
+  } catch (err) {
+    // A non-2xx makes Stripe retry, so a paying customer isn't left without access.
+    console.error(`[stripe/webhook] ${event.type} failed event=${event.id}:`, err instanceof Error ? err.message : err);
+    return NextResponse.json({ error: 'Processing failed' }, { status: 500 });
   }
 
-  switch (event.type) {
-
-    // ── Payment succeeded → activate Pro or create job listing ────
-    case 'checkout.session.completed': {
-      const session = event.data.object as Stripe.Checkout.Session;
-
-      // ── Job listing one-time payment ───────────────────────────
-      if (session.metadata?.type === 'job_listing') {
-        const m = session.metadata;
-        const { error } = await sb.from('job_listings').insert({
-          company:           m.company,
-          title:             m.title,
-          location:          m.location,
-          job_type:          m.jobType,
-          description:       m.description,
-          apply_url:         m.applyUrl,
-          salary:            m.salary || null,
-          contact_email:     m.contactEmail,
-          status:            'pending',
-          stripe_session_id: session.id,
-          expires_at:        new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
-        });
-        if (error) {
-          console.error(`[stripe/webhook] job_listings insert failed event=${event.id}:`, error.message);
-        } else {
-          await sendJobListingConfirmation({
-            to:        m.contactEmail,
-            company:   m.company,
-            title:     m.title,
-            listingId: session.id,
-          });
-        }
-        break;
-      }
-
-      // ── Subscription payment ────────────────────────────────────
-      const userId = session.metadata?.supabase_user_id;
-      if (!userId) break;
-
-      let expiresAt: string | null = null;
-      if (session.subscription) {
-        const sub = await stripe.subscriptions.retrieve(session.subscription as string);
-        expiresAt = periodEndToISO(sub);
-      }
-      await updateSubscription(userId, 'pro', expiresAt, event.id);
-      break;
-    }
-
-    // ── Renewal → extend expiry ────────────────────────────────────
-    case 'invoice.payment_succeeded': {
-      const invoice = event.data.object as Stripe.Invoice;
-      // In v22 basil, subscription is nested under parent
-      const subRef  = (invoice as unknown as { subscription?: string | null }).subscription
-                   ?? (invoice as unknown as { parent?: { subscription_details?: { subscription?: string } } }).parent?.subscription_details?.subscription;
-      if (!subRef) break;
-
-      const sub    = await stripe.subscriptions.retrieve(subRef as string);
-      const userId = sub.metadata?.supabase_user_id;
-      if (!userId) break;
-      await updateSubscription(userId, 'pro', periodEndToISO(sub), event.id);
-      break;
-    }
-
-    // ── Cancellation / non-payment → downgrade ─────────────────────
-    case 'customer.subscription.deleted': {
-      const sub    = event.data.object as Stripe.Subscription;
-      const userId = sub.metadata?.supabase_user_id;
-      if (!userId) break;
-      await updateSubscription(userId, 'free', null, event.id);
-      break;
-    }
-
-    // ── Payment failed → keep until period end ─────────────────────
-    case 'invoice.payment_failed': {
-      const invoice = event.data.object as Stripe.Invoice;
-      const subRef  = (invoice as unknown as { subscription?: string | null }).subscription
-                   ?? (invoice as unknown as { parent?: { subscription_details?: { subscription?: string } } }).parent?.subscription_details?.subscription;
-      if (!subRef) break;
-
-      const sub    = await stripe.subscriptions.retrieve(subRef as string);
-      const userId = sub.metadata?.supabase_user_id;
-      if (!userId) break;
-
-      const { error } = await sb.from('profiles')
-        .update({ subscription_expires_at: periodEndToISO(sub) })
-        .eq('id', userId);
-      if (error) console.error('[stripe/webhook] payment_failed expiry update failed event=' + event.id + ' user=' + userId + ':', error.message);
-      break;
-    }
-
-    // ── Reactivation / update ──────────────────────────────────────
-    case 'customer.subscription.updated': {
-      const sub    = event.data.object as Stripe.Subscription;
-      const userId = sub.metadata?.supabase_user_id;
-      if (!userId) break;
-
-      const isActive = sub.status === 'active' || sub.status === 'trialing';
-      await updateSubscription(userId, isActive ? 'pro' : 'free', isActive ? periodEndToISO(sub) : null, event.id);
-      break;
-    }
-  }
+  // Recorded only after success; recording first would turn every retry into a skipped replay.
+  const { error } = await sb
+    .from('stripe_events')
+    .upsert({ event_id: event.id, event_type: event.type }, { onConflict: 'event_id', ignoreDuplicates: true });
+  if (error) console.error(`[stripe/webhook] could not record event=${event.id}:`, error.message);
 
   return NextResponse.json({ received: true });
 }

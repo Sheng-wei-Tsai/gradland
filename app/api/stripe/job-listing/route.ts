@@ -54,6 +54,8 @@ export async function POST(req: NextRequest) {
 
   const session = await stripe.checkout.sessions.create({
     mode: 'payment',
+    // Cards (and card wallets) settle at once; a bank debit could fail after the listing is created.
+    payment_method_types: ['card'],
     line_items: [{ price: process.env.STRIPE_JOB_LISTING_PRICE_ID!, quantity: 1 }],
     metadata: {
       type:         'job_listing',

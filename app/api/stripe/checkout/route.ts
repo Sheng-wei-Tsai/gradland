@@ -3,6 +3,9 @@ import Stripe from 'stripe';
 import { getServerUser } from '@/lib/auth-server';
 import { createSupabaseService } from '@/lib/auth-server';
 import { assertSameOrigin } from '@/lib/safety';
+import { billableSubscriptions, expireOpenCheckouts } from '@/lib/stripe-subscriptions';
+
+const unavailable = () => NextResponse.json({ error: 'Checkout is unavailable right now. Please try again.' }, { status: 500 });
 
 export async function POST(req: NextRequest) {
   const user = await getServerUser();
@@ -26,20 +29,41 @@ export async function POST(req: NextRequest) {
     .eq('id', user.id)
     .maybeSingle();
 
-  let customerId = profile?.stripe_customer_id as string | undefined;
+  // Without a profile row the payment could never unlock anything.
+  if (!profile) {
+    console.error(`[stripe/checkout] no profile for user=${user.id}`);
+    return unavailable();
+  }
+
+  let customerId = profile.stripe_customer_id as string | null;
+  let isNewCustomer = false;
 
   if (!customerId) {
     const customer = await stripe.customers.create({
-      email: user.email ?? profile?.email ?? undefined,
-      name:  profile?.full_name ?? undefined,
+      email: user.email ?? profile.email ?? undefined,
+      name:  profile.full_name ?? undefined,
       metadata: { supabase_user_id: user.id },
     });
-    customerId = customer.id;
-    const { error } = await sb
+    // Only fill an empty value: if a second click got here first, use its customer,
+    // because cancelling and account deletion only look at the saved one.
+    const { data: saved, error } = await sb
       .from('profiles')
-      .update({ stripe_customer_id: customerId })
-      .eq('id', user.id);
-    if (error) console.error('[stripe/checkout] profiles.update stripe_customer_id failed:', error.message);
+      .update({ stripe_customer_id: customer.id })
+      .eq('id', user.id)
+      .is('stripe_customer_id', null)
+      .select('stripe_customer_id')
+      .maybeSingle();
+    if (error) {
+      console.error('[stripe/checkout] profiles.update stripe_customer_id failed:', error.message);
+      return unavailable();
+    }
+    customerId = saved?.stripe_customer_id ?? null;
+    isNewCustomer = !!customerId;
+    if (!customerId) {
+      const { data: current } = await sb.from('profiles').select('stripe_customer_id').eq('id', user.id).maybeSingle();
+      customerId = current?.stripe_customer_id ?? null;
+    }
+    if (!customerId) return unavailable();
   }
 
   // Validate origin against allowlist so user-controlled input can't redirect
@@ -54,9 +78,22 @@ export async function POST(req: NextRequest) {
     ? rawOrigin
     : (process.env.NEXT_PUBLIC_APP_URL ?? 'https://gradland.au');
 
+  // Already subscribed (or a renewal is being retried): manage that plan instead of
+  // selling a second one. An unfinished first payment ("incomplete") may start again.
+  if (!isNewCustomer) {
+    await expireOpenCheckouts(stripe, customerId);
+    const current = await billableSubscriptions(stripe, customerId);
+    if (current.some(s => s.status !== 'incomplete')) {
+      const portal = await stripe.billingPortal.sessions.create({ customer: customerId, return_url: `${origin}/dashboard` });
+      return NextResponse.json({ url: portal.url });
+    }
+  }
+
   const session = await stripe.checkout.sessions.create({
     customer:   customerId,
     mode:       'subscription',
+    // Cards only: a pending bank debit looks unpaid, so the member could buy twice
+    payment_method_types: ['card'],
     line_items: [{ price: process.env.STRIPE_PRICE_ID!, quantity: 1 }],
     success_url: `${origin}/dashboard?subscribed=1`,
     cancel_url:  `${origin}/pricing?cancelled=1`,

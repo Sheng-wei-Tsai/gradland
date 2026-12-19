@@ -1,215 +1,178 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
 
-// ── Supabase mock ─────────────────────────────────────────────────────────────
-const mockStripeEventsSelect = vi.fn().mockResolvedValue({ data: [{ event_id: 'evt_test' }], error: null });
-const mockStripeEventsUpsert = vi.fn().mockReturnValue({ select: mockStripeEventsSelect });
-const mockJobListingsInsert  = vi.fn().mockResolvedValue({ error: null });
-const mockProfilesUpdate     = vi.fn().mockReturnValue({
-  eq: vi.fn().mockResolvedValue({ error: null }),
-});
+type Result = { data?: unknown; error: { message: string; code?: string } | null };
+const USER = 'user-1';
+const END  = Math.floor(Date.now() / 1000) + 30 * 86400;
+
+// In-memory stand-ins for the database and for Stripe's current state.
+const db = { events: new Set<string>(), profiles: {} as Record<string, Record<string, unknown>>, listings: [] as Record<string, unknown>[] };
+const fail = { profiles: false, listings: false, lookup: false, record: false };
+let subs: { status: string; metadata: object; customer: string; items: { data: { current_period_end: number }[] } }[] = [];
 
 vi.mock('@/lib/auth-server', () => ({
-  createSupabaseService: vi.fn(() => ({
-    from: vi.fn((table: string) => {
-      if (table === 'stripe_events') return { upsert: mockStripeEventsUpsert };
-      if (table === 'job_listings')  return { insert: mockJobListingsInsert };
-      if (table === 'profiles')      return { update: mockProfilesUpdate };
-      return {};
-    }),
-  })),
-}));
-
-// ── Email mock ────────────────────────────────────────────────────────────────
-vi.mock('@/lib/email', () => ({
-  sendJobListingConfirmation: vi.fn().mockResolvedValue(undefined),
-}));
-
-// ── Stripe mock ───────────────────────────────────────────────────────────────
-const mockConstructEvent = vi.fn();
-const mockSubscriptionsRetrieve = vi.fn().mockResolvedValue({
-  metadata:   { supabase_user_id: 'user-123' },
-  status:     'active',
-  items:      { data: [{ current_period_end: Math.floor(Date.now() / 1000) + 2592000 }] },
-});
-
-vi.mock('stripe', () => ({
-  default: vi.fn().mockImplementation(function MockStripe() {
-    return {
-      webhooks:      { constructEvent: mockConstructEvent },
-      subscriptions: { retrieve: mockSubscriptionsRetrieve },
-    };
+  createSupabaseService: () => ({
+    from: (table: string) => {
+      if (table === 'stripe_events') return {
+        select: () => ({ eq: (_: string, id: string) => ({ maybeSingle: async (): Promise<Result> =>
+          fail.lookup ? { data: null, error: { message: 'down' } } : { data: db.events.has(id) ? { event_id: id } : null, error: null } }) }),
+        upsert: async (row: { event_id: string }): Promise<Result> => {
+          if (fail.record) return { error: { message: 'down' } };
+          db.events.add(row.event_id); return { error: null };
+        },
+      };
+      if (table === 'job_listings') return { insert: async (row: Record<string, unknown>): Promise<Result> => {
+        if (fail.listings) return { error: { message: 'down' } };
+        if (db.listings.some(l => l.stripe_session_id === row.stripe_session_id)) return { error: { message: 'duplicate', code: '23505' } };
+        db.listings.push(row); return { error: null };
+      } };
+      return { update: (patch: object) => ({ eq: (_: string, id: string) => ({ select: async (): Promise<Result> => {
+        if (fail.profiles) return { data: null, error: { message: 'down' } };
+        if (!db.profiles[id]) return { data: [], error: null };
+        Object.assign(db.profiles[id], patch); return { data: [{ id }], error: null };
+      } }) }) };
+    },
   }),
+}));
+
+const sendEmail = vi.fn();
+vi.mock('@/lib/email', () => ({ sendJobListingConfirmation: (...args: unknown[]) => sendEmail(...args) }));
+
+const constructEvent = vi.fn();
+const retrieve = vi.fn();
+vi.mock('stripe', () => ({
+  default: class {
+    webhooks      = { constructEvent };
+    subscriptions = { retrieve, list: async () => ({ data: subs }) };
+  },
 }));
 
 const { POST } = await import('@/app/api/stripe/webhook/route');
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-function makeEvent(type: string, data: object, id = 'evt_test_001') {
-  return { id, type, data: { object: data } };
+const sub = (status: string, end = END) => ({ status, metadata: { supabase_user_id: USER }, customer: 'cus_1', items: { data: [{ current_period_end: end }] } });
+async function deliver(type: string, object: object, id = `evt_${type}`) {
+  constructEvent.mockReturnValueOnce({ id, type, data: { object } });
+  return POST(new NextRequest('http://localhost/api/stripe/webhook', { method: 'POST', body: '{}', headers: { 'stripe-signature': 'sig' } }));
 }
-
-function makeRequest(body: string, signature = 'valid-sig') {
-  return new NextRequest('http://localhost/api/stripe/webhook', {
-    method:  'POST',
-    body,
-    headers: { 'stripe-signature': signature },
-  });
-}
+const checkout = { id: 'cs_1', customer: 'cus_1', subscription: 'sub_1', metadata: { supabase_user_id: USER } };
+const listing  = { id: 'cs_job', metadata: { type: 'job_listing', company: 'Canva', title: 'Designer', location: 'Sydney', jobType: 'Full-time', description: 'x', applyUrl: 'https://example.test', salary: '', contactEmail: 'hire@example.test' } };
 
 describe('POST /api/stripe/webhook', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    // Default: constructEvent succeeds
-    mockConstructEvent.mockReturnValue(makeEvent('checkout.session.completed', {}));
-    // Default: upsert returns 1 row = new event (not a replay)
-    mockStripeEventsSelect.mockResolvedValue({ data: [{ event_id: 'evt_test_001' }], error: null });
-    mockStripeEventsUpsert.mockReturnValue({ select: mockStripeEventsSelect });
-    mockJobListingsInsert.mockResolvedValue({ error: null });
-    mockProfilesUpdate.mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) });
-    mockSubscriptionsRetrieve.mockResolvedValue({
-      metadata:   { supabase_user_id: 'user-123' },
-      status:     'active',
-      items:      { data: [{ current_period_end: Math.floor(Date.now() / 1000) + 2592000 }] },
-    });
-    process.env.STRIPE_SECRET_KEY      = 'sk_test_dummy';
-    process.env.STRIPE_WEBHOOK_SECRET  = 'whsec_dummy';
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    sendEmail.mockResolvedValue(undefined);
+    retrieve.mockImplementation(async () => sub('active'));
+    db.events.clear(); db.listings = [];
+    db.profiles = { [USER]: { subscription_tier: 'free', subscription_expires_at: null } };
+    Object.assign(fail, { profiles: false, listings: false, lookup: false, record: false });
+    subs = [sub('active')];
   });
 
-  // ── Signature validation ──────────────────────────────────────────────────
-
-  it('returns 400 on invalid webhook signature', async () => {
-    mockConstructEvent.mockImplementationOnce(() => { throw new Error('Invalid signature'); });
-    const res = await POST(makeRequest('{}', 'bad-sig'));
+  it('rejects an invalid signature', async () => {
+    constructEvent.mockImplementationOnce(() => { throw new Error('bad'); });
+    const res = await POST(new NextRequest('http://localhost/api/stripe/webhook', { method: 'POST', body: '{}' }));
     expect(res.status).toBe(400);
-    const body = await res.json();
-    expect(body.error).toMatch(/Invalid webhook signature/);
   });
 
-  // ── Idempotency guard ─────────────────────────────────────────────────────
-
-  it('returns 200 with replay:true when event already processed', async () => {
-    // upsert with ignoreDuplicates returns [] when the row already existed
-    mockStripeEventsSelect.mockResolvedValueOnce({ data: [], error: null });
-
-    const event = makeEvent('checkout.session.completed', {}, 'evt_duplicate');
-    mockConstructEvent.mockReturnValueOnce(event);
-
-    const res  = await POST(makeRequest(JSON.stringify(event)));
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.replay).toBe(true);
-    // Handler must not run — no job_listings insert
-    expect(mockJobListingsInsert).not.toHaveBeenCalled();
+  it('accepts event types it does not handle', async () => {
+    expect((await deliver('payment_intent.created', {})).status).toBe(200);
   });
 
-  it('processes a new event exactly once', async () => {
-    const jobMeta = {
-      type:         'job_listing',
-      company:      'Atlassian',
-      title:        'Engineer',
-      location:     'Sydney',
-      jobType:      'Full-time',
-      description:  'Build stuff',
-      applyUrl:     'https://atlassian.com/jobs',
-      salary:       '',
-      contactEmail: 'hire@atlassian.com',
-    };
-    const event = makeEvent('checkout.session.completed', {
-      id:       'cs_test_001',
-      metadata: jobMeta,
-    });
-    mockConstructEvent.mockReturnValueOnce(event);
-
-    const res  = await POST(makeRequest(JSON.stringify(event)));
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.received).toBe(true);
-    expect(body.replay).toBeUndefined();
-    expect(mockJobListingsInsert).toHaveBeenCalledOnce();
+  it.each([
+    ['checkout.session.completed', checkout],
+    ['invoice.payment_succeeded', { subscription: 'sub_1' }],
+    ['invoice.payment_succeeded', { parent: { subscription_details: { subscription: 'sub_1' } } }],
+    ['customer.subscription.updated', sub('active')],
+    ['customer.subscription.updated', sub('trialing')],
+  ])('%s grants Pro until the period ends', async (type, object) => {
+    expect((await deliver(type, object)).status).toBe(200);
+    expect(db.profiles[USER]).toEqual({ subscription_tier: 'pro', subscription_expires_at: new Date(END * 1000).toISOString() });
   });
 
-  it('duplicate event_id processes the job insert only once', async () => {
-    const jobMeta = {
-      type:         'job_listing',
-      company:      'Canva',
-      title:        'Designer',
-      location:     'Sydney',
-      jobType:      'Full-time',
-      description:  'Create',
-      applyUrl:     'https://canva.com/jobs',
-      salary:       '',
-      contactEmail: 'hire@canva.com',
-    };
-    const event = makeEvent('checkout.session.completed', { id: 'cs_dup', metadata: jobMeta }, 'evt_dup');
-    mockConstructEvent.mockReturnValue(event);
-
-    // First call: new event
-    mockStripeEventsSelect.mockResolvedValueOnce({ data: [{ event_id: 'evt_dup' }], error: null });
-    await POST(makeRequest(JSON.stringify(event)));
-    expect(mockJobListingsInsert).toHaveBeenCalledTimes(1);
-
-    // Second call: replay (0 rows from upsert)
-    mockStripeEventsSelect.mockResolvedValueOnce({ data: [], error: null });
-    await POST(makeRequest(JSON.stringify(event)));
-    // Still only 1 insert total — replay was skipped
-    expect(mockJobListingsInsert).toHaveBeenCalledTimes(1);
+  it.each([
+    ['customer.subscription.deleted', sub('canceled'), 'canceled'],
+    ['customer.subscription.updated', sub('past_due'), 'past_due'],
+    ['invoice.payment_failed', { subscription: 'sub_1' }, 'past_due'],
+  ])('%s removes Pro when nothing is active', async (type, object, status) => {
+    db.profiles[USER] = { subscription_tier: 'pro', subscription_expires_at: 'x' };
+    subs = [sub(status)];
+    expect((await deliver(type, object)).status).toBe(200);
+    expect(db.profiles[USER]).toEqual({ subscription_tier: 'free', subscription_expires_at: null });
   });
 
-  // ── Event routing ─────────────────────────────────────────────────────────
+  it('asks Stripe to retry when the plan cannot be saved, then unlocks it on the retry', async () => {
+    fail.profiles = true;
+    expect((await deliver('checkout.session.completed', checkout)).status).toBe(500);
+    expect(db.events.size).toBe(0);
 
-  it('handles checkout.session.completed for subscription', async () => {
-    const event = makeEvent('checkout.session.completed', {
-      id:           'cs_sub_001',
-      subscription: 'sub_test_001',
-      metadata:     { supabase_user_id: 'user-456' },
-    }, 'evt_sub_001');
-    mockConstructEvent.mockReturnValueOnce(event);
-
-    const res = await POST(makeRequest(JSON.stringify(event)));
-    expect(res.status).toBe(200);
-    expect(mockProfilesUpdate).toHaveBeenCalled();
+    fail.profiles = false;
+    const retry = await deliver('checkout.session.completed', checkout);
+    expect(await retry.json()).toEqual({ received: true });
+    expect(db.profiles[USER].subscription_tier).toBe('pro');
   });
 
-  it('handles customer.subscription.deleted (downgrade to free)', async () => {
-    const event = makeEvent('customer.subscription.deleted', {
-      id:       'sub_deleted',
-      metadata: { supabase_user_id: 'user-789' },
-      status:   'canceled',
-    }, 'evt_cancel_001');
-    mockConstructEvent.mockReturnValueOnce(event);
-
-    const res = await POST(makeRequest(JSON.stringify(event)));
-    expect(res.status).toBe(200);
-    expect(mockProfilesUpdate).toHaveBeenCalled();
+  it('asks Stripe to retry when Stripe itself cannot be read', async () => {
+    retrieve.mockRejectedValueOnce(new Error('timeout'));
+    expect((await deliver('invoice.payment_succeeded', { subscription: 'sub_1' })).status).toBe(500);
+    expect(db.events.size).toBe(0);
   });
 
-  it('returns 200 received:true for unknown event types', async () => {
-    const event = makeEvent('payment_intent.created', {}, 'evt_unknown_001');
-    mockConstructEvent.mockReturnValueOnce(event);
-
-    const res  = await POST(makeRequest(JSON.stringify(event)));
-    expect(res.status).toBe(200);
-    const body = await res.json();
-    expect(body.received).toBe(true);
+  it('ignores a stale "active" event after the plan was cancelled', async () => {
+    subs = [sub('canceled')];
+    await deliver('customer.subscription.updated', sub('active'));
+    expect(db.profiles[USER].subscription_tier).toBe('free');
   });
 
-  it('logs console.error when payment_failed expiry update fails', async () => {
-    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    mockProfilesUpdate.mockReturnValueOnce({
-      eq: vi.fn().mockResolvedValue({ error: { message: 'DB write error' } }),
-    });
+  it('keeps Pro when an old plan ends but a newer one is active', async () => {
+    subs = [sub('canceled'), sub('active')];
+    await deliver('customer.subscription.deleted', sub('canceled'));
+    expect(db.profiles[USER].subscription_tier).toBe('pro');
+  });
 
-    const event = makeEvent('invoice.payment_failed', { subscription: 'sub_fail_001' }, 'evt_fail_001');
-    mockConstructEvent.mockReturnValueOnce(event);
+  it('skips an event it already processed', async () => {
+    await deliver('checkout.session.completed', checkout);
+    subs = [];
+    const replay = await deliver('checkout.session.completed', checkout);
+    expect((await replay.json()).replay).toBe(true);
+    expect(db.profiles[USER].subscription_tier).toBe('pro');
+  });
 
-    const res = await POST(makeRequest(JSON.stringify(event)));
-    expect(res.status).toBe(200);
-    expect(consoleSpy).toHaveBeenCalledWith(
-      expect.stringContaining('[stripe/webhook] payment_failed expiry update failed event=evt_fail_001 user=user-123'),
-      'DB write error',
-    );
+  it('still processes events when the event log is unavailable', async () => {
+    fail.lookup = fail.record = true;
+    expect((await deliver('checkout.session.completed', checkout)).status).toBe(200);
+    expect(db.profiles[USER].subscription_tier).toBe('pro');
+  });
 
-    consoleSpy.mockRestore();
+  it('does not retry forever when the account no longer exists', async () => {
+    db.profiles = {};
+    expect((await deliver('checkout.session.completed', checkout)).status).toBe(200);
+    expect(console.error).toHaveBeenCalled();
+  });
+
+  it('ignores subscriptions that are not linked to a member', async () => {
+    expect((await deliver('customer.subscription.deleted', { customer: 'cus_1', metadata: {} })).status).toBe(200);
+    expect(db.profiles[USER].subscription_tier).toBe('free');
+  });
+
+  it('saves a paid job listing once and emails once', async () => {
+    await deliver('checkout.session.completed', listing, 'evt_a');
+    expect((await deliver('checkout.session.completed', listing, 'evt_b')).status).toBe(200);
+    expect(db.listings).toHaveLength(1);
+    expect(sendEmail).toHaveBeenCalledOnce();
+  });
+
+  it('asks Stripe to retry when a paid job listing cannot be saved', async () => {
+    fail.listings = true;
+    expect((await deliver('checkout.session.completed', listing)).status).toBe(500);
+    fail.listings = false;
+    expect((await deliver('checkout.session.completed', listing)).status).toBe(200);
+    expect(db.listings).toHaveLength(1);
+  });
+
+  it('keeps the listing when the confirmation email fails', async () => {
+    sendEmail.mockRejectedValueOnce(new Error('smtp'));
+    expect((await deliver('checkout.session.completed', listing)).status).toBe(200);
+    expect(db.listings).toHaveLength(1);
   });
 });
