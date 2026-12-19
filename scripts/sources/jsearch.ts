@@ -27,6 +27,8 @@ interface JSearchHit {
   job_salary_period?: string | null;
 }
 
+interface JSearchResponse { status?: string; message?: string; data?: JSearchHit[] | { jobs?: JSearchHit[] } }
+
 const QUERIES = [
   'graduate software developer in Australia',
   'junior software engineer in Australia',
@@ -49,12 +51,23 @@ export async function scrapeJSearch(): Promise<RawSourceJob[]> {
   }
   const n = Math.max(0, Math.min(QUERIES.length, Number(process.env.JSEARCH_QUERIES ?? 3)));
   const out: RawSourceJob[] = [];
-  let received = 0;
+  let received = 0, failed = 0;
+  let lastError: Error | null = null;
   for (const query of QUERIES.slice(0, n)) {
     const params = new URLSearchParams({ query, num_pages: '1', country: 'au', date_posted: 'week' });
-    const data = await fetchJSON<{ status?: string; message?: string; data?: JSearchHit[] | { jobs?: JSearchHit[] } }>(`https://jsearch.p.rapidapi.com/search-v2?${params}`, {
-      headers: { 'X-RapidAPI-Key': key, 'X-RapidAPI-Host': 'jsearch.p.rapidapi.com' },
-    });
+    let data: JSearchResponse;
+    try {
+      data = await fetchJSON<JSearchResponse>(`https://jsearch.p.rapidapi.com/search-v2?${params}`, {
+        headers: { 'X-RapidAPI-Key': key, 'X-RapidAPI-Host': 'jsearch.p.rapidapi.com' },
+        signal: AbortSignal.timeout(60_000), // live Google lookups regularly pass the default 15s
+      });
+    } catch (e) {
+      // Keep what the other queries found; only a run where all fail is an error.
+      lastError = e as Error;
+      failed++;
+      console.warn(`  JSearch "${query}" failed: ${lastError.message.slice(0, 200)}`);
+      continue;
+    }
     // v2 nests the list under data.jobs (next to a cursor); v1 returned it as data.
     const hits = Array.isArray(data.data) ? data.data : data.data?.jobs ?? [];
     received += hits.length;
@@ -85,6 +98,7 @@ export async function scrapeJSearch(): Promise<RawSourceJob[]> {
     }
     await sleep(1500);
   }
+  if (lastError && failed === n) throw lastError;
   console.log(`  JSearch: ${out.length} listings kept of ${received} received (${n} queries)`);
   return out;
 }

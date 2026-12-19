@@ -40,4 +40,15 @@ describe('scrapeJSearch', () => {
     expect(await run()).toEqual([]);
     expect(warn.mock.calls.flat().join(' ')).toMatch(/0 results \(status OK.*jobs\/cursor/);
   });
+
+  it('keeps other results when one query fails, but errors when all fail', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubEnv('JSEARCH_QUERIES', '2');
+    const f = respond({ data: { jobs: [hit('a', 'AU')] } });
+    f.mockRejectedValueOnce(new Error('timeout'));
+    expect(await run()).toHaveLength(1);
+
+    f.mockRejectedValue(new Error('timeout'));
+    await expect(Promise.all([scrapeJSearch(), vi.runAllTimersAsync()])).rejects.toThrow('timeout');
+  });
 });
