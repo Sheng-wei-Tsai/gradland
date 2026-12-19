@@ -3,9 +3,9 @@ import { readdirSync } from 'fs';
 import { join } from 'path';
 
 /**
- * Two migrations sharing a number is how 020_job_listings.sql was silently
- * skipped in production (020_jobs_v2.sql was applied instead), leaving the
- * featured-listings table and view missing until 039_job_listings_restore.sql.
+ * Two files sharing a number make it hard to tell which one production has.
+ * 020 is shared by 020_job_listings.sql (never applied to production, like most
+ * of 021-030, until 039_job_listings_restore.sql) and 020_jobs_v2.sql (applied).
  */
 const KNOWN_DUPLICATES = new Set(['020']); // historical; old migrations are never renamed
 

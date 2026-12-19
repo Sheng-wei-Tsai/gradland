@@ -97,7 +97,7 @@ npm run check        # FULL gate: lockfile sync → npm audit (moderate+) → co
 | Hardcoded hex colours | Design tokens (`var(--vermilion)`) |
 | In-memory rate-limit `Map` | `checkRateLimit` from `lib/rate-limit-db.ts` |
 | Missing auth/CSP middleware | Extend `proxy.ts` |
-| Reusing a migration number (`020_job_listings` was silently skipped because `020_jobs_v2` shared its number) | Take the next free number (`ls supabase`), and after applying, confirm it shows in production `list_migrations` — `__tests__/scripts/migration-numbers.test.ts` guards this |
+| Assuming a migration in `supabase/` is live, or reusing a number (`020_job_listings` and most of 021–030 were never applied to production) | Take the next free number (`ls supabase`), apply it, then confirm it shows in production `list_migrations` — `__tests__/scripts/migration-numbers.test.ts` guards this |
 | Keeping job rows alive just because their grace period hasn't ended | Rows no source re-listed get their apply link checked each run (`lib/jobs/liveness.ts`); only clear signals (404/410, id-dropping redirect, "no longer available" text) delete — blocks/timeouts are `unknown`, never `closed` |
 
 ## 7. Workflow

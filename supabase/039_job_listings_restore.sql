@@ -1,7 +1,7 @@
 -- 039_job_listings_restore.sql — restore the featured (paid) job listings schema.
 --
 -- 020_job_listings.sql and 028_job_listings_rls.sql were never applied to
--- production (020's number was reused by 020_jobs_v2), so the post-a-role
+-- production (nor were most of 021-030; why is not known), so the post-a-role
 -- flow, /api/jobs/listings, the admin queue and the expiry cron all hit a
 -- missing relation. This migration is idempotent: it creates whatever is
 -- missing and is a no-op where 020/028 already ran.
