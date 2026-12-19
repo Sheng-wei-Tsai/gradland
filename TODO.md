@@ -9,6 +9,8 @@
 
 ---
 
+- [ ] Redesign the signed-in overview to prioritise unfinished steps and improve mobile readability. Update app/dashboard/page.tsx, GettingStartedChecklist, ReadinessScore, app/globals.css (including footer clearance) and dashboard tests.
+
 ## ✅ Done — Full Feature Inventory
 
 ### Infrastructure & CI/CD
