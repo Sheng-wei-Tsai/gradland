@@ -8,8 +8,6 @@ interface AuthContextType {
   user:                User | null;
   loading:             boolean;
   signInWithGithub:    () => Promise<void>;
-  signInWithGoogle:    () => Promise<void>;
-  signInWithFacebook:  () => Promise<void>;
   signInWithEmail:     (email: string, password: string) => Promise<{ error: string | null }>;
   signUpWithEmail:     (opts: SignUpOpts) => Promise<{ error: string | null }>;
   signOut:             () => Promise<void>;
@@ -26,8 +24,6 @@ interface SignUpOpts {
 const AuthContext = createContext<AuthContextType>({
   user: null, loading: true,
   signInWithGithub:   async () => {},
-  signInWithGoogle:   async () => {},
-  signInWithFacebook: async () => {},
   signInWithEmail:    async () => ({ error: null }),
   signUpWithEmail:    async () => ({ error: null }),
   signOut:            async () => {},
@@ -77,12 +73,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signInWithGithub = async () => {
     await supabase.auth.signInWithOAuth({ provider: 'github',   options: { redirectTo: oauthRedirect() } });
   };
-  const signInWithGoogle = async () => {
-    await supabase.auth.signInWithOAuth({ provider: 'google',   options: { redirectTo: oauthRedirect() } });
-  };
-  const signInWithFacebook = async () => {
-    await supabase.auth.signInWithOAuth({ provider: 'facebook', options: { redirectTo: oauthRedirect() } });
-  };
 
   const signInWithEmail = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -130,8 +120,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return (
     <AuthContext.Provider value={{
       user, loading,
-      signInWithGithub, signInWithGoogle, signInWithFacebook,
-      signInWithEmail, signUpWithEmail, signOut,
+      signInWithGithub, signInWithEmail, signUpWithEmail, signOut,
       reopenOnboarding,
     }}>
       {children}
