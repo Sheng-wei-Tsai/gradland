@@ -52,11 +52,7 @@ export default function JobFilters({ filters, onChange, busy }: {
           onChange={e => set({ location: e.target.value as JobsLocation })}>
           {LOCATION_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
-        <button type="submit" disabled={busy} className="search-go-btn" style={{
-          background: busy ? 'var(--parchment)' : 'var(--ink)', color: busy ? 'var(--text-muted)' : 'var(--cream)',
-          border: 'none', borderRadius: '10px', padding: '0.85rem 1.4rem', fontSize: '0.95rem', fontWeight: 700,
-          cursor: busy ? 'not-allowed' : 'pointer', display: 'flex', alignItems: 'center', gap: '0.4em',
-        }}>
+        <button type="submit" disabled={busy} className="search-go-btn">
           <EIcon name="magnifier" size={15} /> Search
         </button>
       </form>

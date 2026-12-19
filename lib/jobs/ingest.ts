@@ -102,8 +102,10 @@ export function normaliseJob(raw: RawJob, now = new Date()): JobRow | null {
 
   const description = stripHtml(raw.description ?? '').slice(0, MAX_DESCRIPTION);
   const parsed = parseSalary(raw.salary ?? null);
-  const salaryMin = raw.salary_min ?? parsed.min;
-  const salaryMax = raw.salary_max ?? parsed.max;
+  const rawMin = raw.salary_min != null && raw.salary_min >= 20_000 && raw.salary_min <= 1_000_000 ? raw.salary_min : null;
+  const rawMax = raw.salary_max != null && raw.salary_max >= 20_000 && raw.salary_max <= 1_000_000 ? raw.salary_max : null;
+  const salaryMin = rawMin ?? parsed.min;
+  const salaryMax = rawMax ?? parsed.max;
   const state = detectState(location);
   const key = clusterKey(title, company, state);
   const workRights = classifyWorkRights(title, description);

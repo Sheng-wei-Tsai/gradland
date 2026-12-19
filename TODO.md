@@ -280,6 +280,10 @@
 - Files include `app/{page.tsx,globals.css}`, `components/{Header,LangToggle,ThemeToggle,CookieConsent,HomepageHero,SocialProof,PublicHero}.tsx`, homepage tests and visual proof.
 - [x] Extend the illustrated coastal theme to reading and career tools. Add state selection, topic discovery and friendly task introductions. Files include `components/{Coast,SectionIntro,PostCard,PostsTabs,BlogList,Footer}.tsx`, article views and pages under `app/{posts,jobs,learn,interview-prep,au-insights,visa-pathway,cover-letter,dashboard,login}`, tests and design guidance. Also includes article reading controls in the seven story templates, network, scam alerts, contact, shared theme metadata, language provider and personal greeting.
 
+### Interaction polish, colour restraint & salary hygiene — ✅ Done — 2026-12-19
+- **Why:** Non-interactive job badges inherited legacy comic `.tag:hover` rules (turning text invisible on hover with hard offset shadows), jobs with missing/non-annual numeric salaries displayed `From $0k`, and mixed crimson/terracotta/gold/teal accents plus inconsistent hover physics clashed with the coastal editorial system.
+- **Files:** `lib/jobs/{classify,ingest}.ts`, `app/api/jobs/route.ts`, `app/globals.css`, `app/jobs/{page.tsx,components/JobCard.tsx,components/FeaturedJobCard.tsx,components/JobFilters.tsx}`, `components/{GapAnalysisPanel,SponsorBadge}.tsx`, `DESIGN.md`, `__tests__/lib/jobs-classify.test.ts`, `__tests__/components/JobCard.test.tsx`.
+
 
 ### Recruitment scam alerts — reviewed community reports (2026-12-03)
 **Why:** international grads get fake-recruiter emails (free Gmail, no company named, asks for CV/ID/fees). A reviewed, public list plus red-flag guidance protects users and is shareable.
