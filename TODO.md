@@ -3558,3 +3558,50 @@ The 2026-12-02 analyst ran against either an in-flight branch that never merged 
 - 2026-06-24 (176 days): `rateLimitResponse` canonical-import + `account/delete` CSRF-ordering items.
 - 2026-06-19 (181 days): contact-route Sentry-capture + channel-videos `pageToken`-validator (sibling pair to the 2026-12-06 `/api/learn/videos` item).
 - 2026-06-18 terminal-lab contrast; 2026-06-16 streaming try/catch; 2026-06-15 SVG aria-label; 2026-06-13 email try/catch.
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-18
+
+> **Big day.** Four merge commits landed today after 9 content-only days: `96740c0 Merge #830` (css-what override), `5d9ffc9 Merge #829` (githot rule-based), `ae4e7b4 Merge #822` (Jobs v3 + Resume v2); plus `6d92672 fix(api)` (AI SDK + fetch timeouts), `dd24de7 fix(trust)` (P1 trust audit), `fb92818 chore(content)` (purged 69 off-topic visa-news + stale TODOs), and `1016324 feat(design)` (coastal editorial refresh). `tsc --noEmit` clean, `npm audit --audit-level=moderate` **now clean** (`found 0 vulnerabilities`) — the css-what deploy-gate blocker is **resolved on `main`** via the override entry in `package.json:57-63`.
+>
+> **Reminders that are now closed by today's commits** (should be struck through next cycle once confirmed stable):
+> - 2026-12-13 css-what override → **RESOLVED** (merged via PR #830, `npm audit` exits 0)
+> - 2026-12-13 resume-analyse AbortSignal pointer refresh → **RESOLVED via different mechanism**: `app/api/resume-analyse/route.ts:70` now constructs `new Anthropic({ ..., timeout: 20_000, maxRetries: 0 })` so the per-request timeout is enforced at the SDK-client level and passed into `lib/resume-analyser.ts` (`client.messages.create` at `lib/resume-analyser.ts:78`). No need for `AbortSignal.timeout` at the call site — SDK timeout is the preferred pattern.
+> - 2026-07-10 AI SDK timeout sweep (4 sites) → **RESOLVED**: Anthropic + Claude Sonnet call sites all now set `timeout` on the client constructor (verified: `app/api/resume-analyse/route.ts:70`, `app/api/companies/research/route.ts:90`).
+> - 2026-07-09 OpenAI SDK timeout sweep (8 sites) → **RESOLVED**: every OpenAI client in `app/api/{cover-letter,learn/{roadmap-image,diagram,quiz},gap-analysis,interview/{questions,evaluate,chat,mentor},analytics/ai-insights,resume-match,diagrams/generate}/route.ts` now uses `new OpenAI({ timeout: 25_000, maxRetries: 1 })` or similar.
+> - 2026-07-04 `/api/jobs` external-fetch timeout items → **MOOT**: `/api/jobs` post-Jobs-v3 has ZERO `fetch(` calls (verified: `grep 'fetch(' app/api/jobs/route.ts` returns nothing); the route now reads only from the Supabase `scraped_jobs` table.
+> - 2026-07-03 external-fetch + dead-import items for `lib/kv.ts` and `lib/ia-feed.ts` → **RESOLVED**: `lib/kv.ts:19,39` has `signal: AbortSignal.timeout(5_000)` on both `kvGet`/`kvSet`; `lib/ia-feed.ts:74` has `signal: AbortSignal.timeout(10_000)`.
+> - 2026-12-03 HTML-entity bugs at `app/contact/ContactForm.tsx:56` + `app/cookies/page.tsx:15` → **RESOLVED** (per `dd24de7` commit message: "fixed literal `&apos;` rendering in ContactForm.tsx and cookies/page.tsx").
+> - 2026-12-07 delete 7 stale 2026-12-02 items → **RESOLVED** by `fb92818` ("clean stale 2026-12-02 TODO entries").
+>
+> **Reminders verified STILL OPEN today by direct source read:**
+> - 2026-12-08 profile-avatar redundant `alt="avatar"` — `app/dashboard/page.tsx:122` and `components/Header.tsx:304` both still render `<Image … alt="avatar" …>`.
+> - 2026-12-06 `pageToken` validator on `/api/learn/videos` — `app/api/learn/videos/route.ts:65` still reads `const pageToken = req.nextUrl.searchParams.get('pageToken') ?? undefined;` with no validator.
+> - 2026-12-04 dashboard alerts DELETE `res.ok` guard — `app/dashboard/page.tsx:336-339` still fires `setAlerts(prev => prev.filter(...))` unconditionally after the DELETE, no `if (res.ok)` guard.
+> - 2026-12-04 profile DELETE guard — `app/dashboard/profile/page.tsx:165-168` `handleLeaveNetwork` still wipes local state unconditionally after `fetch('/api/network/profile', { method: 'DELETE' })`.
+> - 2026-12-03 ✕ close-button aria-label at `app/jobs/page.tsx:1260`.
+> - 2026-11-30 share-card `parseInt` NaN propagation — `app/api/interview/share-card/route.tsx:10-12` unchanged; `Math.min/max(…, parseInt('abc'))` = NaN, and `width: \`${score}%\`` becomes `NaN%` in the public OG image.
+> - 2026-11-29 contact-route email subject CRLF strip — `app/api/contact/route.ts:67` still interpolates `name` (only trimmed, not CRLF-stripped) into `subject: \`[contact:${safeTopic}] ${name || email}\``.
+> - 2026-11-29 log-error empty-message guard — `app/api/log-error/route.ts:18-22` still calls `Sentry.captureMessage('')` and inserts an empty-message DB row when body has no `message` field.
+> - 2026-11-28 consolidated `setRole`+`banUser` try/finally + `res.ok` guard — `app/admin/users/page.tsx:37-55` both functions still unconditionally update local state and have no try/finally to clear `setActing(null)` on network error.
+> - 2026-07-07 `hello@gradland.au` → `admin@gradland.au` — verified 3 occurrences in `app/post-a-role/page.tsx:38` and `app/post-a-role/success/page.tsx:62,65`.
+> - 2026-06-24 `account/delete` CSRF-ordering — `app/api/account/delete/route.ts:7-11` still calls `sb.auth.getUser()` BEFORE `assertSameOrigin(req)`.
+>
+> **No genuinely new findings today** — the giant merge day cleared a large chunk of long-aged backlog, and today's 1-day-old code is already protected by the mechanisms the commits introduced. One tiny housekeeping gap: today's merge day means several Daily Analyst "Reminders" sections are now repeating closed items; a backlog triage pass to strike through the resolved items (listed above) would prevent future daily analysts from re-rolling resolved pointers. That's a 1-minute edit but not a Sonnet-sized code task.
+
+### Tasks added to TODO.md
+- None today. The remaining open backlog is well-tracked, no new code regressions surfaced, and today's merges cleared 7+ long-aged items via SDK-level timeouts and the css-what override. The highest-value remaining Sonnet-sized items are the 2026-11-28 consolidated `setRole`+`banUser` error-handling fix (4-route sibling class), the 2026-11-30 share-card NaN guards (public-facing OG image can render literal `NaN%`), and the 2026-12-06 `pageToken` validator — any of the three is a <20-line change with tests.
+
+### Reminders (open items remaining after today's merge sweep — ~11 unfixed, 7+ closed)
+- 2026-12-08: profile-avatar redundant `alt="avatar"` on `app/dashboard/page.tsx:122` + `components/Header.tsx:304` — still unfixed.
+- 2026-12-06: pageToken validator on `app/api/learn/videos/route.ts:65` — still unfixed.
+- 2026-12-04: dashboard alerts DELETE `res.ok` guard at `app/dashboard/page.tsx:336-339` — still unfixed.
+- 2026-12-04: profile DELETE guard at `app/dashboard/profile/page.tsx:165-168` — still unfixed.
+- 2026-12-03: ✕ close-button aria-label at `app/jobs/page.tsx:1260` — still unfixed.
+- 2026-11-30: share-card `parseInt` NaN propagation at `app/api/interview/share-card/route.tsx:10-12` — 18 days open; public OG image can render literal `NaN`.
+- 2026-11-29: contact-route email subject CRLF strip at `app/api/contact/route.ts:67` — still open, 19 days old.
+- 2026-11-29: log-error empty-message guard at `app/api/log-error/route.ts:18-22` — still open, 19 days old.
+- 2026-11-28: consolidated `setRole`+`banUser` try/finally + `res.ok` guard at `app/admin/users/page.tsx:37-55` — 20 days open, four-route sibling class (admin setRole, admin banUser, dashboard alerts DELETE, dashboard profile DELETE).
+- 2026-07-07 (164 days): `hello@gradland.au` → `admin@gradland.au` in `app/post-a-role/page.tsx:38` + `app/post-a-role/success/page.tsx:62,65`.
+- 2026-06-24 (177 days): `account/delete` CSRF-ordering — `app/api/account/delete/route.ts:7-11` still calls `sb.auth.getUser()` before `assertSameOrigin(req)`.
