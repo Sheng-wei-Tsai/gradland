@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createSupabaseServer, unauthorizedResponse } from '@/lib/auth-server';
+import { createSupabaseService, createSupabaseServer, unauthorizedResponse } from '@/lib/auth-server';
 import { assertSameOrigin } from '@/lib/safety';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +23,7 @@ export async function GET() {
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return unauthorizedResponse();
 
-  const { data: myProfile } = await sb
+  const { data: myProfile } = await createSupabaseService()
     .from('anonymous_profiles')
     .select('id')
     .eq('user_id', user.id)
@@ -137,7 +137,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'content is required' }, { status: 400 });
   }
 
-  const { data: senderProfile } = await sb
+  const { data: senderProfile } = await createSupabaseService()
     .from('anonymous_profiles')
     .select('id')
     .eq('user_id', user.id)
@@ -166,13 +166,16 @@ export async function POST(req: NextRequest) {
 
   // Anti-spam: cap at DM_DAILY_LIMIT outbound messages per 24 h
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-  const { count } = await sb
+  const { count, error: countError } = await sb
     .from('dm_messages')
     .select('id', { count: 'exact', head: true })
     .eq('sender_profile_id', senderProfile.id)
     .gte('created_at', since);
 
-  if ((count ?? 0) >= DM_DAILY_LIMIT) {
+  if (countError || count == null) {
+    return NextResponse.json({ error: 'Failed to check message limit' }, { status: 500 });
+  }
+  if (count >= DM_DAILY_LIMIT) {
     return NextResponse.json(
       {
         error: `Daily message limit of ${DM_DAILY_LIMIT} reached. Try again tomorrow.`,
@@ -182,7 +185,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  const { data: message, error } = await sb
+  const { data: message, error } = await createSupabaseService()
     .from('dm_messages')
     .insert({
       sender_profile_id: senderProfile.id,
