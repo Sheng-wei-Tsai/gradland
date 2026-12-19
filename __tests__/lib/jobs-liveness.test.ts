@@ -97,6 +97,12 @@ describe('visibleText', () => {
   });
 });
 
+describe('visibleText with unusual end tags', () => {
+  it('drops script text even when the end tag has spaces or attributes', () => {
+    expect(visibleText('<p>Apply</p><script>"job has been closed"</script ><SCRIPT>expired</SCRIPT\n x="1"><p>now</p>').trim()).toBe('apply now');
+  });
+});
+
 describe('closuresLookSane', () => {
   it('allows small samples and normal closure rates', () => {
     expect(closuresLookSane(10, 10)).toBe(true);
