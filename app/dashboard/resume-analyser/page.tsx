@@ -45,9 +45,11 @@ export default function ResumeAnalyserPage() {
   }, [busy]);
 
   function pick(f: File) {
-    if (f.type !== 'application/pdf') { setError('Please upload a PDF file.'); return; }
+    const isPdf = f.type === 'application/pdf' || (!f.type && f.name.toLowerCase().endsWith('.pdf'));
+    if (!isPdf) { setError('Please upload a PDF file.'); return; }
     if (f.size > 5 * 1024 * 1024) { setError('PDF must be under 5 MB.'); return; }
-    setFile(f); setError('');
+    setFile(f.type ? f : new File([f], f.name, { type: 'application/pdf' }));
+    setError('');
   }
 
   async function analyse() {
@@ -72,7 +74,7 @@ export default function ResumeAnalyserPage() {
     }
   }
 
-  if (loading) return null;
+  if (loading || !user) return null;
 
   return (
     <div style={{ maxWidth: '780px', margin: '0 auto', padding: '0 1rem 5rem' }}>

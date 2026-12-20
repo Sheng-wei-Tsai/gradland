@@ -36,9 +36,38 @@ export const LOCATION_OPTIONS: { value: JobsLocation; label: string }[] = [
   { value: 'remote', label: 'Remote only' },
 ];
 
-export function initialJobsFilters(saved: JobFilters, location: string | null): JobFilters {
-  const chosen = LOCATION_OPTIONS.find(option => option.value === location);
-  return chosen ? { ...saved, location: chosen.value, remote: false } : saved;
+export function resolveLocationParam(raw: string | null): JobsLocation | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const lower = trimmed.toLowerCase();
+  const exact = LOCATION_OPTIONS.find(
+    option => option.value.toLowerCase() === lower || option.label.toLowerCase() === lower,
+  );
+  if (exact) return exact.value;
+  // Match city names inside labels such as "NSW — Sydney" or "VIC — Melbourne"
+  const byCity = LOCATION_OPTIONS.find(option => {
+    const parts = option.label.toLowerCase().split('—').map(s => s.trim());
+    return parts.some(part => lower.split(/\s*[,—]\s*/).includes(part));
+  });
+  return byCity?.value ?? null;
+}
+
+export function initialJobsFilters(
+  saved: JobFilters,
+  location: string | null,
+  keywords?: string | null,
+): JobFilters {
+  let next = saved;
+  const chosen = resolveLocationParam(location);
+  if (chosen) {
+    next = { ...next, location: chosen, remote: false };
+  }
+  const q = keywords?.trim();
+  if (q) {
+    next = { ...next, q };
+  }
+  return next;
 }
 
 export const TYPE_OPTIONS: { value: JobsType; label: string }[] = [

@@ -1,0 +1,11 @@
+PASS / 375 http://127.0.0.1:3279/
+PASS / 641 http://127.0.0.1:3279/login
+PASS /au-insights/salary-checker 375 http://127.0.0.1:3279/au-insights/salary-checker
+PASS /learn/ibm 375 http://127.0.0.1:3279/learn/ibm
+location [ 'QLD', 'any', '', '', 'newest' ]
+PASS /jobs?keywords=devops&location=Brisbane 375 http://127.0.0.1:3279/jobs?keywords=devops&location=Brisbane
+PASS /cover-letter 375 http://127.0.0.1:3279/cover-letter
+PASS /login?error=auth_failed 375 http://127.0.0.1:3279/login?error=auth_failed
+PASS /au-insights/grad-programs 375 http://127.0.0.1:3279/au-insights/grad-programs
+PASS /learn/youtube/aircAruvnKk 375 http://127.0.0.1:3279/learn/youtube/aircAruvnKk
+PASS /interview-prep 375 http://127.0.0.1:3279/interview-prep/junior-frontend
