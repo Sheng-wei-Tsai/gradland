@@ -1,9 +1,15 @@
 'use client';
 import SectionIntro from '@/components/SectionIntro';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
+import {
+  estimateWeeksRemaining,
+  estimateGrantDate,
+  type StepStatus,
+  type StepsMap,
+} from '@/lib/visa-tracker';
 
 // ── Step data (mirrors VisaGuide.tsx) ──────────────────────────────────────────
 interface StepDef {
@@ -80,39 +86,10 @@ const WHO_BG: Record<string, string> = {
   DHA:      'rgba(200,138,20,0.09)',
 };
 
-// ── Step state types ──────────────────────────────────────────────────────────
-type StepStatus = 'not_started' | 'in_progress' | 'completed';
-interface StepState {
-  status:      StepStatus;
-  completedAt?: string;
-  docs:        string[];   // checked document labels
-  notes:       string;
-}
-type StepsMap = Record<string, StepState>;
-
 function emptySteps(): StepsMap {
   return Object.fromEntries(
     STEPS.map(s => [String(s.number), { status: 'not_started' as StepStatus, docs: [], notes: '' }])
   );
-}
-
-// ── Estimate total weeks from a step index ────────────────────────────────────
-const STEP_WEEKS_MID = [10, 4, 8, 0, 3, 12]; // midpoints
-function estimateWeeksRemaining(completedCount: number): number {
-  return STEP_WEEKS_MID.slice(completedCount).reduce((a, b) => a + b, 0);
-}
-
-// ── Debounced save ────────────────────────────────────────────────────────────
-let saveTimer: ReturnType<typeof setTimeout> | null = null;
-function debouncedSave(payload: object) {
-  if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    fetch('/api/visa-tracker', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    }).catch(() => {});
-  }, 800);
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -126,34 +103,86 @@ export default function VisaTrackerPage() {
   const [steps,       setSteps]       = useState<StepsMap>(emptySteps());
   const [expanded,    setExpanded]    = useState<number | null>(null);
   const [dataLoaded,  setDataLoaded]  = useState(false);
+  const [loadError,   setLoadError]   = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [saveState,   setSaveState]   = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const pendingSave = useRef<(() => void) | null>(null);
+  const saveQueue = useRef(Promise.resolve());
+  const revision = useRef(0);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!loading && !user) router.push('/login');
   }, [user, loading, router]);
 
   useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      pendingSave.current?.();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!user) return;
+    let active = true;
+    setDataLoaded(false);
+    setLoadError(false);
     fetch('/api/visa-tracker')
-      .then(r => r.json())
+      .then(async r => {
+        const d = await r.json().catch(() => null);
+        if (!r.ok || !d || d.error) throw new Error('load failed');
+        return d;
+      })
       .then(d => {
-        if (d.error) return;
-        if (d.employer)   setEmployer(d.employer);
-        if (d.occupation) setOccupation(d.occupation);
-        if (d.started_at) setStartedAt(d.started_at);
+        if (!active) return;
+        setEmployer(d.employer ?? '');
+        setOccupation(d.occupation ?? '');
+        setStartedAt(d.started_at ?? '');
         if (d.steps && Object.keys(d.steps).length) setSteps({ ...emptySteps(), ...d.steps });
+        else setSteps(emptySteps());
         setDataLoaded(true);
       })
-      .catch(() => setDataLoaded(true));
-  }, [user]);
+      .catch(() => {
+        if (!active) return;
+        setLoadError(true);
+        setDataLoaded(true);
+      });
+    return () => { active = false; };
+  }, [user, loadAttempt]);
 
   const save = useCallback((overrides?: Partial<{ employer: string; occupation: string; started_at: string; steps: StepsMap }>) => {
-    debouncedSave({
+    if (loadError) return;
+    const nextStarted = overrides?.started_at !== undefined ? overrides.started_at : startedAt;
+    const payload = {
       employer:   overrides?.employer   ?? employer,
       occupation: overrides?.occupation ?? occupation,
-      started_at: overrides?.started_at ?? startedAt,
+      started_at: nextStarted || null,
       steps:      overrides?.steps      ?? steps,
-    });
-  }, [employer, occupation, startedAt, steps]);
+    };
+    setSaveState('saving');
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    const current = ++revision.current;
+    // Serialise writes so a slower request cannot overwrite newer progress.
+    pendingSave.current = () => {
+      pendingSave.current = null;
+      saveQueue.current = saveQueue.current.then(async () => {
+        if (current !== revision.current) return;
+        try {
+          const res = await fetch('/api/visa-tracker', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            keepalive: true,
+          });
+          if (!res.ok) throw new Error('save failed');
+          if (current === revision.current) setSaveState('saved');
+        } catch {
+          if (current === revision.current) setSaveState('error');
+        }
+      });
+    };
+    saveTimerRef.current = setTimeout(pendingSave.current, 600);
+  }, [employer, occupation, startedAt, steps, loadError]);
 
   const setStepStatus = (num: number, status: StepStatus) => {
     const next = {
@@ -184,14 +213,9 @@ export default function VisaTrackerPage() {
   const completedCount = STEPS.filter(s => steps[String(s.number)]?.status === 'completed').length;
   const inProgressStep = STEPS.find(s => steps[String(s.number)]?.status === 'in_progress');
   const nextUnstarted  = STEPS.find(s => steps[String(s.number)]?.status === 'not_started');
-  const weeksLeft      = estimateWeeksRemaining(completedCount);
-
-  const estGrantDate = (() => {
-    if (!startedAt) return null;
-    const d = new Date(startedAt);
-    d.setDate(d.getDate() + weeksLeft * 7);
-    return d.toLocaleDateString('en-AU', { month: 'short', year: 'numeric' });
-  })();
+  const weeksLeft      = estimateWeeksRemaining(steps);
+  const allDone = completedCount === STEPS.length;
+  const estGrantDate = !allDone && weeksLeft === 0 ? null : estimateGrantDate(startedAt, weeksLeft);
 
   const statusIcon = (s: StepStatus) =>
     s === 'completed' ? '✅' : s === 'in_progress' ? '🔄' : '⬜';
@@ -231,10 +255,34 @@ export default function VisaTrackerPage() {
       </div>
 
       {/* Overview cards */}
+      {!dataLoaded ? (
+        <div role="status" style={{ padding: '1.5rem', background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '12px', color: 'var(--text-muted)', marginBottom: '2rem' }}>
+          Loading your visa tracker…
+        </div>
+      ) : loadError ? (
+        <div role="alert" style={{ padding: '1.25rem', background: 'rgba(192,40,28,0.08)', border: '1px solid var(--vermilion)', borderRadius: '12px', color: 'var(--vermilion)', marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <span>Couldn’t load your saved visa tracker. Try again so you don’t overwrite existing progress.</span>
+          <button type="button" onClick={() => setLoadAttempt(n => n + 1)} style={{ padding: '0.4rem 0.9rem', borderRadius: '8px', border: '1px solid var(--vermilion)', background: 'var(--warm-white)', color: 'var(--vermilion)', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+            Try again
+          </button>
+        </div>
+      ) : (
+        <>
+          {saveState === 'error' && (
+            <div role="alert" style={{ padding: '0.75rem 1rem', background: 'rgba(192,40,28,0.08)', border: '1px solid var(--vermilion)', borderRadius: '10px', color: 'var(--vermilion)', fontSize: '0.84rem', marginBottom: '1.25rem' }}>
+              Couldn’t save your latest changes. <button type="button" onClick={() => save()}>Retry save</button>
+            </div>
+          )}
+          {saveState === 'saving' && (
+            <p role="status" style={{ fontSize: '0.78rem', color: 'var(--text-muted)', textAlign: 'right', margin: '0 0 0.5rem' }}>Saving…</p>
+          )}
+          {saveState === 'saved' && (
+            <p role="status" style={{ fontSize: '0.78rem', color: 'var(--jade)', textAlign: 'right', margin: '0 0 0.5rem' }}>✓ Saved</p>
+          )}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem', marginBottom: '2rem' }}>
         {[
           { label: 'Steps completed', value: `${completedCount} / ${STEPS.length}`, color: 'var(--jade)' },
-          { label: 'Weeks remaining (est.)', value: weeksLeft > 0 ? `~${weeksLeft}w` : 'Done!', color: 'var(--terracotta)' },
+          { label: 'Weeks remaining (est.)', value: weeksLeft > 0 ? `~${weeksLeft}w` : allDone ? 'Done!' : '<1w', color: 'var(--terracotta)' },
           { label: 'Est. grant', value: estGrantDate ?? '—', color: 'var(--gold)' },
         ].map(c => (
           <div key={c.label} style={{ background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '12px', padding: '1rem', textAlign: 'center' }}>
@@ -306,6 +354,9 @@ export default function VisaTrackerPage() {
             }}>
               {/* Step header — click to expand */}
               <button
+                type="button"
+                disabled={isLocked}
+                aria-expanded={isOpen}
                 onClick={() => !isLocked && setExpanded(isOpen ? null : step.number)}
                 title={isLocked && prevStep ? `Complete Step ${prevStep.number}: ${prevStep.title} first` : undefined}
                 style={{
@@ -427,6 +478,8 @@ export default function VisaTrackerPage() {
           );
         })}
       </div>
+        </>
+      )}
 
       {/* Cost summary */}
       <div style={{ background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '12px', padding: '1.25rem', marginTop: '2rem' }}>

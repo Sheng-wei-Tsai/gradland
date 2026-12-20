@@ -40,7 +40,7 @@ const VISA_OPTIONS = [
 const CITY_OPTIONS = ['Sydney', 'Melbourne', 'Brisbane', 'Perth', 'Adelaide', 'Canberra', 'Other'];
 
 export default function ProfilePage() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, reopenOnboarding } = useAuth();
   const router = useRouter();
   const [onboardingRole, setOnboardingRole] = useState<string | null>(null);
   const [memberSince, setMemberSince]       = useState<string>('');
@@ -48,6 +48,8 @@ export default function ProfilePage() {
   // Community network state
   const [networkProfile, setNetworkProfile]   = useState<NetworkProfile | null>(null);
   const [networkLoading, setNetworkLoading]   = useState(true);
+  const [networkLoadError, setNetworkLoadError] = useState(false);
+  const [networkRetry, setNetworkRetry]       = useState(0);
   const [showNetworkForm, setShowNetworkForm] = useState(false);
   const [networkSaving, setNetworkSaving]     = useState(false);
   const [networkError, setNetworkError]       = useState('');
@@ -93,15 +95,24 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (!user) return;
+    let active = true;
+    setNetworkLoading(true);
+    setNetworkLoadError(false);
     fetch('/api/network/profile')
-      .then(r => r.ok ? r.json() : null)
+      .then(async r => {
+        if (r.status === 404) return null;
+        if (!r.ok) throw new Error('load failed');
+        return r.json() as Promise<NetworkProfile | null>;
+      })
       .then((data: NetworkProfile | null) => {
+        if (!active) return;
         setNetworkProfile(data);
         if (data) populateForm(data);
       })
-      .catch(() => {})
-      .finally(() => setNetworkLoading(false));
-  }, [user]);
+      .catch(() => { if (active) setNetworkLoadError(true); })
+      .finally(() => { if (active) setNetworkLoading(false); });
+    return () => { active = false; };
+  }, [user, networkRetry]);
 
   function populateForm(p: NetworkProfile) {
     setNRole(p.role_title);
@@ -160,15 +171,17 @@ export default function ProfilePage() {
   }
 
   async function handleLeaveNetwork() {
+    setNetworkError('');
     setNetworkSaving(true);
     try {
-      await fetch('/api/network/profile', { method: 'DELETE' });
+      const res = await fetch('/api/network/profile', { method: 'DELETE' });
+      if (!res.ok) throw new Error('delete failed');
       setNetworkProfile(null);
       setShowNetworkForm(false);
       setNRole(''); setNVisa('485'); setNSkills(''); setNCity('Sydney');
       setNIsHired(false); setNHiredCompany(''); setNHiredSkills(''); setNHiredMessage('');
     } catch {
-      // silently ignore — profile still visible until next load
+      setNetworkError('Could not leave the network. Please try again.');
     } finally {
       setNetworkSaving(false);
     }
@@ -259,6 +272,18 @@ export default function ProfilePage() {
         {networkLoading ? (
           <div style={{ height: 36, background: 'var(--parchment)', borderRadius: 8, opacity: 0.45 }} />
 
+        ) : networkLoadError ? (
+          <div role="alert" style={{ fontSize: '0.85rem', color: 'var(--vermilion)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <span>Could not load your network profile.</span>
+            <button
+              type="button"
+              onClick={() => setNetworkRetry(n => n + 1)}
+              style={{ padding: '0.35rem 0.8rem', borderRadius: '8px', border: '1px solid var(--vermilion)', background: 'var(--warm-white)', color: 'var(--vermilion)', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
+            >
+              Try again
+            </button>
+          </div>
+
         ) : networkProfile && !showNetworkForm ? (
           <>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.45rem 1.5rem', marginBottom: '0.9rem' }}>
@@ -282,9 +307,12 @@ export default function ProfilePage() {
                 )}
               </div>
             )}
+            {networkError && (
+              <p role="alert" style={{ fontSize: '0.83rem', color: 'var(--vermilion)', margin: '0 0 0.75rem' }}>{networkError}</p>
+            )}
             <div style={{ display: 'flex', gap: '0.55rem' }}>
               <button
-                onClick={() => { populateForm(networkProfile); setShowNetworkForm(true); }}
+                onClick={() => { populateForm(networkProfile); setNetworkError(''); setShowNetworkForm(true); }}
                 style={{ padding: '0.45rem 0.9rem', borderRadius: '8px', border: '1.5px solid var(--parchment)', background: 'var(--warm-white)', color: 'var(--text-primary)', fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'inherit' }}
               >
                 Edit
@@ -478,7 +506,19 @@ export default function ProfilePage() {
           Account
         </h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-          <ActionRow href="/onboarding" label="Update career goal & role" />
+          <button
+            type="button"
+            onClick={reopenOnboarding}
+            style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              padding: '0.6rem 0', border: 'none', borderBottom: '1px solid var(--parchment)',
+              background: 'transparent', color: 'var(--text-primary)', fontSize: '0.9rem',
+              cursor: 'pointer', fontFamily: 'inherit', width: '100%', textAlign: 'left',
+            }}
+          >
+            Update career goal &amp; role
+            <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>→</span>
+          </button>
           <ActionRow href="/pricing" label="Manage subscription" />
           <ActionRow href="/dashboard/account/delete" label="Delete account" />
         </div>

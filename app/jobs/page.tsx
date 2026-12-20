@@ -58,8 +58,10 @@ export default function JobsPage() {
   const requestId = useRef(0);
 
   useEffect(() => {
-    const location = new URLSearchParams(window.location.search).get('location');
-    setFilters(initialJobsFilters(loadPrefs(), location));
+    const params = new URLSearchParams(window.location.search);
+    const location = params.get('location');
+    const keywords = params.get('keywords') ?? params.get('q');
+    setFilters(initialJobsFilters(loadPrefs(), location, keywords));
   }, []);
 
   const load = useCallback(async (f: Filters, p: number) => {

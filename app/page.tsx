@@ -9,6 +9,23 @@ import { createSupabaseService } from '@/lib/auth-server';
 // Revalidate every hour so new posts appear without a full redeploy.
 export const revalidate = 3600;
 
+// Social proof is optional. Keep the public site available during a stats outage.
+async function getHomepageStats() {
+  const fallback = { resumeCount: 0, memberCount: 0 };
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) return fallback;
+  try {
+    const sb = createSupabaseService();
+    const [resumes, members] = await Promise.all([
+      sb.from('resume_analyses').select('id', { count: 'exact', head: true }).abortSignal(AbortSignal.timeout(4000)),
+      sb.from('profiles').select('id', { count: 'exact', head: true }).abortSignal(AbortSignal.timeout(4000)),
+    ]);
+    return { resumeCount: resumes.count ?? 0, memberCount: members.count ?? 0 };
+  } catch {
+    console.warn('Homepage statistics unavailable');
+    return fallback;
+  }
+}
+
 export default async function HomePage() {
   const writing = getAllPosts();
   const posts = writing.slice(0, 3);
@@ -17,17 +34,12 @@ export default async function HomePage() {
   const totalContent = activity.length + getAllAINews().length + getAllVisaNews().length
     + getAllClaudeCode().length + getAllCareerEdge().length;
 
-  // Fetch aggregate stats — runs at ISR time, cached for 1 hour
-  const sb = createSupabaseService();
-  const [{ count: resumeCount }, { count: memberCount }] = await Promise.all([
-    sb.from('resume_analyses').select('id', { count: 'exact', head: true }),
-    sb.from('profiles').select('id', { count: 'exact', head: true }),
-  ]);
+  const { resumeCount, memberCount } = await getHomepageStats();
 
   return (
     <HomepageHero
-      resumeCount={resumeCount ?? 0}
-      memberCount={memberCount ?? 0}
+      resumeCount={resumeCount}
+      memberCount={memberCount}
       contentCount={totalContent}
     >
       {/* Writing activity heatmap */}

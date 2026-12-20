@@ -92,28 +92,30 @@ export default function CookiesPage() {
       </ul>
 
       <h2 style={h2Style}>Detailed list</h2>
-      <table style={tableStyle}>
-        <thead>
-          <tr>
-            <th style={{ ...cellStyle, fontWeight: 700, color: 'var(--brown-dark)' }}>Name</th>
-            <th style={{ ...cellStyle, fontWeight: 700, color: 'var(--brown-dark)' }}>Provider</th>
-            <th style={{ ...cellStyle, fontWeight: 700, color: 'var(--brown-dark)' }}>Category</th>
-            <th style={{ ...cellStyle, fontWeight: 700, color: 'var(--brown-dark)' }}>Purpose</th>
-            <th style={{ ...cellStyle, fontWeight: 700, color: 'var(--brown-dark)' }}>Retention</th>
-          </tr>
-        </thead>
-        <tbody>
-          {cookies.map(c => (
-            <tr key={c.name}>
-              <td style={{ ...cellStyle, fontFamily: '"Courier New", monospace', fontSize: '0.82rem' }}>{c.name}</td>
-              <td style={cellStyle}>{c.provider}</td>
-              <td style={cellStyle}><span style={badgeFor(c.category)}>{c.category}</span></td>
-              <td style={cellStyle}>{c.purpose}</td>
-              <td style={cellStyle}>{c.retention}</td>
+      <div role="region" aria-label="Cookie details" tabIndex={0} style={{ overflowX: 'auto' }}>
+        <table style={tableStyle}>
+          <thead>
+            <tr>
+              <th style={{ ...cellStyle, fontWeight: 700, color: 'var(--brown-dark)' }}>Name</th>
+              <th style={{ ...cellStyle, fontWeight: 700, color: 'var(--brown-dark)' }}>Provider</th>
+              <th style={{ ...cellStyle, fontWeight: 700, color: 'var(--brown-dark)' }}>Category</th>
+              <th style={{ ...cellStyle, fontWeight: 700, color: 'var(--brown-dark)' }}>Purpose</th>
+              <th style={{ ...cellStyle, fontWeight: 700, color: 'var(--brown-dark)' }}>Retention</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {cookies.map(c => (
+              <tr key={c.name}>
+                <td style={{ ...cellStyle, fontFamily: '"Courier New", monospace', fontSize: '0.82rem' }}>{c.name}</td>
+                <td style={cellStyle}>{c.provider}</td>
+                <td style={cellStyle}><span style={badgeFor(c.category)}>{c.category}</span></td>
+                <td style={cellStyle}>{c.purpose}</td>
+                <td style={cellStyle}>{c.retention}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       <h2 style={h2Style}>Manage your consent</h2>
       <p>You can change your preferences at any time:</p>

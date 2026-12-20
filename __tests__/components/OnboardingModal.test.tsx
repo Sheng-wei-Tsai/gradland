@@ -47,4 +47,31 @@ describe('OnboardingModal', () => {
     expect(screen.getByText(/Frontend/i)).toBeInTheDocument();
     expect(screen.getByText(/Full Stack/i)).toBeInTheDocument();
   });
+
+  it('shows an error alert and preserves progress when saving onboarding fails', async () => {
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 500,
+      json: async () => ({ error: 'Database unavailable' }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    try {
+      render(<OnboardingModal onComplete={onComplete} />);
+      fireEvent.click(screen.getByText(/Let's go/i));
+      fireEvent.click(screen.getByText('Frontend'));
+      fireEvent.click(screen.getByText(/Continue/i));
+      fireEvent.click(screen.getByText(/Graduate visa/i));
+      fireEvent.click(screen.getByText(/Continue/i));
+      fireEvent.click(screen.getByText(/1–2 years/i));
+      fireEvent.click(screen.getByText(/Continue/i));
+      fireEvent.click(screen.getByText(/Actively applying/i));
+      fireEvent.click(screen.getByRole('button', { name: /I'm ready/i }));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent('Database unavailable');
+      expect(onComplete).not.toHaveBeenCalled();
+      expect(screen.getByRole('button', { name: /I'm ready/i })).not.toBeDisabled();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });

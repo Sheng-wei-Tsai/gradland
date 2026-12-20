@@ -95,3 +95,12 @@ export function assessOffer(input: {
     script,
   };
 }
+
+/** Accept Australian dollar amounts without changing the scale of cents. */
+export function parseAnnualOffer(raw: string): number {
+  const match = raw.trim().match(/^(?:AUD\s*|A)?\$?\s*(\d+|\d{1,3}(?:,\d{3})+)(?:\.(\d{1,2}))?$/i);
+  if (!match) return 0;
+  const dollars = Number(match[1].replaceAll(',', ''));
+  const cents = Number((match[2] ?? '').padEnd(2, '0'));
+  return Number.isSafeInteger(dollars * 100 + cents) ? dollars + cents / 100 : 0;
+}
