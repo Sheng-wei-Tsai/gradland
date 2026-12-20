@@ -686,23 +686,28 @@ function QuizTab({ guide, videoId, videoTitle, onScoreSaved, prefetchedQuestions
     }
     setLoading(true);
     setQuizError('');
-    const res  = await fetch('/api/learn/quiz', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ videoId, videoTitle, studyGuide: guide }),
-    });
-    if (!res.ok) {
+    try {
+      const res  = await fetch('/api/learn/quiz', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ videoId, videoTitle, studyGuide: guide }),
+      });
+      if (!res.ok) {
+        setQuizError(res.status === 401
+          ? 'Sign in to generate quizzes.'
+          : res.status === 403
+            ? 'Subscribe to unlock quizzes. Visit the pricing page to upgrade.'
+            : 'Could not generate quiz. Please try again.');
+        return;
+      }
+      const data = await res.json();
+      if (!Array.isArray(data.questions) || !data.questions.length) throw new Error();
+      setQuestions(data.questions);
+      setStarted(true);
+    } catch {
+      setQuizError('Could not load the quiz. Please try again.');
+    } finally {
       setLoading(false);
-      setQuizError(res.status === 401
-        ? 'Sign in to generate quizzes.'
-        : res.status === 403
-          ? 'Subscribe to unlock quizzes. Visit the pricing page to upgrade.'
-          : 'Could not generate quiz. Please try again.');
-      return;
     }
-    const data = await res.json();
-    setQuestions(data.questions ?? []);
-    setLoading(false);
-    setStarted(true);
   };
 
   const next = () => {
@@ -1080,78 +1085,83 @@ export default function StudySession({
 
   const loadGuide = useCallback(async (videoTitle: string, channelTitle: string, durationSeconds?: number) => {
     setGuideLoading(true); setGuideError(''); setStreamingEssay(''); setLoadingStage('transcript');
-    const res = await fetch('/api/learn/analyse', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ videoId, videoTitle, channelTitle, durationSeconds }),
-    });
-    if (!res.ok) {
-      if (res.status === 401) {
-        setGuideError('Sign in to analyse videos and generate study guides.');
-      } else if (res.status === 403) {
-        setGuideError('Subscribe to unlock AI study guides and quizzes. Visit the pricing page to upgrade.');
-      } else {
-        try {
-          const errData = await res.json();
-          setGuideError(errData.error ?? 'Could not analyse this video.');
-        } catch {
-          setGuideError('Could not analyse this video.');
-        }
-      }
-      setGuideLoading(false); return;
-    }
-
-    const ct = res.headers.get('content-type') ?? '';
-    if (ct.includes('application/json')) {
-      const d = await res.json();
-      d.error ? setGuideError(d.error) : setGuide(d);
-      setGuideLoading(false); return;
-    }
-
-    const reader = res.body!.getReader();
-    const dec = new TextDecoder();
-    let acc = '';
-    let firstByteReceived = false;
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      acc += dec.decode(value, { stream: true });
-
-      // Stage: first byte means transcript was fetched, now analysing
-      if (!firstByteReceived) {
-        firstByteReceived = true;
-        setLoadingStage('analysing');
-      }
-
-      // Extract essay text as it streams in and show it live
-      const essayMatch = acc.match(/"essay"\s*:\s*"((?:[^"\\]|\\.|\n)*)(?:"|$)/);
-      if (essayMatch) {
-        setLoadingStage('building');
-        const partial = essayMatch[1]
-          .replace(/\\n/g, '\n')
-          .replace(/\\"/g, '"')
-          .replace(/\\\\/g, '\\');
-        setStreamingEssay(partial);
-      }
-    }
-
-    const match = acc.match(/\{[\s\S]*\}/);
-    if (match) {
-      try {
-        const parsed = JSON.parse(match[0]);
-        if (parsed.error) {
-          setGuideError(parsed.error);
-        } else if (!parsed.essay && !parsed.summary && !(parsed.keyConcepts?.length)) {
-          setGuideError('Could not extract study content. The video may be music-only, a live stream, or private. Try a tech tutorial or lecture instead.');
+    try {
+      const res = await fetch('/api/learn/analyse', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ videoId, videoTitle, channelTitle, durationSeconds }),
+      });
+      if (!res.ok) {
+        if (res.status === 401) {
+          setGuideError('Sign in to analyse videos and generate study guides.');
+        } else if (res.status === 403) {
+          setGuideError('Subscribe to unlock AI study guides and quizzes. Visit the pricing page to upgrade.');
         } else {
-          setStreamingEssay('');
-          setGuide(parsed);
+          try {
+            const errData = await res.json();
+            setGuideError(errData.error ?? 'Could not analyse this video.');
+          } catch {
+            setGuideError('Could not analyse this video.');
+          }
         }
-      } catch { setGuideError('Could not parse the study guide.'); }
-    } else {
-      setGuideError('Could not analyse this video. It may be music-only, private, or too long for AI processing. Try a different video or open in NotebookLM.');
+        return;
+      }
+
+      const ct = res.headers.get('content-type') ?? '';
+      if (ct.includes('application/json')) {
+        const d = await res.json();
+        d.error ? setGuideError(d.error) : setGuide(d);
+        return;
+      }
+
+      const reader = res.body!.getReader();
+      const dec = new TextDecoder();
+      let acc = '';
+      let firstByteReceived = false;
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        acc += dec.decode(value, { stream: true });
+
+        // Stage: first byte means transcript was fetched, now analysing
+        if (!firstByteReceived) {
+          firstByteReceived = true;
+          setLoadingStage('analysing');
+        }
+
+        // Extract essay text as it streams in and show it live
+        const essayMatch = acc.match(/"essay"\s*:\s*"((?:[^"\\]|\\.|\n)*)(?:"|$)/);
+        if (essayMatch) {
+          setLoadingStage('building');
+          const partial = essayMatch[1]
+            .replace(/\\n/g, '\n')
+            .replace(/\\"/g, '"')
+            .replace(/\\\\/g, '\\');
+          setStreamingEssay(partial);
+        }
+      }
+
+      const match = acc.match(/\{[\s\S]*\}/);
+      if (match) {
+        try {
+          const parsed = JSON.parse(match[0]);
+          if (parsed.error) {
+            setGuideError(parsed.error);
+          } else if (!parsed.essay && !parsed.summary && !(parsed.keyConcepts?.length)) {
+            setGuideError('Could not extract study content. The video may be music-only, a live stream, or private. Try a tech tutorial or lecture instead.');
+          } else {
+            setStreamingEssay('');
+            setGuide(parsed);
+          }
+        } catch { setGuideError('Could not parse the study guide.'); }
+      } else {
+        setGuideError('Could not analyse this video. It may be music-only, private, or too long for AI processing. Try a different video or open in NotebookLM.');
+      }
+    } catch {
+      setGuideError('Could not load the study guide. Please try again.');
+    } finally {
+      setGuideLoading(false);
     }
-    setGuideLoading(false);
   }, [videoId]);
 
   const [prefetchedQuiz, setPrefetchedQuiz] = useState<QuizQuestion[] | null>(initialQuiz);

@@ -1866,36 +1866,18 @@ body { margin: 0; }
   padding-bottom: 4rem;
 }
 
-/* Desktop: show inline button, hide fixed bar */
-.cl-generate-bar { display: none; }
-.cl-desktop-btn  { display: block; width: 100%; }
+/* Keep the submit button with the fields, clear of the mobile navigation. */
+.cl-generate { display: block; width: 100%; }
 
-@media (max-width: 768px) {
-  .cl-grid {
-    grid-template-columns: 1fr;
-    padding-bottom: 5.5rem; /* room for fixed bar */
-  }
+body:has(.login-page, .cl-grid) .cookie-panel {
+  position: static;
+  margin: 1rem auto;
+  width: min(28rem, 100% - 2rem);
+}
 
-  .cl-output-area {
-    min-height: 320px !important;
-  }
-
-  /* Hide inline button, show fixed bar */
-  .cl-desktop-btn { display: none !important; }
-  .cl-generate-bar {
-    display: block;
-    position: fixed;
-    bottom: 0; left: 0; right: 0;
-    padding: 0.75rem 1rem;
-    background: var(--warm-white);
-    border-top: 1px solid var(--parchment);
-    box-shadow: 0 -4px 16px rgba(0,0,0,0.08);
-    z-index: 50;
-  }
-
-  .cl-generate-bar button {
-    width: 100%;
-  }
+@media (max-width: 640px) {
+  .cl-grid { grid-template-columns: minmax(0, 1fr); }
+  .cl-output-area { min-height: 320px !important; }
 }
 
 /* ── Onboarding slide transitions ── */

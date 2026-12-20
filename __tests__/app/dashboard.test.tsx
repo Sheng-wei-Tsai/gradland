@@ -96,3 +96,41 @@ it('keeps the tracker available while retrying the readiness request', async () 
   fireEvent.click(screen.getByText('Try again'));
   expect(await screen.findByLabelText('Readiness score: 0')).toBeVisible();
 });
+
+it('disables tracking for already-tracked saved jobs, maps frontend interview prep, and surfaces alert delete errors', async () => {
+  const tables: Record<string, unknown> = {
+    saved_jobs: [
+      { id: 's1', job_id: 'j1', title: 'React Frontend Engineer', company: 'Canva', location: 'Sydney', salary: null, url: 'https://example.com/1' },
+    ],
+    job_applications: [
+      { id: 'a1', job_id: 'j1', title: 'React Frontend Engineer', company: 'Canva', url: 'https://example.com/1', status: 'interview', applied_at: '2026-12-01' },
+    ],
+    job_alerts: [
+      { id: 'al1', keywords: 'React', location: 'NSW — Sydney', full_time: true, frequency: 'weekly', created_at: '2026-12-01' },
+    ],
+    profiles: { onboarding_completed: true, onboarding_role: 'frontend' },
+    resume_analyses: { id: '1' },
+    skill_progress: { id: '1' },
+  };
+  from.mockImplementation((table: string) => ({
+    select() { return this; },
+    eq() { return this; },
+    order() { return this; },
+    limit() { return this; },
+    maybeSingle() { return this; },
+    data: tables[table], error: null,
+  }));
+
+  render(<DashboardPage />);
+  const trackedBtn = await screen.findByRole('button', { name: 'Tracked ✓' });
+  expect(trackedBtn).toBeDisabled();
+
+  fireEvent.click(screen.getByRole('button', { name: 'Applications (1)' }));
+  expect(screen.getByText('Prep for interview')).toHaveAttribute('href', '/interview-prep/junior-frontend');
+
+  vi.mocked(fetch).mockResolvedValueOnce({ ok: false, status: 500 } as Response);
+  fireEvent.click(screen.getByRole('button', { name: 'Alerts (1)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Could not delete alert');
+  expect(screen.getByText('React')).toBeVisible();
+});

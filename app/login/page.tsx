@@ -23,20 +23,24 @@ function LoginPageInner() {
   const { user, signInWithGithub, signInWithEmail, signUpWithEmail } = useAuth();
   const router       = useRouter();
   const searchParams = useSearchParams();
-  const nextPath     = searchParams.get('next') ?? '/dashboard';
+  const rawNext      = searchParams.get('next') ?? '/dashboard';
+  const nextPath     = rawNext.startsWith('/') && !rawNext.startsWith('//') && !/[\\\u0000-\u001f]/.test(rawNext) ? rawNext : '/dashboard';
+  const authErrorParam = searchParams.get('error');
 
   const [tab,         setTab]         = useState<Tab>('signin');
   const [email,       setEmail]       = useState('');
   const [password,    setPassword]    = useState('');
   const [displayName, setDisplayName] = useState('');
   const [location,    setLocation]    = useState('');
-  const [error,       setError]       = useState('');
+  const [error,       setError]       = useState(
+    authErrorParam === 'auth_failed' ? 'Sign-in could not be completed. Please try again.' : ''
+  );
   const [success,     setSuccess]     = useState('');
   const [loading,     setLoading]     = useState(false);
   const [oauthLoading, setOauthLoading] = useState(false);
 
   useEffect(() => {
-    if (user) router.push(nextPath.startsWith('/') ? nextPath : '/dashboard');
+    if (user) router.push(nextPath);
   }, [user, router, nextPath]);
 
   const handleGithub = async () => {
@@ -70,7 +74,7 @@ function LoginPageInner() {
   };
 
   return (
-    <div style={{ maxWidth: '440px', margin: '0 auto', padding: '1.5rem 1.5rem 5rem' }}>
+    <div className="login-page" style={{ maxWidth: '440px', margin: '0 auto', padding: '1.5rem 1.5rem 5rem' }}>
 
       {/* Header */}
       <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
@@ -154,7 +158,7 @@ function LoginPageInner() {
 
         {/* Feedback */}
         {error && (
-          <div style={{
+          <div role="alert" style={{
             background: 'rgba(232,64,64,0.08)', border: '1px solid rgba(232,64,64,0.35)', color: 'var(--vermilion)',
             borderRadius: '10px', padding: '0.75rem 1rem', fontSize: '0.85rem',
             marginBottom: '1rem', display: 'flex', gap: '0.5rem', alignItems: 'flex-start',

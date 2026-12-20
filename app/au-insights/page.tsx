@@ -32,7 +32,7 @@ function TabSkeleton() {
 const JobMarketCharts   = dynamic(() => import('./JobMarketCharts'), { ssr: false, loading: () => <TabSkeleton /> });
 const SalaryChecker     = dynamic(() => import('./salary-checker/SalaryChecker'), { ssr: false, loading: () => <TabSkeleton /> });
 const GradProgramsContent = dynamic(
-  () => import('./grad-programs/page').then(m => ({ default: m.GradProgramsContent })),
+  () => import('./grad-programs/GradPrograms').then(m => ({ default: m.GradProgramsContent })),
   { ssr: false, loading: () => <TabSkeleton /> }
 );
 const SkillMap      = dynamic(() => import('./SkillMap'), { ssr: false, loading: () => <TabSkeleton /> });
@@ -72,7 +72,7 @@ function AUInsightsContent() {
   useEffect(() => {
     import('./JobMarketCharts');
     import('./salary-checker/SalaryChecker');
-    import('./grad-programs/page');
+    import('./grad-programs/GradPrograms');
     import('./SkillMap');
     import('./VisaGuide');
     import('./CompanyCompare');

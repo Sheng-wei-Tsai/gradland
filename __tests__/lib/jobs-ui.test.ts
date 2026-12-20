@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
-  buildJobsParams, activeFilterCount, postedGroup, postedLabel, updatedLabel, DEFAULT_FILTERS,
+  buildJobsParams, activeFilterCount, postedGroup, postedLabel, updatedLabel,
+  DEFAULT_FILTERS, initialJobsFilters, resolveLocationParam,
 } from '@/app/jobs/jobs-ui';
 
 describe('buildJobsParams', () => {
@@ -50,5 +51,32 @@ describe('date labels', () => {
     expect(postedLabel(new Date(now.getTime() - 3 * 86_400_000).toISOString(), now)).toBe('3d ago');
     expect(updatedLabel(new Date(now.getTime() - 90 * 60_000).toISOString(), now)).toBe('1 h ago');
     expect(updatedLabel(null, now)).toBeNull();
+  });
+});
+
+describe('initialJobsFilters & resolveLocationParam', () => {
+  it('resolves state codes, saved alert labels, and city names', () => {
+    expect(resolveLocationParam('NSW')).toBe('NSW');
+    expect(resolveLocationParam('NSW — Sydney')).toBe('NSW');
+    expect(resolveLocationParam('Melbourne')).toBe('VIC');
+    expect(resolveLocationParam('Brisbane, QLD')).toBe('QLD');
+    expect(resolveLocationParam('All Australia')).toBe('all');
+    expect(resolveLocationParam('Remote only')).toBe('remote');
+    expect(resolveLocationParam('Atlantis')).toBeNull();
+  });
+
+  it('applies keywords and location from URL params over saved preferences', () => {
+    const saved = { ...DEFAULT_FILTERS, q: 'old search', location: 'WA' as const, remote: true };
+    const next = initialJobsFilters(saved, 'VIC — Melbourne', 'devops engineer');
+    expect(next.q).toBe('devops engineer');
+    expect(next.location).toBe('VIC');
+    expect(next.remote).toBe(false);
+  });
+
+  it('preserves saved query when URL keywords are absent', () => {
+    const saved = { ...DEFAULT_FILTERS, q: 'react' };
+    const next = initialJobsFilters(saved, 'NSW', null);
+    expect(next.q).toBe('react');
+    expect(next.location).toBe('NSW');
   });
 });
