@@ -1,7 +1,7 @@
 'use client';
 import { useState, useMemo, useEffect } from 'react';
 import { SALARIES_BY_ROLE } from '../data/job-market';
-import { assessOffer, EXPERIENCE_LABEL } from './assess';
+import { assessOffer, parseAnnualOffer, EXPERIENCE_LABEL } from './assess';
 import { checkSalaryCompliance, getVisaSalaryFloor, SALARY_THRESHOLD_EDITION, type VisaStatus } from '@/lib/visa-rules';
 
 const EXPERIENCE_BANDS = [
@@ -53,7 +53,7 @@ export default function SalaryChecker() {
     return () => { cancelled = true; };
   }, []);
 
-  const offer = parseInt(offerStr.replace(/[^0-9]/g, ''), 10) || 0;
+  const offer = parseAnnualOffer(offerStr);
   const roleData = SALARIES_BY_ROLE.find(r => r.role === role);
 
   // Visa compliance — independent of role, fires whenever offer entered
@@ -68,7 +68,7 @@ export default function SalaryChecker() {
     if (!a) return null;
     const verdictLabel = {
       above: '🟢 Above Market',
-      fair:  '🟢 Fair Offer',
+      fair:  a.offer < a.rangeMin ? 'Close to the guide figure' : '🟢 Fair Offer',
       below: '🟡 Below Market',
       low:   '🔴 Significantly Below Market',
     }[a.verdict];
@@ -84,12 +84,17 @@ export default function SalaryChecker() {
     return { ...a, verdictLabel, verdictColor, verdictBg, verdictBorder };
   }, [offer, experience, role, visa]);
 
-  function copyScript() {
+  const [copyFailed, setCopyFailed] = useState(false);
+  async function copyScript() {
     if (!result) return;
-    navigator.clipboard.writeText(result.script).then(() => {
+    setCopyFailed(false);
+    try {
+      await navigator.clipboard.writeText(result.script);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    });
+    } catch {
+      setCopyFailed(true);
+    }
   }
 
   const inputStyle: React.CSSProperties = {
@@ -158,12 +163,18 @@ export default function SalaryChecker() {
             <input
               id="salary-offer"
               type="text"
-              inputMode="numeric"
+              inputMode="decimal"
+              maxLength={28}
+              aria-invalid={Boolean(offerStr.trim() && !offer)}
+              aria-describedby={offerStr.trim() && !offer ? 'offer-error' : undefined}
               placeholder="e.g. 72000"
               value={offerStr}
               onChange={e => setOfferStr(e.target.value)}
               style={inputStyle}
             />
+            {offerStr.trim() && !offer && (
+              <p id="offer-error" role="alert">Enter a positive annual amount, such as $72,000.00.</p>
+            )}
           </div>
           <div>
             <label htmlFor="salary-visa" style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--brown-dark)', display: 'block', marginBottom: '0.35rem' }}>
@@ -242,6 +253,12 @@ export default function SalaryChecker() {
               ))}
             </div>
 
+            {result.offer < result.rangeMin && (
+              <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
+                Your offer is ${(result.rangeMin - result.offer).toLocaleString('en-AU', { maximumFractionDigits: 2 })} below the guide’s range.
+              </p>
+            )}
+
             {/* Bar */}
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
@@ -296,6 +313,7 @@ export default function SalaryChecker() {
                 </button>
               </div>
               <div style={{ padding: '0.8rem', fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.65, fontStyle: 'italic' }}>
+                {copyFailed && <p role="alert">Select the text below and copy it manually.</p>}
                 "{result.script}"
               </div>
             </div>

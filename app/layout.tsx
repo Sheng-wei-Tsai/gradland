@@ -105,8 +105,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <LangProvider>
           <a href="#main-content" className="skip-to-content">Skip to content</a>
           <Analytics initialConsent={analyticsConsented} />
-          <CookieConsent />
           <Header />
+          <CookieConsent />
           <Breadcrumb />
           <main id="main-content" style={{ minHeight: '70vh' }}>
             {children}

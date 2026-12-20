@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { assessOffer } from '@/app/au-insights/salary-checker/assess';
+import { assessOffer, parseAnnualOffer } from '@/app/au-insights/salary-checker/assess';
 import { SALARIES_BY_ROLE } from '@/app/au-insights/data/job-market';
 
 const se = SALARIES_BY_ROLE.find(r => r.role === 'Software Engineer')!;
@@ -68,5 +68,18 @@ describe('assessOffer', () => {
   it('returns null for an unknown role or empty offer', () => {
     expect(assessOffer({ role: 'Astronaut', experience: 'junior', offer: 90_000 })).toBeNull();
     expect(assessOffer({ role: 'Software Engineer', experience: 'junior', offer: 0 })).toBeNull();
+  });
+});
+
+describe('annual offer input', () => {
+  it('preserves cents on pasted Australian salaries', () => {
+    expect(parseAnnualOffer('$72,000.00')).toBe(72000);
+    expect(parseAnnualOffer('AUD 72000.5')).toBe(72000.5);
+    expect(parseAnnualOffer('72000')).toBe(72000);
+  });
+  it('rejects ambiguous amounts instead of joining digits', () => {
+    for (const raw of ['-72000', '72k', '72,00', '72.000.00', '72000 + 12%']) {
+      expect(parseAnnualOffer(raw)).toBe(0);
+    }
   });
 });

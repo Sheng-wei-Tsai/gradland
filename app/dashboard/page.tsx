@@ -38,6 +38,7 @@ function inferPrepRole(title: string): string {
   if (t.includes('data') && (t.includes('engineer') || t.includes('analyst')))    return 'data-engineer';
   if (t.includes('mobile') || t.includes('ios') || t.includes('android'))         return 'react-native';
   if (t.includes('qa') || t.includes('test') || t.includes('quality'))            return 'qa-engineer';
+  if (t.includes('front') || t.includes('react') || t.includes('vue') || t.includes('angular')) return 'junior-frontend';
   if (t.includes('back') || t.includes('node') || t.includes('python') || t.includes('java')) return 'junior-backend';
   return 'junior-fullstack';
 }
@@ -74,6 +75,7 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
   const [alerts, setAlerts]               = useState<JobAlert[]>([]);
   const [activeTab, setActiveTab]         = useState<'saved' | 'applications' | 'alerts'>('saved');
   const [dataLoading, setDataLoading]     = useState(true);
+  const [actionError, setActionError]     = useState<string | null>(null);
   const [onboardingRole, setOnboardingRole]     = useState<string | null>(null);
   const [onboardingDone, setOnboardingDone]     = useState(false);
   const [hasResume, setHasResume]               = useState(false);
@@ -105,22 +107,31 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
   }, [user.id, attempt]);
 
   const unsaveJob = async (jobId: string) => {
-    await supabase.from('saved_jobs').delete().eq('user_id', user.id).eq('job_id', jobId);
+    setActionError(null);
+    const { error } = await supabase.from('saved_jobs').delete().eq('user_id', user.id).eq('job_id', jobId);
+    if (error) { setActionError('Could not remove saved job. Please try again.'); return; }
     setSavedJobs(prev => prev.filter(j => j.job_id !== jobId));
   };
 
   const addToTracker = async (job: SavedJob) => {
     const alreadyTracked = applications.some(a => a.job_id === job.job_id);
     if (alreadyTracked) return;
-    const { data } = await supabase.from('job_applications').insert({
+    setActionError(null);
+    const { data, error } = await supabase.from('job_applications').insert({
       user_id: user.id, job_id: job.job_id,
       title: job.title, company: job.company, url: job.url, status: 'applied',
     }).select('id,job_id,title,company,url,status,applied_at').maybeSingle();
-    if (data) setApplications(prev => [data as unknown as JobApplication, ...prev]);
+    if (error || !data) { setActionError('Could not add job to tracker. Please try again.'); return; }
+    setApplications(prev => [data as unknown as JobApplication, ...prev]);
   };
 
   const updateStatus = async (appId: string, status: JobApplication['status']) => {
-    await supabase.from('job_applications').update({ status, updated_at: new Date().toISOString() }).eq('id', appId);
+    setActionError(null);
+    const { error } = await supabase.from('job_applications')
+      .update({ status, updated_at: new Date().toISOString() })
+      .eq('id', appId)
+      .eq('user_id', user.id);
+    if (error) { setActionError('Could not update application status. Please try again.'); return; }
     setApplications(prev => prev.map(a => a.id === appId ? { ...a, status } : a));
   };
 
@@ -207,6 +218,12 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
             ))}
           </div>
 
+          {actionError && (
+            <div role="alert" style={{ padding: '0.7rem 1rem', marginBottom: '0.85rem', borderRadius: '10px', border: '1px solid var(--vermilion)', background: 'rgba(192,40,28,0.08)', color: 'var(--vermilion)', fontSize: '0.85rem' }}>
+              {actionError}
+            </div>
+          )}
+
           {/* Saved Jobs Tab */}
           {activeTab === 'saved' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', paddingBottom: '4rem' }}>
@@ -246,13 +263,27 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
                       </p>
                     </div>
                     <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      <button onClick={() => addToTracker(job)} style={{
-                        padding: '0.35rem 0.8rem', borderRadius: '99px',
-                        border: '1px solid var(--parchment)', background: 'var(--warm-white)',
-                        fontSize: '0.8rem', cursor: 'pointer', color: 'var(--text-secondary)',
-                      }}>
-                        + Track
-                      </button>
+                      {(() => {
+                        const alreadyTracked = applications.some(a => a.job_id === job.job_id);
+                        return (
+                          <button
+                            type="button"
+                            disabled={alreadyTracked}
+                            onClick={() => addToTracker(job)}
+                            style={{
+                              padding: '0.35rem 0.8rem', borderRadius: '99px',
+                              border: '1px solid var(--parchment)',
+                              background: alreadyTracked ? 'var(--cream)' : 'var(--warm-white)',
+                              fontSize: '0.8rem',
+                              cursor: alreadyTracked ? 'default' : 'pointer',
+                              color: alreadyTracked ? 'var(--jade)' : 'var(--text-secondary)',
+                              fontWeight: alreadyTracked ? 600 : 400,
+                            }}
+                          >
+                            {alreadyTracked ? 'Tracked ✓' : '+ Track'}
+                          </button>
+                        );
+                      })()}
                       <a href={job.url} target="_blank" rel="noopener noreferrer" style={{
                         padding: '0.35rem 0.8rem', borderRadius: '99px',
                         background: 'var(--ink)', color: 'var(--cream)',
@@ -301,9 +332,16 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
                         Search
                       </Link>
                       <button
+                        type="button"
                         onClick={async () => {
-                          await fetch(`/api/alerts?id=${alert.id}`, { method: 'DELETE' });
-                          setAlerts(prev => prev.filter(a => a.id !== alert.id));
+                          setActionError(null);
+                          try {
+                            const res = await fetch(`/api/alerts?id=${encodeURIComponent(alert.id)}`, { method: 'DELETE' });
+                            if (!res.ok) throw new Error();
+                            setAlerts(prev => prev.filter(a => a.id !== alert.id));
+                          } catch {
+                            setActionError('Could not delete alert. Please try again.');
+                          }
                         }}
                         style={{ padding: '0.35rem 0.8rem', borderRadius: '99px', border: 'var(--panel-border)', background: 'var(--cream)', fontSize: '0.8rem', cursor: 'pointer', color: 'var(--vermilion)' }}>
                         Delete

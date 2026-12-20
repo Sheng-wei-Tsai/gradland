@@ -9,6 +9,9 @@
 
 ---
 
+- [x] Keep sign-in and cover letter controls clear of overlays and recover from failed study requests. Files include app/layout.tsx, app/globals.css, login, cover-letter and YouTube study pages.
+- [x] Restore IBM video, study guide, quiz and progress error recovery so learners can retry after outages. Files: app/learn/ibm/page.tsx and __tests__/app/ibm.test.tsx.
+
 - [ ] Redesign the signed-in overview to prioritise unfinished steps and improve mobile readability. Update app/dashboard/page.tsx, GettingStartedChecklist, ReadinessScore, app/globals.css (including footer clearance) and dashboard tests.
 
 - [x] Admin dashboard showing site visits, sign-ups, feature use and site health ✅ 2026-12-19. Why: the owner had no way to see traffic or member numbers. `supabase/042_site_stats.sql` (applied to production 2026-12-19) also fixes visit tracking, which never recorded a row because `page_views` lacked the unique index `/api/track` upserts on. Files: `app/admin/page.tsx`, `app/admin/users/page.tsx`, `app/api/admin/stats`, `app/api/admin/users`, `app/api/analytics/summary`, `lib/site-stats.ts`. Local check: `scripts/test-migration-042.sh`.
