@@ -65,7 +65,7 @@ export default async function GithotPostPage({ params }: { params: Promise<{ slu
       </div>
 
       <ReadingTools />
-      <article className="prose animate-fade-up delay-2" style={{ paddingBottom: '5rem' }}>
+      <article className="prose githot-issue animate-fade-up delay-2" style={{ paddingBottom: '5rem' }}>
         <GeneratedMarkdown source={post.content} rehypePlugins={rehypePlugins} />
       </article>
 
