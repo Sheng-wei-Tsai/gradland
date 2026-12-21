@@ -1,0 +1,51 @@
+---
+title: "/help — See every slash command in one place"
+date: "2026-12-21"
+excerpt: "Learn where to find and explore every slash command available in Claude Code. This matters because discovering and mastering these commands transforms how you collaborate with AI, automating repetitive tasks and unlocking powerful shortcuts."
+tags: ["Claude Code", "AI Workflow", "slash-commands"]
+topics: ["/help", "slash-commands"]
+coverEmoji: "🌳"
+category: "slash-commands"
+short_label: "/help"
+tier: 1
+position:
+  x: 120
+  y: 80
+prerequisites: []
+docs_url: "https://code.claude.com/docs/en/slash-commands"
+xp_reward: 20
+video_ids:
+  - ntDIxaeo3Wg
+  - yS7X6MT5UVw
+auto_generated: true
+ai_enriched: true
+terminal_scenario:
+  prompt: 'Try the command for: /help — See every slash command in one place'
+  hint: 'Need a nudge? The command starts with the symbol shown in the title.'
+  match: 'exact'
+  expectedInput: '/help'
+  successOutput: '✓ Recognised: /help
+Good. Review the gotchas above before you use this in a real session.'
+quiz: [{"q":"What is the primary purpose of the /help command in Claude Code?","options":["Display every available slash command in one place with brief descriptions","Get interactive debugging help for syntax errors in your code","Access the Claude Code documentation website in your browser","Reset your Claude Code configuration to factory defaults"],"answer":0,"explanation":"The /help command shows every slash command available in Claude Code in one place, making it your go-to reference when you need to find or learn about commands without searching docs."},{"q":"When should you use /code-review instead of /simplify?","options":["When you need to find bugs and correctness issues in your code changes","When you want to improve code efficiency and reduce duplication","When you're working on a feature that hasn't been merged to main yet","When you need to verify that a pull request follows company style guides"],"answer":0,"explanation":"/code-review hunts for correctness bugs and breaks in functionality; /simplify focuses on reuse, efficiency, and cleanups without looking for bugs. Use /code-review when you want bug detection."},{"q":"You want to automatically poll a service status every 10 minutes and run it as background work. Which command should you use?","options":["/schedule with a cron expression to set up a cloud scheduled task","/loop 10m to run a command repeatedly at that interval","/monitor to stream status changes from a background process","/repeat combined with /timer to handle the intervals"],"answer":1,"explanation":"/loop runs a prompt or command on a recurring interval locally; /schedule creates cloud tasks on a cron schedule. For recurring polling at a set interval, /loop is the right choice."}]
+---
+## What it does
+
+`/help` displays every available slash command in your Claude Code session, right where you are — no switching to docs, no tabs. Each command shows its one-line purpose and any required or optional arguments. It's your complete command catalog at a glance, updated based on your current context.
+
+## When to use it
+
+Reach for `/help` when you can't remember a command name or want to rediscover a command you haven't used in a while. It's faster than searching docs when you half-remember that a feature exists but can't quite recall what it's called. Use it early in a session if you're new to Claude Code — it's the fastest way to survey what's available without reading through a manual.
+
+It's also useful when you're unsure whether a capability exists for a task you're facing. Rather than guessing at commands or digging through documentation, just run `/help` and scan the list. This is especially handy for less common needs — perhaps there's a command for scheduling, reviewing code, running workflows, or managing your config that you haven't discovered yet. Seeing the full roster often surfaces something that directly solves your immediate problem.
+
+## Try it yourself
+
+Open your terminal or editor and type `/help` to see the full list of available commands in your current context. Scan for commands that match what you're trying to do, notice which ones accept arguments, and pick one that looks interesting to try it out.
+
+## Gotchas
+
+The list you see depends on your context. Some commands only appear when you're in a git repository, working with certain file types, or when specific skills are enabled. If you don't see a command you expect, verify you're in the right directory or check that the relevant skill is loaded. This context-awareness usually keeps the list useful rather than cluttered.
+
+`/help` itself doesn't take arguments — it always shows the full list (with context filtering). If you need detailed help *with* a specific command, run that command with `--help` (if supported), or consult the documentation for worked examples and edge cases.
+
+The descriptions in `/help` are intentionally terse — they're meant to jog your memory or spark exploration, not to teach. Once you find a useful command, try it in your actual task and head to the docs for deeper guidance on flags and workflows.
