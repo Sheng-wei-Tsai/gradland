@@ -3648,3 +3648,57 @@ The 2026-12-02 analyst ran against either an in-flight branch that never merged 
 - [ ] Check the `{ error }` return from `supabase.from('job_applications').update(...)` at `app/dashboard/page.tsx:123` in `updateStatus` — same fire-and-forget bug class: `setApplications(prev => prev.map(a => a.id === appId ? { ...a, status } : a))` on line 124 runs before the update is confirmed, so a failed status change (e.g. applied → offer) shows the new badge but the row in Supabase keeps the old status; revert to the stored value on error [quality]
 - [ ] Remove `export const runtime = 'edge';` from `app/apple-icon.tsx:3` — Next 16 deprecates the `edge` runtime (build output: `⚠ The Edge Runtime is deprecated. You can use the "nodejs" runtime instead`, docs ref `node_modules/next/dist/docs/01-app/02-guides/upgrading/version-16.md:600`); `app/opengraph-image.tsx` and `app/blog/[slug]/opengraph-image.tsx` already render `ImageResponse` from `next/og` on the Node.js default, proving the pattern. Build + `npm run check` is enough to verify [quality]
 - [ ] Remove `export const runtime = 'edge';` from `app/api/interview/share-card/route.tsx:4` — identical bug and identical fix shape to `app/apple-icon.tsx` above; sibling cleanup in the same deprecation sweep so the build log stops flagging this on every deploy [quality]
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-21
+
+> Fresh scan — `tsc --noEmit` clean (exit 0). `npm audit --audit-level=moderate` **now reports 0 vulnerabilities** on current `main` (the css-what deploy-gate blocker has been resolved — `package.json:57-63` `overrides` block now contains `"css-what": ">=8.1.0"`, confirmed by inspection; the 2026-12-13 TODO at line 3387 can be marked ✅ when the owner next passes through, and the related PR #830 reminder chain from 2026-12-14/15/16/17 is now moot). Second consecutive content-only stretch since the 2026-12-19 dashboard-redesign sweep: the 9 commits since are all content (`f7c583f` diagrams, `e39918b` digest, `eac2907` post, `510cb99` claude-skills, `8642ef2` githot, `54e8cee` diagrams, `c69060f` digest, `1182447` claude-code, `66beefc` ai-news) — zero source edits in 2 days. Every open backlog item from the 2026-12-19 scan verified still live by direct `sed -n` on current HEAD:
+>
+> - `app/dashboard/page.tsx:93` still reads `if (results.some(result => result.error)) throw new Error();` (unnamed) — TODO line 3646 open.
+> - `app/dashboard/page.tsx:108`+`:109` still fire-and-forget `supabase.from('saved_jobs').delete()` then unconditional `setSavedJobs` — TODO line 3647 open.
+> - `app/dashboard/page.tsx:123`+`:124` still fire-and-forget `job_applications` update then unconditional `setApplications` — TODO line 3648 open.
+> - `app/dashboard/page.tsx:305`+`:306` still fire-and-forget `fetch /api/alerts DELETE` then unconditional `setAlerts` (redesign-moved 2026-12-04 item at TODO line 3250 — line numbers now :305-306).
+> - `app/apple-icon.tsx:3` still exports `runtime = 'edge'` — TODO line 3649 open.
+> - `app/api/interview/share-card/route.tsx:4` still exports `runtime = 'edge'` — TODO line 3650 open.
+> - `app/dashboard/page.tsx:139` + `components/Header.tsx:304` both still render `<Image … alt="avatar" …>` — redundant-alt item at TODO line 3354 open (7 lines moved since 2026-12-19 for Header).
+> - `app/api/learn/videos/route.ts:65` still reads `const pageToken = req.nextUrl.searchParams.get('pageToken') ?? undefined;` with no validator — TODO lines 3183 + 3278 open.
+> - `app/api/interview/share-card/route.tsx:10-12` still has unguarded `parseInt(...)` → NaN propagation into clamps — TODO line 3129 open.
+> - `app/api/contact/route.ts:67` still interpolates untrimmed-of-CRLF `name` into the email subject — TODO line 3078 open.
+> - `app/api/log-error/route.ts:18-22` still calls `Sentry.captureMessage(message)` when `message` is `''` — TODO line 3081 open.
+> - `app/admin/users/page.tsx:37-55` still has unguarded `setRole`+`banUser` optimistic updates — TODO line 3033 open.
+> - `app/dashboard/profile/page.tsx:165-168` still has unguarded `handleLeaveNetwork` state wipe — TODO line 3247 open.
+> - `app/jobs/page.tsx:1260` ✕ close button still missing `aria-label` — TODO line 3216 open.
+> - `app/contact/ContactForm.tsx:56` + `app/cookies/page.tsx:15` still render `&apos;` as literal 7-char text — TODO lines 3212-3213 open.
+>
+> **Housekeeping noted (not Sonnet-sized):** the 2026-12-19 analyst already flagged the top-of-file item at TODO.md:12 (dashboard redesign shipped by `cbf6b96`) as needing a human one-line tick-and-date edit; still unticked today.
+>
+> Verifications done today:
+> - `npx tsc --noEmit` on current `main` HEAD with dummy env vars: exit 0, 0 errors across the full `app`/`lib`/`components` tree.
+> - `npm audit --audit-level=moderate`: **0 vulnerabilities** (clean — the css-what override that was the 2026-12-13→2026-12-18 blocker is live on `main`).
+> - `git log --since='3 days ago' --name-status` confirms 100% content-only commits since 2026-12-19 analyst run (last source-touching commit remains the 2026-12-18 batch: `cbf6b96 feat(dashboard)`, `b15d72e security(db)`, `79f40cb feat(admin)`, `a5f20b8 fix(content)`).
+> - Every API route under `app/api/` with an AI SDK call re-verified as guarded by `requireSubscription()` + `checkEndpointRateLimit()` (15 routes checked); every mutating `POST`/`PATCH`/`DELETE` route still asserts `assertSameOrigin(req)` except `app/api/account/delete/route.ts` (CSRF-ordering item from 2026-06-24 still open at TODO line 3625, now 180 days).
+> - `.env.example` vs `process.env.*` greps match: no drift.
+> - No new raw `<img>` tags, no new `force-dynamic` regressions on static pages, no new `console.log` leaks in production code (the three non-test hits in `app/api/jobs/route.ts:666,705,755` remain gated by `if (process.env.NODE_ENV !== 'production')`; `app/learn/claude-code/ClaudeCodeGuide.tsx` matches are documentation code snippets inside string literals, not live calls).
+
+### Tasks added to TODO.md
+- None today — no new source-level regressions and no new small code tasks surfaced. Codebase is clean on `tsc`, `audit`, and route-guard spot-checks; the 2026-12-19 dashboard-redesign sweep is already the fresh-baseline this analyst would otherwise be picking at. Every real finding collapses on verification into an item already tracked above.
+
+### Reminders (every open 2026-12-19 item still unfixed today — no source commits in 2 days; audit gate now clean)
+- 2026-12-19: 5 new items appended (TODO lines 3646-3650) — all still unfixed, all still line-accurate on current HEAD per spot-checks above.
+- 2026-12-14: housekeeping stale line-pointers at TODO line 3423 — still unfixed.
+- 2026-12-13: `css-what` override at TODO line 3387 — **RESOLVED** on `main` (`package.json` overrides now includes `"css-what": ">=8.1.0"`, `npm audit` exits 0); the TODO entry itself remains marked `- [ ]` and should be ticked by the next human pass.
+- 2026-12-13: resume-analyse AbortSignal pointer refresh at TODO line 3390 — still unfixed; `grep -c 'AbortSignal.timeout' lib/resume-analyser.ts` = 0.
+- 2026-12-08: profile-avatar redundant `alt="avatar"` at `app/dashboard/page.tsx:139` + `components/Header.tsx:304` (TODO line 3354) — still unfixed; both grep hits unchanged.
+- 2026-12-07: delete 7 stale 2026-12-02 items at TODO line 3323 — still unfixed; sibling at TODO line 3423 has the corrected line numbers.
+- 2026-12-06: pageToken validator on `/api/learn/videos` at TODO lines 3183 + 3278 — still unfixed.
+- 2026-12-04: dashboard alerts DELETE `res.ok` guard at TODO line 3246 (code now at `app/dashboard/page.tsx:305-306`); profile DELETE guard at TODO line 3247.
+- 2026-12-03: HTML-entity bugs at TODO lines 3212-3213; ✕ close button missing `aria-label` at TODO line 3216.
+- 2026-11-30: share-card `parseInt` NaN propagation at `app/api/interview/share-card/route.tsx:10-12` (TODO line 3129) — now 21 days open.
+- 2026-11-29: contact-route email subject CRLF strip (TODO line 3078); log-error empty-message guard (TODO line 3081).
+- 2026-11-28: consolidated `setRole` + `banUser` try/finally + `res.ok` guard at TODO line 3033 — 23 days open, four-route sibling class.
+- 2026-07-10 (164 days): AI SDK timeout sweep at TODO lines 2982-2985.
+- 2026-07-09 (165 days): OpenAI SDK timeout sweep at TODO lines 2945-2947 + earlier (8 sites).
+- 2026-07-07 (167 days): `hello@gradland.au` → `admin@gradland.au` consistency (TODO line 3624).
+- 2026-07-04 (170 days): JSearch/ScraperAPI/Jobicy/Adzuna/Remotive `/api/jobs` timeout items — **HIGHEST-VALUE UNFIXED SOURCE ITEM**, 0 `AbortSignal.timeout` occurrences in `app/api/jobs/route.ts`.
+- 2026-06-24 (180 days): `account/delete` CSRF-ordering (TODO line 3625).
