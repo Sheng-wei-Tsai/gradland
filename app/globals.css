@@ -3043,3 +3043,51 @@ article.prose table { display: block; overflow-x: auto; }
   .admin-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .admin-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* GitHot examples stay readable as numbered steps in feeds. */
+article.githot-issue blockquote:has(> ol:only-child) {
+  padding: 1rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 1rem;
+  font-style: normal;
+  color: var(--ink);
+}
+.githot-issue blockquote > ol:only-child {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.githot-issue blockquote > ol:only-child li {
+  position: relative;
+  margin: 0;
+  font: 0.95em/1.5 var(--font-space), sans-serif;
+  overflow-wrap: anywhere;
+}
+.githot-issue blockquote > ol:only-child strong {
+  display: block;
+  color: var(--jade);
+  margin-bottom: .3rem;
+}
+.githot-issue blockquote > ol:only-child strong::before {
+  counter-increment: step;
+  content: counter(step, decimal-leading-zero) "  ";
+  font-variant-numeric: tabular-nums;
+}
+.githot-issue blockquote > ol:only-child li + li::before {
+  content: "→";
+  position: absolute;
+  left: -1.6rem;
+  color: var(--jade);
+}
+@media (max-width: 640px) {
+  .githot-issue blockquote > ol:only-child { grid-template-columns: 1fr; }
+  .githot-issue blockquote > ol:only-child li + li::before {
+    content: "↓";
+    left: .25rem;
+    top: -1.8rem;
+  }
+}
