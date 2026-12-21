@@ -5,7 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { commitAndPublish } from './lib/git-publish';
 import {
-  RULES, assessRepo, rankByStarsPerDay, recentlyFeaturedRepos, extractQuickStart, factsLine, clipToSentence,
+  RULES, assessRepo, rankByStarsPerDay, recentlyFeaturedRepos, extractQuickStart, factsLine, clipToSentence, workflowMarkdown,
   type Assessment, type GithubRepo,
 } from './lib/githot-select';
 
@@ -19,6 +19,7 @@ interface Candidate extends GithubRepo {
 interface RepoWriteUp {
   tldr:        string;
   useCase:     string;
+  workflow?:   string;
   careerAngle: string;
 }
 
@@ -139,11 +140,13 @@ Description: ${repo.description ?? 'no description'}
 README (first 6,000 characters):
 ${readme?.slice(0, 6000) ?? '(no README available)'}
 
+For workflow, give three short plain-text steps (under 100 characters each) only if the README supports all three. Otherwise return []. No commands or invented measurements.
 Return JSON:
 {
   "tldr": "one sentence: what this repo does",
-  "useCase": "2-3 sentences: the problem it solves, with one concrete example drawn from the README",
-  "careerAngle": "1-2 sentences for a graduate developer: a portfolio project they could build with it, or the interview topic it relates to (e.g. caching, MCP, observability). Phrase it as a suggestion."
+  "useCase": "One sentence explaining when to use it. Attribute performance claims to the author.",
+  "workflow": ["A specific sample input or starting state", "One action using this tool", "An observable result to check"],
+  "careerAngle": "Suggest one small portfolio artefact and a failure case to test in under 250 characters."
 }`;
 
   let raw: string;
@@ -160,7 +163,7 @@ Return JSON:
   try {
     const parsed = JSON.parse(raw.match(/\{[\s\S]*\}/)?.[0] ?? '');
     const str = (v: unknown, max: number) => (typeof v === 'string' ? clipToSentence(v, max) : '');
-    const out = { tldr: str(parsed.tldr, 300), useCase: str(parsed.useCase, 700), careerAngle: str(parsed.careerAngle, 400) };
+    const out = { workflow: readme ? workflowMarkdown(parsed.workflow) : '', tldr: str(parsed.tldr, 300), useCase: str(parsed.useCase, 700), careerAngle: str(parsed.careerAngle, 400) };
     return out.tldr ? out : fallback;
   } catch {
     return fallback;
@@ -183,11 +186,12 @@ function repoToMd(p: Pick, index: number): string {
     p.writeUp.tldr,
   ];
   if (p.writeUp.useCase) parts.push(`**Use case**\n\n${p.writeUp.useCase}`);
+  if (p.writeUp.workflow) parts.push(p.writeUp.workflow);
   const pipesToShell = quick && /\b(curl|wget)\b[^\n]*\|\s*(sudo\s+)?(ba|z)?sh\b/.test(quick.code);
   parts.push(quick
     ? `**Quick start** *(copied from the README — not run by us)*\n\n\`\`\`${quick.lang}\n${quick.code}\n\`\`\``
       + (pipesToShell ? '\n\n*This pipes a script from the internet straight into your shell. Open the script and read it before you run it.*' : '')
-    : `**Quick start**\n\nThe README has no install command; see [the repo](${repo.html_url}#readme).`);
+    : `**Quick start**\n\nFor setup instructions, see [the repo](${repo.html_url}#readme).`);
   if (p.writeUp.careerAngle) parts.push(`**For your portfolio or interviews**\n\n${p.writeUp.careerAngle}`);
   return parts.join('\n\n');
 }
@@ -196,7 +200,7 @@ function writePost(picks: Pick[], date: Date): string {
   const frontmatter = `---
 title: "GitHub Hot — ${formatDisplay(date)}"
 date: "${formatDate(date)}"
-excerpt: "${picks.length} new open-source repos gaining stars fastest this month, filtered for the languages AU tech employers hire for."
+excerpt: "${picks.length} new open-source repos ranked by stars per day, including ${picks.slice(0, 3).map(p => p.assessment.repo.full_name.split('/').pop()).join(', ')}."
 tags: ["GitHub", "Open Source", "Tools"]
 coverEmoji: "🔥"
 auto_generated: true

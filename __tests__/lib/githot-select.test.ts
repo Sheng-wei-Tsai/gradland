@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  assessRepo, rankByStarsPerDay, recentlyFeaturedRepos, extractQuickStart, factsLine, repoFacts, clipToSentence,
+  assessRepo, rankByStarsPerDay, recentlyFeaturedRepos, extractQuickStart, factsLine, repoFacts, clipToSentence, workflowMarkdown,
   type GithubRepo,
 } from '@/scripts/lib/githot-select';
 
@@ -131,4 +131,16 @@ describe('blocklist precision', () => {
     expect(assessRepo(repo({ description: 'Cheat engine for Unity games' }), opts).rejected.join()).toMatch(/off-topic/);
     expect(assessRepo(repo({ name: 'cheat-on-content', description: 'A Claude Code skill suite that scores content before you post' }), opts).rejected).toEqual([]);
   });
+});
+
+it('does not end a clipped portfolio suggestion at an abbreviation', () => {
+  expect(clipToSentence('Build a tool. Test inputs (e.g. empty folders and files).', 40)).toBe('Build a tool.');
+});
+
+it('renders a complete workflow and rejects broken diagrams', () => {
+  expect(workflowMarkdown(['A file', 'Edit', 'Compare'])).toBe(
+    '> 1. **Start with** A file\n> 2. **Try** Edit\n> 3. **Check** Compare');
+  for (const bad of [null, [], ['A', 'B'], ['A', '  ', 'C'], ['A', 'B\n# heading', 'C']]) {
+    expect(workflowMarkdown(bad)).toBe('');
+  }
 });

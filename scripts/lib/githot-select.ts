@@ -200,8 +200,21 @@ export function clipToSentence(text: string, max: number): string {
   const t = text.trim();
   if (t.length <= max) return t;
   const head = t.slice(0, max);
-  const lastEnd = Math.max(...['. ', '! ', '? '].map(p => head.lastIndexOf(p)));
+  const boundaries = head.matchAll(/(?<!\b(?:e\.g|i\.e|etc|vs|Dr|Mr|Ms))[.!?](?=\s)/gi);
+  let lastEnd = -1;
+  for (const match of boundaries) lastEnd = match.index;
   if (lastEnd >= max * 0.3) return head.slice(0, lastEnd + 1);
   const lastSpace = head.slice(0, max - 1).lastIndexOf(' ');
   return (lastSpace > 0 ? head.slice(0, lastSpace) : head.slice(0, max - 1)).replace(/[,;:\s]+$/, '') + '…';
+}
+
+/** Keep the example atomic. An incomplete workflow is less useful than the prose fallback. */
+export function workflowMarkdown(steps: unknown): string {
+  if (!Array.isArray(steps) || steps.length !== 3) return '';
+  const clean = steps.map(step => typeof step === 'string' ? step.trim() : '');
+  if (clean.some(step => !step || step.length > 105 || /[\r\n<>]/.test(step))) return '';
+  const labels = ['Start with', 'Try', 'Check'];
+  return clean.map((step, i) =>
+    `> ${i + 1}. **${labels[i]}** ${step.replace(/[\\`*_[\]~]/g, '\\$&')}`
+  ).join('\n');
 }
