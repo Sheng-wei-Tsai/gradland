@@ -1,0 +1,62 @@
+---
+title: "Hooks — UserPromptSubmit"
+date: "2026-12-22"
+excerpt: "You'll learn how to automatically run scripts whenever a user submits a prompt to Claude. This lets AI workflows trigger external systems, validate inputs, or coordinate actions without manual intervention."
+tags: ["Claude Code", "AI Workflow", "hooks"]
+topics: ["UserPromptSubmit", "hooks"]
+coverEmoji: "🌳"
+category: "hooks"
+short_label: "UPHook"
+tier: 3
+position:
+  x: 1320
+  y: 600
+prerequisites:
+  - hooks-pretool-block
+docs_url: "https://code.claude.com/docs/en/hooks"
+xp_reward: 60
+video_ids:
+  - ujHXnlSVheI
+  - ntDIxaeo3Wg
+auto_generated: true
+ai_enriched: true
+terminal_scenario:
+  prompt: 'Try the command for: Hooks — UserPromptSubmit'
+  hint: 'Need a nudge? The command starts with the symbol shown in the title.'
+  match: 'exact'
+  expectedInput: 'UserPromptSubmit'
+  successOutput: '✓ Recognised: UserPromptSubmit
+Good. Review the gotchas above before you use this in a real session.'
+quiz: [{"q":"When in the message lifecycle does the UserPromptSubmit hook fire?","options":["After the user types each character in the chat box","After the user submits a message, before it reaches Claude","While Claude is generating its response","After Claude sends the response back to the user"],"answer":1,"explanation":"UserPromptSubmit fires after the user submits a message but before it's sent to Claude, giving you a chance to transform or enrich the prompt. This timing lets you attach context or modify the message without the user seeing the modifications in their sent message."},{"q":"What's the best practice for attaching context in UserPromptSubmit without bloating prompts?","options":["Include all available project information, git history, and file listings with every message","Conditionally append context based on the message content or detected user intent","Always append full file contents whenever a file name appears in the message","Attach the same context bundle only on the first message of each session"],"answer":1,"explanation":"Smart conditional attachment keeps prompts lean by only adding relevant context when needed—checking for keywords, intent patterns, or specific requests. This balances completeness with token efficiency, avoiding unnecessary bloat that would waste tokens and slow responses."},{"q":"Which of these is a problematic use of UserPromptSubmit?","options":["Running a git command to fetch the latest branch status when the message mentions version control","Filtering API keys and secrets before the message is sent to Claude","Injecting the parsed AST of your entire codebase into every single message","Detecting when the user asks about styling and attaching the design tokens file"],"answer":2,"explanation":"Injecting large static data like a full codebase AST into every message rapidly exhausts token budgets and clutters the conversation. Use targeted, sparse context attachment instead—fetch specific files or small summaries on demand rather than bulk-loading everything."}]
+---
+## What it does
+
+`UserPromptSubmit` is a hook that fires when you submit a prompt to Claude. It runs *before* your message reaches the model, letting you inject context, modify the prompt, attach files, or transform the input. The hook receives your typed message and can return a modified version — perfect for attaching project state, test results, or error logs without cluttering the actual prompt text.
+
+## When to use it
+
+Use this when you want to automatically enrich prompts with context that Claude should know about but shouldn't be part of your explicit message. Common cases:
+
+- **Auto-attach logs or error traces** when debugging — type a question, and the hook adds stderr without you hunting for it.
+- **Inject recent git history** when discussing changes — the hook runs `git log --oneline -n 5` and appends it invisibly.
+- **Include relevant files** based on what you're asking about — mention "the auth flow" and the hook auto-attaches `lib/auth.ts`.
+- **Prepend test output** when asking about a failing test — no need to manually paste the error.
+- **Add project metadata** like build status, branch name, or deployment state.
+
+The key insight: hook-injected context is *invisible to your prompt* — it doesn't add noise to what you type, but Claude still sees it.
+
+## Try it yourself
+
+Open your `.claude/settings.json` and look at the `hooks` section. Add a simple `user-prompt-submit` hook that logs what you're asking about — maybe echo the message, prepend a timestamp, or inject the current git branch. Run `/config` to edit it, then submit a prompt to Claude and watch the hook fire (you'll see it in the logs if you run Claude Code from the terminal). Try modifying the message itself — have the hook append a marker like `[via-hook]` to prove it's running.
+
+## Gotchas
+
+**Hooks don't run in cloud sessions or CI** — they're a local dev feature only. If you rely on a hook to auto-attach credentials or environment info, it won't fire when you use Claude Code in the cloud; script your context manually for remote work.
+
+**Hook output bloats the transcript** — if your hook attaches a 10KB log file on every prompt, Claude sees all of it and it eats your context window. Be surgical: include only the last 50 lines of logs, not the full history. Use `grep` or `tail` to filter.
+
+**Modifying the message is powerful but surprising** — if a hook rewrites your prompt, make sure you understand what it's doing. Test with a simple message first ("hello") to verify the transformation. Document your hooks in comments so future-you knows why each one exists.
+
+**Timing matters** — the hook fires synchronously *before* sending to Claude. If your hook runs a slow command (a full test suite, a database query), every prompt will stall. Keep hooks fast — cache results when possible, or use a background process to pre-compute context.
+
+**Conditional hooks are easier to debug** — instead of one hook that does everything, write separate hooks for separate concerns (`git-context`, `test-output`, `file-snippets`). You can enable/disable them in `settings.json` and isolate bugs faster.
