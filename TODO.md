@@ -3702,3 +3702,39 @@ The 2026-12-02 analyst ran against either an in-flight branch that never merged 
 - 2026-07-07 (167 days): `hello@gradland.au` → `admin@gradland.au` consistency (TODO line 3624).
 - 2026-07-04 (170 days): JSearch/ScraperAPI/Jobicy/Adzuna/Remotive `/api/jobs` timeout items — **HIGHEST-VALUE UNFIXED SOURCE ITEM**, 0 `AbortSignal.timeout` occurrences in `app/api/jobs/route.ts`.
 - 2026-06-24 (180 days): `account/delete` CSRF-ordering (TODO line 3625).
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-22
+
+> **New deploy-gate blocker surfaced today.** `tsc --noEmit` clean (exit 0), but `npm audit --audit-level=moderate` **now exits 1** with **5 high-severity `parse5` advisories** (GHSA-wp8c-jm64-5g84 — denial of service through incorrect low-surrogate pairing, CVSS 7.5) that first disclosed since yesterday's clean report. The vulnerable range is `parse5 >=7.0.0 <8.1.1` and the chain affects `cheerio@1.2.0` (runtime — scrapers), `hast-util-from-html` (MDX build), `parse5-htmlparser2-tree-adapter`, and `parse5-parser-stream`. `npm audit fix --force` would downgrade cheerio to 0.22.0 and break the Greenhouse/Lever/Workday/Ashby/state-gov scrapers in `scripts/scrape-au-jobs.ts` — the correct fix is a one-line addition to the `overrides` block in `package.json` (mirrors the 2026-12-13 `css-what` + 2026-06-17 esbuild fix patterns). Same shape as every prior deploy-gate recovery on this repo.
+>
+> Verifications done today:
+> - `npm audit --audit-level=moderate --json | jq '.metadata.vulnerabilities'` returns `{ total: 5, high: 5, moderate: 0, critical: 0 }` — all five chain back to the same parse5 advisory.
+> - `package.json:57-63` `overrides` block currently reads `yaml@^2.8.3`, `uuid@>=14.0.0`, `postcss@>=8.5.10`, `glob@>=14.0.2`, `minimatch@>=11.0.1`, `css-what@>=8.1.0` — no `parse5` entry.
+> - `git log --since=2026-12-21` shows 100 % content-only commits since the 2026-12-21 analyst run (`d65f9d0` diagrams ×4, `d8a0626` digest, `9d1338b` post on Bob the AI-native 3D engine, `2943a16` claude-code, `7e59b04` claude-skills, `30df388` ai-news, `455ac5f` githot, `09e17a3` analysis) — zero source edits, so the advisory arrived purely from upstream disclosure, not from new code in-repo.
+> - Every open 2026-12-19 item (dashboard page.tsx:93 unnamed throw, saved_jobs/job_applications fire-and-forget, apple-icon + share-card edge runtime) re-verified unfixed in current source by direct read.
+> - All other backlog reminders (2026-12-08 avatar alt, 2026-12-06 pageToken, 2026-12-04 res.ok guards, 2026-11-30 share-card parseInt, 2026-11-28 setRole/banUser try/finally, 2026-07-07 hello@gradland.au, 2026-06-24 account/delete CSRF ordering) re-verified STILL OPEN today.
+> - Deploy workflow has not yet fired on a `main` push since the advisory disclosed (last 24 h are 100 % bot content commits, which don't trigger `.github/workflows/deploy.yml`). The next real-user push or PR will fail at the `npm audit --audit-level=moderate` step — same mechanism that silently masked the 2026-12-13→2026-12-18 css-what block for 6 content-only days before the merge-day sweep caught it.
+
+### Tasks added to TODO.md
+
+### Security (deploy-gate blocker — new parse5 advisory)
+- [ ] Add `"parse5": ">=8.1.1"` to the `overrides` block in `package.json:57-63` (next to the existing `yaml`/`uuid`/`postcss`/`glob`/`minimatch`/`css-what` entries), then run `npm install` to regenerate `package-lock.json`, commit both files, and verify `npm audit --audit-level=moderate` exits 0 before pushing. New HIGH-severity advisory **GHSA-wp8c-jm64-5g84** (parse5 denial of service through incorrect low-surrogate pairing, CVSS 7.5) affects 5 nodes in the tree — `cheerio@1.2.0 → parse5`, `hast-util-from-html → parse5`, `parse5-htmlparser2-tree-adapter → parse5`, `parse5-parser-stream → parse5`, direct `parse5`. Vulnerable range `>=7.0.0 <8.1.1`; the override forces all transitive copies to the patched `8.1.1+`. DO NOT run `npm audit fix --force` — that downgrades cheerio to 0.22.0 and breaks the Greenhouse/Lever/Workday/Ashby/state-gov scrapers in `scripts/scrape-au-jobs.ts`. Mirrors the 2026-12-13 `css-what` fix pattern that shipped as commit `582f6b7` [security]
+
+### Reminders (every open 2026-12-21 item still unfixed today + new parse5 blocker above)
+- 2026-12-22: **new** parse5 override item above — **SINGLE HIGHEST PRIORITY**, blocks the next real-user deploy; one-line `overrides` edit plus `npm install`.
+- 2026-12-19: 5 items at TODO lines 3646-3650 (dashboard `throw new Error()`, two fire-and-forget Supabase writes, two `edge` runtime removals) — all still unfixed.
+- 2026-12-13: resume-analyse AbortSignal pointer at TODO line 3390 — still unfixed; `grep -c 'AbortSignal.timeout' lib/resume-analyser.ts` = 0.
+- 2026-12-08: profile-avatar redundant `alt="avatar"` at `app/dashboard/page.tsx:139` + `components/Header.tsx:304` (TODO line 3354) — still unfixed.
+- 2026-12-06: pageToken validator on `/api/learn/videos` at TODO lines 3183 + 3278 — still unfixed.
+- 2026-12-04: dashboard alerts DELETE `res.ok` guard at `app/dashboard/page.tsx:305-306` (TODO line 3246); profile DELETE guard (TODO line 3247) — still unfixed.
+- 2026-12-03: HTML-entity bugs at TODO lines 3212-3213; ✕ close button missing `aria-label` at TODO line 3216 — still unfixed.
+- 2026-11-30: share-card `parseInt` NaN propagation at `app/api/interview/share-card/route.tsx:10-12` (TODO line 3129) — 22 days open; public OG image can render literal `NaN%`.
+- 2026-11-29: contact-route email subject CRLF strip (TODO line 3078); log-error empty-message guard (TODO line 3081) — still unfixed.
+- 2026-11-28: consolidated `setRole` + `banUser` try/finally + `res.ok` guard at TODO line 3033 — 24 days open, four-route sibling class.
+- 2026-07-10 (165 days): AI SDK timeout sweep at TODO lines 2982-2985.
+- 2026-07-09 (166 days): OpenAI SDK timeout sweep at TODO lines 2945-2947 + earlier (8 sites).
+- 2026-07-07 (168 days): `hello@gradland.au` → `admin@gradland.au` consistency (TODO line 3624).
+- 2026-07-04 (171 days): JSearch/ScraperAPI/Jobicy/Adzuna/Remotive `/api/jobs` timeout items — 0 `AbortSignal.timeout` occurrences in `app/api/jobs/route.ts`.
+- 2026-06-24 (181 days): `account/delete` CSRF-ordering (TODO line 3625).
