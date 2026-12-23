@@ -1,6 +1,6 @@
 # TODO — Gradland Feature Backlog
 
-**Last updated:** 2026-12-23
+**Last updated:** 2026-12-24
 **Product vision:** The definitive career platform for international IT graduates entering the Australian job market.
 **Single source of truth for:** what is done, what is next, and why.
 
@@ -9,6 +9,10 @@
 
 ---
 
+- [x] Full-text AU job sources, PR-gated visa posts & UTM tracking (wave 4) ✅ Done 2026-12-24 · Fix the 0 explicit-sponsorship gap on `/jobs`, hold AI-written visa articles for human PR review, add privacy-safe UTM campaign tracking, and clear wave 3 leftovers. No Stripe, auth, live DB or `deploy.yml` changes.
+  - Full-text AU ATS boards: expand 58 live verified Greenhouse/Ashby/Lever/SmartRecruiters boards, fetch full job descriptions across ATS sources + Lever `lists`, sentence-level `classifyWorkRights`, strip overseas false `Remote (AU)` and stale >1y listings, rotate JSearch queries with sponsorship terms, remove ACS (robots.txt), pace Workday 429s. Files: `scripts/scrape-au-jobs.ts`, `scripts/sources/**`, `lib/jobs/{classify,ingest}.ts`, `lib/sponsor-detect.ts`, `.github/workflows/scrape-jobs.yml`, `__tests__/`.
+  - PR-gated visa posts: strip push credentials from the writer in `.github/workflows/daily-career-edge.yml` and route Thursday / `[pr-pathway]` / `Visa` / unclear-pillar posts to a human-reviewed PR with MARA checklist.
+  - UTM tracking & polish: capture `?utm_source`/`?utm_campaign` post-consent as `utm:<source>/<campaign>`, add Campaign links table on `/admin/analytics` + update launch playbook §3/§7, remove 38 duplicate brand titles, fix `/career-edge` + 5 broken breadcrumb links, repair Anthropic/DeepMind/Papers With Code digest sources. Files: `app/api/track/**`, `components/{Analytics,Breadcrumb}.tsx`, `app/admin/analytics/`, `app/api/analytics/summary/`, `lib/seo.ts`, `scripts/fetch-digest.ts`, `docs/marketing/2026-12-23-launch-playbook.md`, `__tests__/`.
 - [x] Job-seeker focus, wave 1 ✅ 2026-12-23 (not committed yet) · Cut the site back to two jobs: find a suitable role, and understand the real AU IT market. Why: 23 menu links and 11 market tabs bury the core path, and several tabs show unsourced or contradictory claims (company tier rankings, invented sponsor volumes, 11% super, old 482 fees). Shorten navigation and footer, keep only evidence-backed market tabs with old `?tab=` links still resolving, correct salary, visa and graduate program copy, and move AI/dev news behind career content. Nothing is hard deleted; items needing a founder decision are listed in `docs/audits/2026-12-23-job-seeker-focus-plan.md`. Files: `lib/nav.ts`, `components/{Header,Footer,PublicHero,PersonalisedHero,SocialProof,PostsTabs}.tsx`, `messages/`, `app/page.tsx`, `app/au-insights/`, `app/dashboard/visa-tracker/`, `app/learn/`, `app/interview-prep/`, `app/sitemap.ts`, `__tests__/`.
 - [x] Retention and founder decisions D1, D2, D4, D6 (wave 2) ✅ 2026-12-23 (not committed yet) · Give job seekers a reason to come back each week. Why: the home page asks for an account before showing a job, the journal opens on AI news, and the dashboard puts applications below practice scores. Plan: `docs/audits/2026-12-23-retention-and-decisions-plan.md`. No Stripe, migration or workflow changes.
   - T1: delete the retired market tabs and components nothing imports; old `?tab=` links keep resolving. Files: `app/au-insights/*`, `components/`, `__tests__/lib/job-seeker-focus.test.ts`.
