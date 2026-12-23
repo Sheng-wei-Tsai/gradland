@@ -13,7 +13,7 @@ const PAGE_SIZE = 8;
 //
 // The brush-stroke icon mark on each chip is purely visual — kept as inline
 // SVG so it inherits currentColor and theme automatically.
-type TopicId = 'visa' | 'interviews' | 'portfolio' | 'ai' | 'lang' | 'models' | 'infra' | 'knowledge' | 'craft';
+type TopicId = 'visa' | 'jobs' | 'interviews' | 'portfolio' | 'ai' | 'lang' | 'models' | 'infra' | 'knowledge' | 'craft';
 
 interface Topic {
   id: TopicId;
@@ -29,6 +29,11 @@ const TOPICS: Topic[] = [
     id: 'visa', label: 'Visas and PR',
     mark: 'M5 4 h14 v16 h-14 z M9 9 h6 M9 14 h6',
     tags: ['Visa', 'PR Pathway', 'Visa Pathway', 'CSOL', 'ACS Assessment', 'Skills Assessment', 'State Nomination', 'Direct Entry', '186 Visa', '190 Visa'],
+  },
+  {
+    id: 'jobs', label: 'Jobs and applications',
+    mark: 'M4 8 h16 v11 h-16 z M4 12 h16 M9 8 v-3 h6 v3',
+    tags: ['Job Market', 'Job Radar', 'Job Applications', 'Resume'],
   },
   {
     id: 'interviews', label: 'Interviews and screening',

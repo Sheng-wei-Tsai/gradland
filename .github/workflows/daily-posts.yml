@@ -1,16 +1,15 @@
 name: Daily Posts
 
-# Daily content pipelines (digest, githot, ai-news, visa-news).
+# Content pipelines. Visa news runs daily because a rule change can't wait a week.
+# ai-news, githot and digest run weekly: career content comes first
+# (docs/audits/2026-12-23-retention-and-decisions-plan.md, section 3.5).
 #
 # All jobs authenticate to Claude via CLAUDE_CODE_OAUTH_TOKEN (Claude Code Pro
 # subscription). Scripts shell out to the `claude` CLI through scripts/llm-claude.ts.
 #
-# ai-news + visa-news + githot fire at 04:30 AEST (18:30 UTC).
-# digest fires at 21:00 AEST (11:00 UTC) — separate quota window.
-# Blog post lives in idle-posts.yml on its own 06:00 UTC window.
-# Diagrams live in daily-diagrams.yml on its own 12:00 UTC window.
-# Each category gets its own Claude Pro 5-hour quota window so all four
-# user-facing categories (blog, diagram, news, githot) post every day.
+# Each job checks which cron fired. If you change a cron line, change the
+# matching `if:` too, or the job silently stops running
+# (__tests__/scripts/content-schedules.test.ts checks this).
 #
 # Fallback: if Claude Pro quota is exhausted mid-run, scripts/llm-claude.ts
 # automatically falls back to the GitHub Models API (Copilot Pro+ rate
@@ -18,8 +17,9 @@ name: Daily Posts
 
 on:
   schedule:
-    - cron: '30 18 * * *'   # 04:30 AEST — ai-news + visa-news + githot
-    - cron: '0 11 * * *'    # 21:00 AEST — digest (its own quota window)
+    - cron: '30 18 * * *'   # daily, 04:30 AEST: visa-news
+    - cron: '45 18 * * 6'   # Saturday UTC, Sunday 04:45 AEST: ai-news + githot
+    - cron: '0 11 * * 0'    # Sunday, 21:00 AEST: digest
   workflow_dispatch:
 
 permissions:
@@ -32,7 +32,7 @@ concurrency:
 
 jobs:
   ai-news:
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '30 18 * * *'
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '45 18 * * 6'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -114,7 +114,7 @@ jobs:
           exit $EXIT
 
   githot:
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '30 18 * * *'
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '45 18 * * 6'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -156,7 +156,7 @@ jobs:
           exit $EXIT
 
   digest:
-    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 11 * * *'
+    if: github.event_name == 'workflow_dispatch' || github.event.schedule == '0 11 * * 0'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

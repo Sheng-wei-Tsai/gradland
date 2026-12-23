@@ -51,6 +51,12 @@ beforeEach(() => {
 });
 
 describe('GET /api/jobs', () => {
+  it('matches either word in "cloud|devops", and still needs every other word', async () => {
+    await GET(req({ q: 'cloud|devops engineer' }));
+    expect(has('or', 'title.ilike.%cloud%,company.ilike.%cloud%,title.ilike.%devops%,company.ilike.%devops%')).toBe(true);
+    expect(has('or', 'title.ilike.%engineer%,company.ilike.%engineer%')).toBe(true);
+  });
+
   it('returns newest-first jobs with an exact total and last-updated time', async () => {
     const res = await GET(req());
     expect(res.status).toBe(200);

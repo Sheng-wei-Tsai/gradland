@@ -1,7 +1,11 @@
-import { Metadata } from 'next';
+import { pageMetadata } from '@/lib/seo';
 import TamaSection from '@/components/tama/TamaSection';
 
-export const metadata: Metadata = { title: 'About — Henry Tsai' };
+export const metadata = pageMetadata({
+  title: 'About Henry Tsai, Who Builds Gradland',
+  description: 'Henry Tsai came from Taiwan to study in Brisbane and now builds Gradland: Australian IT jobs you can filter by work rights, and job market figures with sources.',
+  path: '/about',
+});
 
 const stack = [
   'TypeScript', 'React', 'Next.js', 'React Native',

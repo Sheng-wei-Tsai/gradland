@@ -112,7 +112,7 @@ export default function DiagramsPageClient({ dailyDiagrams, starterDiagrams }: P
           Visual System Design
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.55, maxWidth: '52ch' }}>
-          Software engineering concepts explained with clean editorial schematics — updated daily.
+          Software engineering concepts explained with clean editorial schematics. New ones each week.
         </p>
       </div>
 

@@ -4,7 +4,7 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Career Edge — Gradland',
-  description: 'Daily deep-dives on AI in IT careers — what AU employers actually want, how to close the gap, and the 485→PR pathway for international graduates.',
+  description: 'Resume, interview and visa guides for international IT graduates looking for work in Australia, with sources.',
 };
 
 export default function PostsCareerEdgePage() {

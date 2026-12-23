@@ -29,7 +29,7 @@ export default function PostsClaudeCodeNewsPage() {
           Claude Code news
         </h2>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.98rem', lineHeight: 1.55, maxWidth: '640px' }}>
-          Daily summaries of Claude / Anthropic announcements, new Claude Code docs pages, and research notes — pulled straight from official sources.
+          Weekly summaries of Claude / Anthropic announcements, new Claude Code docs pages, and research notes — pulled straight from official sources.
         </p>
         <div style={{
           marginTop: '1rem',
@@ -57,7 +57,7 @@ export default function PostsClaudeCodeNewsPage() {
           textAlign: 'center',
           color: 'var(--text-muted)',
         }}>
-          No news items yet. The daily fetcher posts here as Anthropic and Claude Code ship updates.
+          No news items yet. New summaries appear here as Anthropic and Claude Code ship updates.
         </div>
       ) : (
         <BlogList posts={news} tags={[]} />

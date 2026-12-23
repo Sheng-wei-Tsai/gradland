@@ -2,7 +2,8 @@
 # Runs in background when a Claude Code session ends in this project.
 # Two-phase dispatch using Claude Code Pro quota (no ANTHROPIC_API_KEY):
 #
-#   60 min idle → dispatch idle-posts.yml FIRST (quick, light quota use)
+#   60 min idle → dispatch idle-posts.yml FIRST (quick, light quota use), only
+#                 when a post is due: at most twice a week, 3 days apart
 #   90 min idle → dispatch autonomous-loop.yml (heavier Opus+Sonnet work)
 #
 # Post fires first so it always gets quota before the loop can exhaust it.
@@ -17,6 +18,9 @@ REPO="Sheng-wei-Tsai/gradland"
 PID_FILE="$HOME/.claude/idle-trigger-gradland.pid"
 LOG="$HOME/.claude/idle-trigger.log"
 IDLE_MINUTES=60
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+POST_STAMP="$HOME/.claude/idle-posts-last-dispatch"
+POST_GAP_SECONDS=$(( 3 * 24 * 60 * 60 ))
 
 echo $$ > "$PID_FILE"
 
@@ -48,16 +52,21 @@ if [ -f "$PID_FILE" ] && [ "$(cat "$PID_FILE")" = "$$" ]; then
     exit 0
   fi
 
-  # Phase 1: dispatch daily post FIRST — light quota use, must run before loop
-  POST_COUNT=$(gh api "repos/${REPO}/git/trees/main" --jq '.tree[] | select(.path == "content/posts") | .sha' --silent 2>/dev/null | \
-    xargs -I{} gh api "repos/${REPO}/git/trees/{}" --jq "[.tree[].path | select(startswith(\"${TODAY}\"))] | length" --silent 2>/dev/null || echo "0")
-  if [ "${POST_COUNT:-0}" -gt "0" ]; then
-    echo "[idle-trigger $(date -u)] Post for ${TODAY} already exists — skipping idle-posts" >> "$LOG"
+  # Phase 1: dispatch the blog post FIRST — light quota use, must run before loop
+  # Two checks: what is published on main, and when this Mac last asked. The second
+  # stops a run that publishes nothing from being dispatched again every day.
+  LAST_DISPATCH=$(tr -cd '0-9' < "$POST_STAMP" 2>/dev/null)
+  if [ $(( $(date +%s) - ${LAST_DISPATCH:-0} )) -lt "$POST_GAP_SECONDS" ]; then
+    echo "[idle-trigger $(date -u)] Dispatched idle-posts within the last 3 days — skipping" >> "$LOG"
+  elif ! POSTS=$(gh api "repos/${REPO}/contents/content/posts?ref=main" --jq '.[].name' 2>/dev/null) || [ -z "$POSTS" ]; then
+    echo "[idle-trigger $(date -u)] Could not list published posts — skipping idle-posts" >> "$LOG"
+  elif ! REASON=$(printf '%s\n' "$POSTS" | bash "$SCRIPT_DIR/idle-posts-due.sh"); then
+    echo "[idle-trigger $(date -u)] Skipping idle-posts: ${REASON}" >> "$LOG"
   else
     echo "[idle-trigger $(date -u)] Dispatching idle-posts for ${TODAY}" >> "$LOG"
-    gh workflow run idle-posts.yml \
-      --repo "$REPO" \
-      >> "$LOG" 2>&1
+    if gh workflow run idle-posts.yml --repo "$REPO" >> "$LOG" 2>&1; then
+      date +%s > "$POST_STAMP"
+    fi
   fi
 
   # Phase 2: wait 30 more minutes then dispatch autonomous loop (heavier)

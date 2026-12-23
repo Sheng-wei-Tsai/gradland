@@ -238,10 +238,10 @@ export default function JobsPage() {
   let lastGroup = '';
 
   return (
-    <div className="guide-page">
+    <div className="guide-page jobs-page">
       <SectionIntro title="IT jobs in Australia" scene="sail">
-        Start with a place you’d like to call home. Check each role’s work rights before you apply.
-        {' '}{user ? <Link href="/dashboard">Saved jobs →</Link> : <Link href="/login">Sign in to save your shortlist.</Link>}
+        <span className="jobs-lead">Start with a place you’d like to call home. Check each role’s work rights before you apply. </span>
+        {user ? <Link href="/dashboard">Saved jobs →</Link> : <Link href="/login">Sign in to save your shortlist.</Link>}
       </SectionIntro>
 
       {filters && <JobFilters filters={filters} onChange={setFilters} busy={status === 'loading'} />}
@@ -251,19 +251,19 @@ export default function JobsPage() {
       </div>
 
       {status === 'ready' && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
-          <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+        <div className="jobs-results">
+          <div>
             <strong style={{ color: 'var(--text-primary)' }}>{total.toLocaleString('en-AU')}</strong> jobs
             {updated && <> · updated {updated}</>}
-            <p className="jobs-new">
-              {newSince && newCount !== null && newSinceLabel(newCount, newSince)}
-              {(onlyNew || !!newCount) && (
-                <button type="button" onClick={() => setOnlyNew(!onlyNew)}>{onlyNew ? 'Show all jobs' : 'Show only these'}</button>
-              )}
-            </p>
           </div>
+          <p className="jobs-new">
+            {newSince && newCount !== null && newSinceLabel(newCount, newSince)}
+            {(onlyNew || !!newCount) && (
+              <button type="button" onClick={() => setOnlyNew(!onlyNew)}>{onlyNew ? 'Show all jobs' : 'Show only these'}</button>
+            )}
+          </p>
           {alertSaved
-            ? <span style={{ fontSize: '0.82rem', color: 'var(--jade)' }}>✓ Search saved</span>
+            ? <span className="jobs-saved">✓ Search saved</span>
             : <button type="button" onClick={onSaveSearch} className="job-util-btn">
                 Save this search
               </button>}
@@ -308,7 +308,7 @@ export default function JobsPage() {
             return (
               <div key={job.id}>
                 {heading && (
-                  <h2 style={{ fontSize: '0.78rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: 'var(--text-muted)', margin: '0.9rem 0 0.6rem' }}>
+                  <h2 className="jobs-day">
                     {heading}
                   </h2>
                 )}

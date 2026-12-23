@@ -4,7 +4,7 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'AI News — Gradland',
-  description: 'Daily AI news from Anthropic, OpenAI, and Google — enriched with developer context.',
+  description: 'Weekly AI news from Anthropic, OpenAI, and Google — enriched with developer context.',
 };
 
 export default function PostsAINewsPage() {
