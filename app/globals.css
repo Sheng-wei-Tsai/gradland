@@ -3091,3 +3091,237 @@ article.githot-issue blockquote:has(> ol:only-child) {
     top: -1.8rem;
   }
 }
+
+/* Job outcomes: confirmed applications, work-rights notes, saved-search tracker */
+.job-rights-note,
+.job-legacy-note,
+.job-stage-history {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  line-height: 1.55;
+  margin: 0.45rem 0 0;
+}
+.job-track-card {
+  background: var(--warm-white);
+  border: 1px solid var(--parchment);
+  border-radius: 14px;
+  padding: 1.2rem 1.4rem;
+}
+.job-track-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.job-track-controls select {
+  min-height: 44px;
+  border: 1px solid var(--parchment);
+  border-radius: 99px;
+  background: var(--warm-white);
+  color: var(--text-secondary);
+  padding: 0.3rem 0.7rem;
+}
+.job-confirm-sheet,
+.job-confirm-banner {
+  position: fixed;
+  left: 50%;
+  bottom: 1.25rem;
+  transform: translateX(-50%);
+  z-index: 1000;
+  width: min(36rem, calc(100vw - 1.5rem));
+  background: var(--warm-white);
+  border: 1px solid var(--parchment);
+  border-radius: 16px;
+  padding: 1rem 1.1rem;
+  box-shadow: var(--panel-shadow);
+}
+.job-confirm-sheet h2 {
+  font-family: var(--font-lora), serif;
+  font-size: 1.05rem;
+  color: var(--brown-dark);
+  margin: 0 0 0.45rem;
+}
+.job-confirm-sheet p,
+.job-confirm-banner {
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+.job-confirm-actions,
+.job-confirm-banner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.hero-skip-blocker {
+  background: none;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  cursor: pointer;
+  padding: 0;
+  min-height: 44px;
+}
+.hero-skip-blocker:focus-visible,
+.job-confirm-sheet button:focus-visible,
+.job-confirm-banner button:focus-visible {
+  outline: 2px solid var(--terracotta);
+  outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  .job-track-card { padding: 1.05rem 1.1rem; }
+  .job-confirm-sheet,
+  .job-confirm-banner { bottom: 5.5rem; }
+  .job-track-controls { width: 100%; }
+}
+
+/* Career-help network, stories, and sourced landscape */
+.network-page {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 1.5rem 4rem;
+}
+.network-help-nav,
+.network-status-row,
+.network-tabs,
+.network-landscape-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0 0 1.1rem;
+}
+.network-help-nav a,
+.network-landscape a,
+.network-job-context a,
+.network-status-row a {
+  color: var(--jade);
+  font-weight: 600;
+}
+.network-join-link {
+  display: inline-block;
+  padding: 0.65rem 1.2rem;
+  background: var(--ink);
+  color: var(--cream);
+  font-weight: 700;
+  border-radius: 8px;
+  text-decoration: none;
+}
+.network-join-link:hover { background: var(--jade); }
+.network-active-pill {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 0.25em 0.75em;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--jade) 10%, transparent);
+  color: var(--jade);
+  border: 1px solid color-mix(in srgb, var(--jade) 30%, transparent);
+}
+.network-job-context,
+.network-safe-box,
+.network-landscape article,
+.network-story-form,
+.network-card {
+  background: var(--warm-white);
+  border: 1px solid var(--parchment);
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+  margin-bottom: 1rem;
+}
+.network-kicker {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 0 0 0.35rem;
+}
+.network-help-steps {
+  padding-left: 1.2rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+.network-landscape h2,
+.network-landscape h3,
+.network-job-context h2,
+.network-card h3 {
+  font-family: var(--font-lora), serif;
+  color: var(--brown-dark);
+}
+.network-landscape-lead,
+.network-landscape-limit,
+.network-quote,
+.network-compose-note {
+  color: var(--text-secondary);
+  line-height: 1.55;
+  font-size: 0.88rem;
+}
+.network-story-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.network-story-form input,
+.network-story-form select,
+.network-story-form textarea,
+.network-filters input,
+.network-filters select {
+  min-height: 44px;
+}
+.network-consent {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  font-size: 0.88rem;
+}
+.network-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 1rem;
+}
+.network-compose-head,
+.network-compose-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+.network-compose-title {
+  font-family: var(--font-lora), serif;
+  font-weight: 700;
+  color: var(--ink);
+}
+.network-compose-to { font-size: 0.82rem; color: var(--text-muted); }
+.network-send-ok { color: var(--jade); font-weight: 600; }
+.network-send-error { color: var(--vermilion); }
+.network-job-missing { color: var(--text-secondary); }
+@media (max-width: 640px) {
+  .network-page { padding: 0 1rem 5.5rem; }
+  .network-help-nav a,
+  .network-join-link,
+  .network-story-form button,
+  .network-card button {
+    min-height: 44px;
+  }
+}
+.network-status-row .network-join-link { color: var(--cream); }
+.network-page section { overflow-wrap: anywhere; }
+.network-page section p { line-height: 1.6; margin-block: .5rem 1rem; }
+.network-story-form button, .network-card button {
+  background: var(--jade); color: var(--warm-white); border: var(--panel-border);
+  padding: .65rem 1rem; border-radius: 1.5rem; font: inherit; cursor: pointer;
+}
+.network-story-form textarea { min-height: 8rem; }
+.network-tabs button { min-height: 44px; }
+.job-track-controls { margin-top: .75rem; gap: .75rem; }
+.job-track-controls label:not(.visually-hidden) { display: grid; gap: .25rem; font-size: .83rem; }
+.job-track-controls input { background: var(--warm-white); border: var(--panel-border); color: var(--ink); padding: .5rem .8rem; border-radius: 1.5rem; min-height: 44px; }
+@media (max-width: 640px) {
+  .job-track-controls :is(select,input,label:not(.visually-hidden)) { width: 100%; min-width: 0; }
+  .job-detail-modal-actions { flex-wrap: wrap; }
+  :is(.job-card,.job-detail-modal-actions) :is(.job-btn-cover,.job-btn-save) { flex: 1 1 45%; min-height: 44px; }
+  .job-detail-modal-actions .job-apply-link { flex-basis: 100% !important; }
+  .job-confirm-actions .job-apply-link { order: 0; }
+}

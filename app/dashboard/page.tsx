@@ -9,9 +9,26 @@ import EIcon from '@/components/icons/EIcon';
 import { ReadinessPanel, useReadiness } from '@/components/ReadinessScore';
 import GettingStartedChecklist from '@/components/GettingStartedChecklist';
 import type { User } from '@supabase/supabase-js';
-import { supabase, type SavedJob, type JobApplication } from '@/lib/supabase';
+import { supabase, type SavedJob } from '@/lib/supabase';
+import {
+  APPLICATION_SELECT_FULL,
+  APPLICATION_SELECT_LEGACY,
+  APPLICATION_STATUSES,
+  NETWORK_RESULTS,
+  FIT_LABELS,
+  ROLE_FITS,
+  STATUS_LABELS,
+  applicationStats,
+  networkHrefForJob,
+  normaliseApplication,
+  type ApplicationRow,
+  type ApplicationStatus,
+  type RoleFit,
+  type TrackedApplication,
+} from '@/lib/jobs/applications';
+import { describeSavedSearch, savedSearchHref, type SavedSearchRecord } from '@/lib/jobs/saved-search';
 
-interface JobAlert {
+interface JobAlert extends SavedSearchRecord {
   id: string;
   keywords: string;
   location: string;
@@ -20,7 +37,6 @@ interface JobAlert {
   created_at: string;
 }
 
-// Maps onboarding_role → interview prep path slug
 const ROLE_TO_PREP: Record<string, string> = {
   'frontend':      'junior-frontend',
   'fullstack':     'junior-fullstack',
@@ -31,7 +47,6 @@ const ROLE_TO_PREP: Record<string, string> = {
   'qa':            'qa-engineer',
 };
 
-// Maps job title keywords → nearest interview prep role
 function inferPrepRole(title: string): string {
   const t = title.toLowerCase();
   if (t.includes('devops') || t.includes('cloud') || t.includes('infrastructure')) return 'devops-cloud';
@@ -47,12 +62,18 @@ const STATUS_COLORS: Record<string, string> = {
   applied:   'var(--terracotta)',
   interview: 'var(--gold)',
   offer:     'var(--jade)',
+  accepted:  'var(--jade)',
+  started:   'var(--jade)',
   rejected:  'var(--vermilion)',
   withdrawn: 'var(--text-muted)',
 };
-const STATUS_LABELS: Record<string, string> = {
-  applied: 'Applied', interview: 'Interview', offer: 'Offer', rejected: 'Rejected', withdrawn: 'Withdrawn',
-};
+
+function formatDay(iso: string | null): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+}
 
 export default function DashboardPage() {
   const { user, loading, reopenOnboarding } = useAuth();
@@ -71,7 +92,7 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [savedJobs, setSavedJobs]         = useState<SavedJob[]>([]);
-  const [applications, setApplications]   = useState<JobApplication[]>([]);
+  const [applications, setApplications]   = useState<TrackedApplication[]>([]);
   const [alerts, setAlerts]               = useState<JobAlert[]>([]);
   const [activeTab, setActiveTab]         = useState<'saved' | 'applications' | 'alerts'>('saved');
   const [dataLoading, setDataLoading]     = useState(true);
@@ -82,11 +103,23 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
   const [hasSkills, setHasSkills]               = useState(false);
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('tab') === 'applications') setActiveTab('applications');
     let current = true;
+    const loadApps = async () => {
+      const full = await supabase.from('job_applications').select(APPLICATION_SELECT_FULL).eq('user_id', user.id).order('applied_at', { ascending: false }).limit(200);
+      if (!full.error) return full;
+      return supabase.from('job_applications').select(APPLICATION_SELECT_LEGACY).eq('user_id', user.id).order('applied_at', { ascending: false }).limit(200);
+    };
+    const loadAlerts = async () => {
+      const full = await supabase.from('job_alerts').select('id,keywords,location,full_time,frequency,created_at,filters,entry,rights,employment_type,remote,posted_days,salary_min,sort').eq('user_id', user.id).order('created_at', { ascending: false }).limit(50);
+      if (!full.error) return full;
+      return supabase.from('job_alerts').select('id,keywords,location,full_time,frequency,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(50);
+    };
+
     Promise.all([
       supabase.from('saved_jobs').select('id,job_id,title,company,location,salary,url').eq('user_id', user.id).order('created_at', { ascending: false }).limit(200),
-      supabase.from('job_applications').select('id,job_id,title,company,url,status,applied_at').eq('user_id', user.id).order('applied_at', { ascending: false }).limit(200),
-      supabase.from('job_alerts').select('id,keywords,location,full_time,frequency,created_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(50),
+      loadApps(),
+      loadAlerts(),
       supabase.from('profiles').select('onboarding_role, onboarding_completed').eq('id', user.id).maybeSingle(),
       supabase.from('resume_analyses').select('id').eq('user_id', user.id).limit(1).maybeSingle(),
       supabase.from('skill_progress').select('id').eq('user_id', user.id).limit(1).maybeSingle(),
@@ -95,8 +128,8 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
       if (results.some(result => result.error)) throw new Error();
       const [saved, apps, alts, profile, resume, skills] = results;
       setSavedJobs((saved.data ?? []) as unknown as SavedJob[]);
-      setApplications((apps.data ?? []) as unknown as JobApplication[]);
-      setAlerts(alts.data ?? []);
+      setApplications(((apps.data ?? []) as ApplicationRow[]).map(normaliseApplication));
+      setAlerts((alts.data ?? []) as JobAlert[]);
       setOnboardingRole(profile.data?.onboarding_role ?? null);
       setOnboardingDone(profile.data?.onboarding_completed ?? false);
       setHasResume(!!resume.data);
@@ -113,30 +146,47 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
     setSavedJobs(prev => prev.filter(j => j.job_id !== jobId));
   };
 
-  const addToTracker = async (job: SavedJob) => {
-    const alreadyTracked = applications.some(a => a.job_id === job.job_id);
+  const confirmSaved = async (job: SavedJob) => {
+    const alreadyTracked = applications.some(a => a.jobId === job.job_id && a.confirmed);
     if (alreadyTracked) return;
     setActionError(null);
-    const { data, error } = await supabase.from('job_applications').insert({
-      user_id: user.id, job_id: job.job_id,
-      title: job.title, company: job.company, url: job.url, status: 'applied',
-    }).select('id,job_id,title,company,url,status,applied_at').maybeSingle();
-    if (error || !data) { setActionError('Could not add job to tracker. Please try again.'); return; }
-    setApplications(prev => [data as unknown as JobApplication, ...prev]);
+    try {
+      const res = await fetch('/api/dashboard/applications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          confirm: true, job_id: job.job_id, title: job.title, company: job.company, url: job.url, source: null,
+        }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body?.application) throw new Error();
+      setApplications(prev => {
+        const next = prev.filter(a => a.jobId !== job.job_id);
+        return [body.application as TrackedApplication, ...next];
+      });
+    } catch {
+      setActionError('Could not confirm the application. Please try again.');
+    }
   };
 
-  const updateStatus = async (appId: string, status: JobApplication['status']) => {
+  const patchApplication = async (id: string, payload: Record<string, unknown>) => {
     setActionError(null);
-    const { error } = await supabase.from('job_applications')
-      .update({ status, updated_at: new Date().toISOString() })
-      .eq('id', appId)
-      .eq('user_id', user.id);
-    if (error) { setActionError('Could not update application status. Please try again.'); return; }
-    setApplications(prev => prev.map(a => a.id === appId ? { ...a, status } : a));
+    try {
+      const res = await fetch('/api/dashboard/applications', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, ...payload }),
+      });
+      const body = await res.json().catch(() => null);
+      if (!res.ok || !body?.application) throw new Error();
+      setApplications(prev => prev.map(a => a.id === id ? body.application as TrackedApplication : a));
+    } catch {
+      setActionError('Could not update application. Please try again.');
+    }
   };
 
+  const stats = applicationStats(applications);
   const hasJob = applications.length > 0 || savedJobs.length > 0;
-  // Interview sessions aren't tracked, so they don't gate completion.
   const showChecklist = !(onboardingDone && hasResume && hasSkills && hasJob);
   const boost = readiness.data?.boostAction;
   const inChecklist = showChecklist && (boost?.href === '/interview-prep' ||
@@ -180,9 +230,11 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
           <dl className="overview-stats">
             {[
               { label: 'Saved Jobs', value: savedJobs.length },
-              { label: 'Applications', value: applications.length },
-              { label: 'Interviews', value: applications.filter(a => a.status === 'interview').length },
-              { label: 'Offers', value: applications.filter(a => a.status === 'offer').length },
+              { label: 'Confirmed applications', value: stats.confirmed },
+              { label: 'Unconfirmed', value: stats.unconfirmed },
+              { label: 'Interviewed', value: stats.everInterviewed },
+              { label: 'Offers', value: stats.everOffered },
+              { label: 'Started', value: stats.everStarted },
             ].map(stat => (
               <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value}</dd></div>
             ))}
@@ -210,7 +262,7 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
             {([
               ['saved', 'Saved', savedJobs.length],
               ['applications', 'Applications', applications.length],
-              ['alerts', 'Alerts', alerts.length],
+              ['alerts', 'Saved searches', alerts.length],
             ] as const).map(([tab, label, count]) => (
               <button key={tab} aria-pressed={activeTab === tab} onClick={() => setActiveTab(tab)}>
                 {label} ({count})
@@ -224,7 +276,6 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
             </div>
           )}
 
-          {/* Saved Jobs Tab */}
           {activeTab === 'saved' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', paddingBottom: '4rem' }}>
               {savedJobs.length === 0 ? (
@@ -252,7 +303,7 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
                   </Link>
                 </div>
               ) : savedJobs.map(job => (
-                <div key={job.id} style={{ background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '14px', padding: '1.2rem 1.4rem' }}>
+                <div key={job.id} className="job-track-card">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
                     <div>
                       <h3 style={{ fontFamily: 'var(--font-lora), serif', fontSize: '1rem', fontWeight: 600, color: 'var(--brown-dark)', marginBottom: '0.25rem' }}>
@@ -264,31 +315,20 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
                     </div>
                     <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
                       {(() => {
-                        const alreadyTracked = applications.some(a => a.job_id === job.job_id);
+                        const alreadyTracked = applications.some(a => a.jobId === job.job_id && a.confirmed);
                         return (
                           <button
                             type="button"
                             disabled={alreadyTracked}
-                            onClick={() => addToTracker(job)}
-                            style={{
-                              padding: '0.35rem 0.8rem', borderRadius: '99px',
-                              border: '1px solid var(--parchment)',
-                              background: alreadyTracked ? 'var(--cream)' : 'var(--warm-white)',
-                              fontSize: '0.8rem',
-                              cursor: alreadyTracked ? 'default' : 'pointer',
-                              color: alreadyTracked ? 'var(--jade)' : 'var(--text-secondary)',
-                              fontWeight: alreadyTracked ? 600 : 400,
-                            }}
+                            onClick={() => confirmSaved(job)}
+                            className="job-util-btn"
                           >
-                            {alreadyTracked ? 'Tracked ✓' : '+ Track'}
+                            {alreadyTracked ? 'Confirmed ✓' : 'Confirm submitted'}
                           </button>
                         );
                       })()}
-                      <a href={job.url} target="_blank" rel="noopener noreferrer" style={{
-                        padding: '0.35rem 0.8rem', borderRadius: '99px',
-                        background: 'var(--ink)', color: 'var(--cream)',
-                        fontSize: '0.8rem', textDecoration: 'none',
-                      }}>Apply →</a>
+                      <a href={job.url} target="_blank" rel="noopener noreferrer" className="job-apply-link">Apply →</a>
+                      <Link href={networkHrefForJob(job.job_id)} className="job-util-btn">Ask about this role</Link>
                       <button onClick={() => unsaveJob(job.job_id)} style={{
                         padding: '0.35rem 0.8rem', borderRadius: '99px',
                         border: 'var(--panel-border)', background: 'var(--cream)',
@@ -301,7 +341,6 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
             </div>
           )}
 
-          {/* Alerts Tab */}
           {activeTab === 'alerts' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', paddingBottom: '4rem' }}>
               {alerts.length === 0 ? (
@@ -309,25 +348,25 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
                   <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}><EIcon name="bell" size={36} /></div>
                   <p style={{ fontFamily: 'var(--font-lora), serif', fontWeight: 600, color: 'var(--brown-dark)', fontSize: '1rem', marginBottom: '0.4rem' }}>No saved searches yet</p>
                   <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', maxWidth: '38ch', margin: '0 auto 1.2rem' }}>
-                    Search for jobs and click <strong>"Save this search"</strong> to get notified about new listings that match.
+                    Search for jobs and click <strong>"Save this search"</strong> to keep the same filters for later. This stores the search; it does not send email.
                   </p>
                   <Link href="/jobs" style={{ padding: '0.55rem 1.3rem', borderRadius: '99px', background: 'var(--ink)', color: 'var(--cream)', fontSize: '0.9rem', fontWeight: 600, textDecoration: 'none' }}>
                     Go to job search →
                   </Link>
                 </div>
               ) : alerts.map(alert => (
-                <div key={alert.id} style={{ background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '14px', padding: '1.2rem 1.4rem' }}>
+                <div key={alert.id} className="job-track-card">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
                     <div>
                       <h3 style={{ fontFamily: 'var(--font-lora), serif', fontSize: '1rem', fontWeight: 600, color: 'var(--brown-dark)', marginBottom: '0.25rem' }}>
                         {alert.keywords}
                       </h3>
                       <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
-                        {alert.location}{alert.full_time ? ' · Full-time' : ''} · {alert.frequency}
+                        {describeSavedSearch(alert)}
                       </p>
                     </div>
                     <div style={{ display: 'flex', gap: '0.5rem' }}>
-                      <Link href={`/jobs?keywords=${encodeURIComponent(alert.keywords)}&location=${encodeURIComponent(alert.location)}`}
+                      <Link href={savedSearchHref(alert)}
                         style={{ padding: '0.35rem 0.8rem', borderRadius: '99px', background: 'var(--parchment)', color: 'var(--text-secondary)', fontSize: '0.8rem', textDecoration: 'none' }}>
                         Search
                       </Link>
@@ -353,41 +392,77 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
             </div>
           )}
 
-          {/* Applications Tab */}
           {activeTab === 'applications' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', paddingBottom: '4rem' }}>
+              {stats.unconfirmed > 0 && (
+                <p className="job-legacy-note">
+                  Rows saved before confirmation was required are marked unconfirmed. Confirm only if you submitted the application. Interview is kept after a later offer or rejection, and is never inferred from a later stage.
+                </p>
+              )}
               {applications.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '2.5rem 1.5rem', background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '16px' }}>
                   <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}><EIcon name="briefcase" size={36} /></div>
                   <p style={{ fontFamily: 'var(--font-lora), serif', fontWeight: 600, color: 'var(--brown-dark)', fontSize: '1rem', marginBottom: '0.4rem' }}>No applications yet</p>
                   <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', maxWidth: '40ch', margin: '0 auto 1.2rem' }}>
-                    Save a job from the listings, then click <strong>"+ Track"</strong> to move it here and track your application status.
+                    Open a listing, submit on the employer page, then confirm here. Later stages stay on the same record.
                   </p>
                   <Link href="/jobs" style={{ padding: '0.55rem 1.3rem', borderRadius: '99px', background: 'var(--ink)', color: 'var(--cream)', fontSize: '0.9rem', fontWeight: 600, textDecoration: 'none' }}>
                     Find jobs to apply →
                   </Link>
                 </div>
               ) : applications.map(app => (
-                <div key={app.id} style={{ background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '14px', padding: '1.2rem 1.4rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+                <article key={app.id} className="job-track-card">
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
                     <div>
                       <h3 style={{ fontFamily: 'var(--font-lora), serif', fontSize: '1rem', fontWeight: 600, color: 'var(--brown-dark)', marginBottom: '0.2rem' }}>
                         {app.title}
                       </h3>
                       <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-                        {app.company} · Applied {new Date(app.applied_at).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}
+                        {app.company}
+                        {app.source ? ` · ${app.source}` : ''}
+                        {` · ${FIT_LABELS[app.roleFit]}`}
+                      </p>
+                      <p className="job-stage-history">
+                        {app.legacyUnconfirmed ? 'Unconfirmed legacy record' : 'Confirmed submission'}
+                        {app.confirmed && formatDay(app.appliedAt) ? ` · applied ${formatDay(app.appliedAt)}` : ''}
+                        {app.interviewRecorded ? ` · interviewed${formatDay(app.interviewAt) ? ` ${formatDay(app.interviewAt)}` : ''}` : ' · interview not recorded'}
+                        {app.everOffered ? ` · offer${formatDay(app.offerAt) ? ` ${formatDay(app.offerAt)}` : ''}` : ''}
+                        {app.everAccepted ? ` · accepted${formatDay(app.acceptedAt) ? ` ${formatDay(app.acceptedAt)}` : ''}` : ''}
+                        {app.everStarted ? ` · started${formatDay(app.startedAt) ? ` ${formatDay(app.startedAt)}` : ''}` : ''}
                       </p>
                     </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      <select value={app.status} onChange={e => updateStatus(app.id, e.target.value as JobApplication['status'])} aria-label={`Status for ${app.title} at ${app.company}`} style={{
+                    <div className="job-track-controls">
+                      {app.legacyUnconfirmed && (
+                        <button type="button" className="job-util-btn" onClick={() => patchApplication(app.id, { confirm: true })}>
+                          Confirm submitted
+                        </button>
+                      )}
+                      <label className="visually-hidden" htmlFor={`status-${app.id}`}>Status for {app.title} at {app.company}</label>
+                      <select id={`status-${app.id}`} value={app.status} onChange={e => patchApplication(app.id, { status: e.target.value as ApplicationStatus })} aria-label={`Status for ${app.title} at ${app.company}`} style={{
                         padding: '0.3rem 0.7rem', borderRadius: '99px',
                         border: `1.5px solid ${STATUS_COLORS[app.status]}`,
                         color: STATUS_COLORS[app.status], fontWeight: 600,
                         fontSize: '0.82rem', background: 'var(--warm-white)', cursor: 'pointer',
                       }}>
-                        {Object.entries(STATUS_LABELS).map(([val, label]) => (
-                          <option key={val} value={val}>{label}</option>
+                        {APPLICATION_STATUSES.map(val => (
+                          <option key={val} value={val}>{STATUS_LABELS[val]}</option>
                         ))}
+                      </select>
+                      <label>Networking outcome
+                        <select value={app.networkResult} onChange={e => patchApplication(app.id, { networking_result: e.target.value })}>
+                          {Object.entries(NETWORK_RESULTS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+                        </select>
+                      </label>
+                      <label>How you found it
+                        <input key={app.source ?? ''} defaultValue={app.source ?? ''} maxLength={80}
+                          placeholder="e.g. alumni, job board" onBlur={e => {
+                            const source = e.target.value.trim();
+                            if (source !== (app.source ?? '')) void patchApplication(app.id, { source });
+                          }} />
+                      </label>
+                      <label className="visually-hidden" htmlFor={`fit-${app.id}`}>Role fit for {app.title}</label>
+                      <select id={`fit-${app.id}`} value={app.roleFit} onChange={e => patchApplication(app.id, { role_fit: e.target.value as RoleFit })} aria-label={`Role fit for ${app.title}`}>
+                        {ROLE_FITS.map(fit => <option key={fit} value={fit}>{FIT_LABELS[fit]}</option>)}
                       </select>
                       {app.status === 'interview' && (
                         <Link href={`/interview-prep/${inferPrepRole(app.title)}`}
@@ -395,6 +470,12 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
                           <EIcon name="target" /> Prep for interview
                         </Link>
                       )}
+                      {(app.status === 'rejected' || app.status === 'withdrawn') && (
+                        <button type="button" className="job-util-btn" onClick={() => patchApplication(app.id, { status: 'applied' })}>
+                          Recover to applied
+                        </button>
+                      )}
+                      <Link href={networkHrefForJob(app.jobId)} className="job-util-btn">Ask about this role</Link>
                       <a href={app.url} target="_blank" rel="noopener noreferrer" style={{
                         padding: '0.3rem 0.7rem', borderRadius: '99px',
                         background: 'var(--parchment)', color: 'var(--text-secondary)',
@@ -402,7 +483,7 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
                       }}>View</a>
                     </div>
                   </div>
-                </div>
+                </article>
               ))}
             </div>
           )}

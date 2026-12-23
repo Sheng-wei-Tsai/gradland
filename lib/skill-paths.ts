@@ -63,10 +63,10 @@ const frontendPath: SkillPath = {
   id:          'junior-frontend',
   title:       'Junior Frontend Developer',
   emoji:       '🎨',
-  description: 'Build beautiful, interactive web interfaces. The most in-demand entry-level path in Australia right now.',
+  description: 'Build interactive web interfaces and practise explaining the UI decisions in a small project.',
   timeline:    '16 weeks',
-  avgSalary:   'AUD $65,000–$85,000',
-  demand:      'Very High',
+  avgSalary:   'Check current salary sources',
+  demand:      'Medium',
   phases: [
     {
       id:       'phase-1',
@@ -106,7 +106,7 @@ const frontendPath: SkillPath = {
           id: 'css-layout',
           name: 'CSS Layout (Flexbox + Grid)',
           description: 'The two modern systems for arranging elements on a page. Essential for building any real UI.',
-          why: 'Nearly every frontend job listing mentions Flexbox and Grid. They\'re tested in coding assessments.',
+          why: 'Flexbox and Grid are the usual tools for page layout. Practise a layout you can rebuild without copying.',
           topics: ['Flexbox: axes, justify-content, align-items, flex-wrap', 'Grid: template columns/rows, grid-area, auto-fill', 'Responsive layout patterns', 'Position: relative, absolute, sticky, fixed'],
           resources: [
             { title: 'Flexbox Froggy (game)', url: 'https://flexboxfroggy.com', type: 'practice', free: true },
@@ -155,8 +155,8 @@ const frontendPath: SkillPath = {
         {
           id: 'react-fundamentals',
           name: 'React',
-          description: 'The most popular JavaScript library for building UIs. Used by ~40% of all frontend jobs in Australia.',
-          why: '9 out of 10 frontend job listings in Brisbane mention React. This is the single highest-leverage skill to learn.',
+          description: 'A JavaScript library for building user interfaces. Many junior frontend ads ask for component-based UI work.',
+          why: 'Practise building a small React interface you can explain in an interview. Check current ads for the stack they name.',
           topics: ['JSX syntax', 'Components (functional)', 'Props & state (useState)', 'useEffect', 'Lists & keys', 'Forms & controlled inputs', 'Component composition', 'React DevTools'],
           resources: [
             { title: 'React Docs (official)', url: 'https://react.dev/learn', type: 'docs', free: true },
@@ -170,7 +170,7 @@ const frontendPath: SkillPath = {
           id: 'typescript-basics',
           name: 'TypeScript',
           description: 'JavaScript with types. Catches bugs before they happen and makes code easier to read.',
-          why: 'TypeScript is now expected in most professional React roles. Knowing it vs not knowing it is a $5–10k salary difference.',
+          why: 'Types make it easier to explain how data moves through a React app. Check the target ad before treating TypeScript as required.',
           topics: ['Basic types (string, number, boolean, array)', 'Interfaces & type aliases', 'Optional properties', 'Union types', 'Generics basics', 'TypeScript with React (props typing)'],
           resources: [
             { title: 'TypeScript Handbook', url: 'https://www.typescriptlang.org/docs/handbook/', type: 'docs', free: true },
@@ -184,7 +184,7 @@ const frontendPath: SkillPath = {
           id: 'tailwind-css',
           name: 'Tailwind CSS',
           description: 'A utility-first CSS framework. Write styles directly in HTML classnames. Extremely fast once you know it.',
-          why: 'Tailwind is mentioned in 40%+ of junior frontend job listings. It\'s now the default choice for new projects.',
+          why: 'Utility CSS is one way to style a UI. Learn it if the roles you are reading ask for it.',
           topics: ['Utility classes', 'Responsive prefixes (sm: md: lg:)', 'Dark mode (dark:)', 'Custom configuration', 'Component extraction with @apply'],
           resources: [
             { title: 'Tailwind Docs', url: 'https://tailwindcss.com/docs', type: 'docs', free: true },
@@ -232,7 +232,7 @@ const frontendPath: SkillPath = {
           id: 'nextjs',
           name: 'Next.js',
           description: 'The React framework for production. Server-side rendering, routing, API routes, and deployment.',
-          why: 'Most Brisbane companies using React are using Next.js. It\'s listed in ~60% of React job postings.',
+          why: 'Next.js is a React framework used for routing and rendering. Learn it when a target role or your project needs those features.',
           topics: ['App Router', 'Server vs Client Components', 'File-based routing', 'API routes', 'Data fetching (SSR, SSG, ISR)', 'Image optimisation', 'Deployment to Vercel'],
           resources: [
             { title: 'Next.js Docs', url: 'https://nextjs.org/docs', type: 'docs', free: true },
@@ -245,7 +245,7 @@ const frontendPath: SkillPath = {
           id: 'testing-basics',
           name: 'Testing (Jest + React Testing Library)',
           description: 'Writing automated tests to prove your code works. Expected at all mid-size and large companies.',
-          why: 'Listing "experience with testing" on your resume or GitHub immediately sets you apart from 80% of junior candidates.',
+          why: 'Tests show that a project still works after a change. Keep a few readable tests with the project you plan to discuss.',
           topics: ['Unit tests with Jest', 'Component testing with RTL', 'Testing user interactions', 'Mocking API calls', 'Coverage reports'],
           resources: [
             { title: 'React Testing Library Docs', url: 'https://testing-library.com/docs/react-testing-library/intro/', type: 'docs', free: true },
@@ -306,8 +306,8 @@ const fullstackPath: SkillPath = {
   emoji:       '⚡',
   description: 'Build both the frontend and backend. The most versatile role — small companies especially love full stack devs.',
   timeline:    '20 weeks',
-  avgSalary:   'AUD $70,000–$90,000',
-  demand:      'Very High',
+  avgSalary:   'Check current salary sources',
+  demand:      'Medium',
   phases: [
     {
       id: 'phase-1',
@@ -347,7 +347,7 @@ const fullstackPath: SkillPath = {
           id: 'postgresql',
           name: 'PostgreSQL & SQL',
           description: 'The most popular relational database. Powers most serious web applications.',
-          why: 'SQL knowledge is required in ~70% of full stack job listings. Understanding databases makes you a much stronger developer.',
+          why: 'SQL is how many apps read and write stored data. Practise queries you can walk through with sample tables.',
           topics: ['SELECT, INSERT, UPDATE, DELETE', 'JOINs (inner, left, right)', 'Indexes & performance', 'Relationships (one-to-many, many-to-many)', 'Transactions', 'SQL via Supabase'],
           resources: [
             { title: 'SQLBolt (interactive)', url: 'https://sqlbolt.com', type: 'practice', free: true },
@@ -384,7 +384,7 @@ const fullstackPath: SkillPath = {
           id: 'docker-basics',
           name: 'Docker Basics',
           description: 'Package your app so it runs the same everywhere. Used in most professional workflows.',
-          why: 'Docker is mentioned in 30% of full stack job listings. Being able to containerise an app is a strong differentiator.',
+          why: 'Containers package an app so it can run in the same way on another machine. Use Docker if a project or ad asks for it.',
           topics: ['Dockerfile', 'docker build & run', 'docker-compose', 'Environment variables in containers', 'Deploying to Railway or Render'],
           resources: [
             { title: 'Docker Getting Started', url: 'https://docs.docker.com/get-started/', type: 'docs', free: true },
@@ -407,8 +407,8 @@ const backendPath: SkillPath = {
   emoji:       '⚙️',
   description: 'Build the systems that power apps: APIs, databases, authentication, and infrastructure.',
   timeline:    '18 weeks',
-  avgSalary:   'AUD $70,000–$90,000',
-  demand:      'High',
+  avgSalary:   'Check current salary sources',
+  demand:      'Medium',
   phases: [
     {
       id: 'phase-1',
@@ -421,7 +421,7 @@ const backendPath: SkillPath = {
           id: 'python-basics',
           name: 'Python Fundamentals',
           description: 'One of the two dominant backend languages in Australia (the other being JavaScript/Node.js).',
-          why: 'Python is used for backend, data pipelines, scripting, and AI. Extremely in demand at Brisbane tech companies.',
+          why: 'Python is used for backend services, data work and scripting. Practise a small program you can walk through.',
           topics: ['Variables, functions, classes', 'Lists, dicts, sets', 'File I/O', 'Error handling', 'Modules & packages', 'Virtual environments', 'pip & pyproject.toml'],
           resources: [
             { title: 'Python Docs Tutorial', url: 'https://docs.python.org/3/tutorial/', type: 'docs', free: true },
@@ -472,7 +472,7 @@ const backendPath: SkillPath = {
           id: 'cloud-basics',
           name: 'Cloud & Deployment (AWS basics)',
           description: 'Where your code actually runs. AWS is the most used cloud in Australia.',
-          why: 'AWS knowledge is mentioned in 50% of backend job listings in Australia. Even basic knowledge gets you ahead.',
+          why: 'Cloud services host many production apps. Learn the services named in the roles you are reading, then deploy one small project.',
           topics: ['EC2 (virtual machines)', 'S3 (file storage)', 'RDS (managed databases)', 'Environment variables & secrets', 'Basic networking (VPC, security groups)', 'GitHub Actions for CI/CD'],
           resources: [
             { title: 'AWS Free Tier', url: 'https://aws.amazon.com/free/', type: 'practice', free: true },
@@ -485,7 +485,7 @@ const backendPath: SkillPath = {
     },
     {
       id: 'phase-3',
-      title: 'Advanced & Job Ready',
+      title: 'Advanced practice',
       duration: 'Weeks 13–18',
       summary: 'Distinguish yourself from other candidates.',
       skills: [
@@ -515,10 +515,10 @@ const dataEngineerPath: SkillPath = {
   id:          'junior-data-engineer',
   title:       'Junior Data Engineer',
   emoji:       '📊',
-  description: 'Build data pipelines, warehouses, and analytics infrastructure. One of the fastest-growing roles in AU tech — Atlassian, CBA, REA all hiring.',
+  description: 'Build data pipelines, warehouses, and analytics infrastructure, then document one end-to-end project.',
   timeline:    '20 weeks',
-  avgSalary:   'AUD $75,000–$100,000',
-  demand:      'Very High',
+  avgSalary:   'Check current salary sources',
+  demand:      'Medium',
   phases: [
     {
       id: 'de-phase-1',
@@ -543,7 +543,7 @@ const dataEngineerPath: SkillPath = {
           id: 'python-data',
           name: 'Python for Data Engineering',
           description: 'Python is the scripting language of data pipelines. Pandas for transformation, requests for APIs, and file I/O for ETL jobs.',
-          why: 'Listed in 90%+ of AU data engineer job ads. Pandas data transformation is the #1 tested skill after SQL.',
+          why: 'Pandas is a common Python tool for cleaning tables. Practise a transform you can explain step by step.',
           topics: ['Pandas: read_csv, merge, groupby, apply', 'File I/O: CSV, JSON, Parquet', 'REST API calls with requests', 'Error handling and logging', 'Virtual environments and requirements.txt', 'Basic OOP for pipeline classes'],
           resources: [
             { title: 'Pandas User Guide', url: 'https://pandas.pydata.org/docs/user_guide/', type: 'docs', free: true },
@@ -577,7 +577,7 @@ const dataEngineerPath: SkillPath = {
           id: 'airflow',
           name: 'Apache Airflow',
           description: 'The industry-standard workflow orchestrator. Airflow DAGs define when and how pipelines run.',
-          why: 'Listed in 70%+ of AU senior data engineer JDs. Even juniors are expected to have run a DAG.',
+          why: 'Airflow is one way to schedule pipeline steps. Run a small DAG locally if a target role mentions orchestration.',
           topics: ['DAG structure: tasks, operators, dependencies', 'PythonOperator and BashOperator', 'XComs for task communication', 'Connections and variables', 'Scheduling with cron expressions', 'Backfilling and retries'],
           resources: [
             { title: 'Apache Airflow Documentation', url: 'https://airflow.apache.org/docs/', type: 'docs', free: true },
@@ -637,7 +637,7 @@ const dataEngineerPath: SkillPath = {
           id: 'cloud-warehouse',
           name: 'Cloud Data Warehouse (BigQuery / Snowflake)',
           description: 'Managed column-store databases used by virtually every AU data team.',
-          why: 'BigQuery or Snowflake appears in 80%+ of AU DE job descriptions. Hands-on experience is the fastest way to pass technical screens.',
+          why: 'Cloud warehouses store analytical tables. Load a public dataset if the roles you read name BigQuery or Snowflake.',
           topics: ['BigQuery: datasets, tables, partitioning, clustering', 'Snowflake: virtual warehouses, stages, streams', 'Query cost optimisation', 'Materialised views', 'Loading data from GCS/S3', 'Connecting dbt to BigQuery/Snowflake'],
           resources: [
             { title: 'BigQuery Sandbox (free 1TB/month)', url: 'https://cloud.google.com/bigquery/docs/sandbox', type: 'practice', free: true },
@@ -668,10 +668,10 @@ const devOpsPath: SkillPath = {
   id:          'junior-devops',
   title:       'Junior DevOps / Cloud Engineer',
   emoji:       '☁️',
-  description: 'CI/CD, containers, Kubernetes, and cloud infrastructure. High demand at AU scale-ups, banks, and government.',
+  description: 'CI/CD, containers, Kubernetes, and cloud infrastructure. Practise shipping one small service.',
   timeline:    '20 weeks',
-  avgSalary:   'AUD $80,000–$110,000',
-  demand:      'Very High',
+  avgSalary:   'Check current salary sources',
+  demand:      'Medium',
   phases: [
     {
       id: 'devops-phase-1',
@@ -683,7 +683,7 @@ const devOpsPath: SkillPath = {
           id: 'linux-cli',
           name: 'Linux Command Line',
           description: 'DevOps engineers spend their days in the terminal. File system, processes, networking, and scripting are all tested.',
-          why: 'Every AU DevOps JD lists Linux. Almost all cloud compute runs Linux. Shell scripting is tested in 80%+ of interviews.',
+          why: 'Linux commands are how many servers are operated. Practise a short script you can explain.',
           topics: ['File system navigation and permissions (chmod, chown)', 'Process management (ps, top, kill, systemctl)', 'Networking commands (curl, netstat, ss, nslookup)', 'Shell scripting: variables, loops, conditionals, functions', 'Text processing: grep, awk, sed, jq', 'SSH, SCP, and key management'],
           resources: [
             { title: 'Linux Command Line Basics (freeCodeCamp)', url: 'https://www.freecodecamp.org/news/linux-command-line-tutorial/', type: 'article', free: true },
@@ -696,7 +696,7 @@ const devOpsPath: SkillPath = {
           id: 'docker',
           name: 'Docker & Containerisation',
           description: 'Docker is how modern apps are packaged and deployed. Every cloud deployment goes through containers.',
-          why: 'Docker appears in 95%+ of DevOps job ads in Australia. Junior interviews always include "explain what a Dockerfile does".',
+          why: 'A Dockerfile describes how an image is built. Practise writing one and explaining each line.',
           topics: ['Dockerfile: FROM, RUN, COPY, CMD, EXPOSE', 'docker build, run, exec, logs', 'Docker Compose: multi-service local dev', 'Volumes and bind mounts', 'Networking between containers', 'Multi-stage builds for smaller images', 'Pushing to Docker Hub / ECR / GCR'],
           resources: [
             { title: 'Docker Official Get Started Guide', url: 'https://docs.docker.com/get-started/', type: 'docs', free: true },
@@ -709,7 +709,7 @@ const devOpsPath: SkillPath = {
           id: 'ci-cd',
           name: 'CI/CD Pipelines',
           description: 'Continuous integration and deployment automates build, test, and release. GitHub Actions is the AU market standard.',
-          why: 'Every AU tech company uses CI/CD. "Set up a GitHub Actions pipeline" is the most common take-home assignment for DevOps roles.',
+          why: 'CI/CD runs tests and deploys after a change. Add one pipeline to a project you already understand.',
           topics: ['GitHub Actions: workflows, jobs, steps, triggers', 'YAML syntax for pipelines', 'Build and test stages', 'Secrets management in CI', 'Docker build + push in CI', 'Environment-based deployments (staging → prod)'],
           resources: [
             { title: 'GitHub Actions Documentation', url: 'https://docs.github.com/en/actions', type: 'docs', free: true },
@@ -730,7 +730,7 @@ const devOpsPath: SkillPath = {
           id: 'kubernetes',
           name: 'Kubernetes Fundamentals',
           description: 'Kubernetes orchestrates containerised workloads at scale. The CKA certification is highly valued in AU.',
-          why: 'K8s appears in 60%+ of senior DevOps JDs and increasingly in junior ones. Atlassian, Canva, and Xero all run on Kubernetes.',
+          why: 'Kubernetes runs containers across machines. Learn the basics if a target role or project needs orchestration.',
           topics: ['Pods, Deployments, ReplicaSets, Services', 'ConfigMaps and Secrets', 'Ingress and networking', 'Persistent Volumes', 'Helm charts basics', 'kubectl: get, describe, logs, exec, apply'],
           resources: [
             { title: 'Kubernetes Official Interactive Tutorial', url: 'https://kubernetes.io/docs/tutorials/', type: 'docs', free: true },
@@ -742,8 +742,8 @@ const devOpsPath: SkillPath = {
         {
           id: 'aws-fundamentals',
           name: 'AWS Cloud Fundamentals',
-          description: 'AWS dominates AU cloud adoption (~55% market share). EC2, S3, IAM, RDS, and Lambda are the core services.',
-          why: 'AWS is listed in more AU DevOps JDs than any other cloud. AWS Cloud Practitioner certification is worth getting as a junior.',
+          description: 'AWS is one cloud provider. EC2, S3, IAM, RDS, and Lambda are common building blocks.',
+          why: 'Learn the AWS services named in the roles you are reading, then deploy one small project.',
           topics: ['IAM: users, roles, policies, least privilege', 'EC2: instances, security groups, key pairs', 'S3: buckets, policies, static hosting', 'RDS: managed databases, backups', 'VPC: subnets, route tables, NAT gateway', 'Lambda: serverless functions basics', 'CloudWatch: logs and alarms'],
           resources: [
             { title: 'AWS Free Tier (12 months free)', url: 'https://aws.amazon.com/free/', type: 'practice', free: true },
@@ -756,7 +756,7 @@ const devOpsPath: SkillPath = {
           id: 'terraform',
           name: 'Infrastructure as Code (Terraform)',
           description: 'Terraform lets you define cloud infrastructure as code — version-controlled, repeatable, and reviewable.',
-          why: 'Terraform is the AU market standard for IaC. It appears in 50%+ of mid-to-senior DevOps JDs and is increasingly expected at junior level.',
+          why: 'Terraform describes infrastructure as code. Use it if a role or project asks for repeatable cloud setup.',
           topics: ['HCL: providers, resources, variables, outputs', 'terraform init, plan, apply, destroy', 'State management and remote backends (S3)', 'Modules: reusable infrastructure components', 'AWS provider: EC2, S3, RDS, VPC resources', 'tfvars and workspaces for multi-env'],
           resources: [
             { title: 'Terraform Learn — Get Started with AWS', url: 'https://developer.hashicorp.com/terraform/tutorials/aws-get-started', type: 'docs', free: true },

@@ -68,45 +68,58 @@ const ROLE_TO_PREP: Record<string, string> = {
   'qa':            'junior-qa',
 };
 
-// Determine top next action from summary
-function getNextAction(s: DashboardSummary): { emoji: string; title: string; body: string; href: string; cta: string } {
-  if (!s.onboardingCompleted) return {
+export type NextAction = { emoji: string; title: string; body: string; href: string; cta: string };
+
+// Determine top next action from summary. Interview prep stays first when a
+// current interview is recorded. Later stages do not invent an interview.
+export function getNextAction(s: DashboardSummary, skipTitle?: string | null): NextAction {
+  const actions: NextAction[] = [];
+  if (!s.onboardingCompleted) actions.push({
     emoji: '👋', title: 'Complete your profile',
     body:  '3 questions · 90 seconds. We\'ll personalise everything for you.',
     href:  '/dashboard', cta: 'Set up profile →',
-  };
-  // Active interview in pipeline — highest urgency
+  });
   if (s.interviewCount > 0) {
     const prepPath = s.onboardingRole ? (ROLE_TO_PREP[s.onboardingRole] ?? 'junior-fullstack') : 'junior-fullstack';
-    return {
+    actions.push({
       emoji: '🎯', title: `Interview lined up — prep with Alex`,
-      body:  `You have ${s.interviewCount} active interview${s.interviewCount > 1 ? 's' : ''}. Practice ${ROLE_LABELS[s.onboardingRole ?? ''] ?? 'your role'} questions now.`,
+      body:  `You have ${s.interviewCount} current interview${s.interviewCount > 1 ? 's' : ''}. Practice ${ROLE_LABELS[s.onboardingRole ?? ''] ?? 'your role'} questions now.`,
       href:  `/interview-prep/${prepPath}`, cta: 'Prep now →',
-    };
+    });
   }
-  if (s.visaStep) return {
+  if ((s.unconfirmedApplicationCount ?? 0) > 0) actions.push({
+    emoji: '📝', title: 'Confirm submitted applications',
+    body:  `${s.unconfirmedApplicationCount} record${s.unconfirmedApplicationCount === 1 ? ' is' : 's are'} unconfirmed. Opening an apply page is not a submission.`,
+    href:  '/dashboard', cta: 'Review tracker →',
+  });
+  if ((s.offerCount ?? 0) > 0 && (s.startedCount ?? 0) === 0) actions.push({
+    emoji: '📬', title: 'Record the offer outcome',
+    body:  'Mark whether you accepted and started, and whether the role fits your target work.',
+    href:  '/dashboard', cta: 'Update tracker →',
+  });
+  if (s.visaStep) actions.push({
     emoji: '🛂', title: `Visa Step ${s.visaStep.step} — ${VISA_STEP_NAMES[s.visaStep.step] ?? 'In Progress'}`,
     body:  s.visaStep.startedAt
       ? `Started ${new Date(s.visaStep.startedAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}. Track your progress and documents.`
       : 'This step is in progress. Track your documents and timeline.',
     href:  '/dashboard/visa-tracker', cta: 'View tracker →',
-  };
-  if (s.reviewDue) return {
+  });
+  if (s.reviewDue) actions.push({
     emoji: '📚', title: 'Skill review due',
     body:  `Time to reinforce ${s.reviewDue.skillId.replace(/-/g, ' ')} — spaced repetition keeps it fresh.`,
     href:  `/learn/${s.reviewDue.pathId}`, cta: 'Review now →',
-  };
-  if (s.resumeStaleDays !== null && s.resumeStaleDays > 14) return {
+  });
+  if (s.resumeStaleDays !== null && s.resumeStaleDays > 14) actions.push({
     emoji: '📄', title: 'Time for a resume refresh?',
     body:  `Last analysed ${s.resumeStaleDays} days ago. AU job market moves fast — update before applying.`,
     href:  '/dashboard/resume-analyser', cta: 'Analyse →',
-  };
-  // Fallback: prompt to search jobs
-  return {
+  });
+  actions.push({
     emoji: '💼', title: 'Find matching jobs',
     body:  s.onboardingRole ? `Search for ${ROLE_LABELS[s.onboardingRole] ?? 'IT'} roles in Australia.` : 'Search IT roles across Australia.',
     href:  '/jobs', cta: 'Search jobs →',
-  };
+  });
+  return actions.find(a => a.title !== skipTitle) ?? actions[actions.length - 1];
 }
 
 // Secondary "today" cards (everything except next action)
@@ -139,6 +152,7 @@ export default function PersonalisedHero({ user }: { user: User }) {
   const [roadmapLoading,  setRoadmapLoading]  = useState(false);
   const [roadmapError,    setRoadmapError]    = useState(false);
   const [token,           setToken]           = useState<string | null>(null);
+  const [skipTitle,       setSkipTitle]       = useState<string | null>(null);
 
   useEffect(() => {
     (async () => {
@@ -192,7 +206,7 @@ export default function PersonalisedHero({ user }: { user: User }) {
   }, [summary, token]);
 
   const name = user.user_metadata?.full_name?.split(' ')[0] ?? user.email?.split('@')[0] ?? 'there';
-  const nextAction = summary ? getNextAction(summary) : null;
+  const nextAction = summary ? getNextAction(summary, skipTitle) : null;
   const todayCards = summary ? getTodayCards(summary, nextAction?.title ?? '') : [];
 
   return (
@@ -263,13 +277,18 @@ export default function PersonalisedHero({ user }: { user: User }) {
               </p>
               <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', maxWidth: '46ch' }}>{nextAction.body}</p>
             </div>
-            <Link href={nextAction.href} style={{
-              padding: '0.45rem 1rem', borderRadius: '99px',
-              background: 'var(--terracotta)', color: 'white',
-              fontSize: '0.85rem', fontWeight: 600, textDecoration: 'none', flexShrink: 0,
-            }}>
-              {nextAction.cta}
-            </Link>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', alignItems: 'flex-end' }}>
+              <Link href={nextAction.href} style={{
+                padding: '0.45rem 1rem', borderRadius: '99px',
+                background: 'var(--terracotta)', color: 'white',
+                fontSize: '0.85rem', fontWeight: 600, textDecoration: 'none', flexShrink: 0,
+              }}>
+                {nextAction.cta}
+              </Link>
+              <button type="button" className="hero-skip-blocker" onClick={() => setSkipTitle(nextAction.title)}>
+                This is not my blocker
+              </button>
+            </div>
           </div>
         </div>
       ) : (
@@ -305,8 +324,9 @@ export default function PersonalisedHero({ user }: { user: User }) {
       {/* Progress strip */}
       {summary && (
         <div style={{ marginTop: '1rem', fontSize: '0.83rem', color: 'var(--text-muted)', display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <span>📊 Applications: <strong style={{ color: 'var(--brown-dark)' }}>{summary.applicationCount}</strong></span>
-          <span>Interviews: <strong style={{ color: 'var(--brown-dark)' }}>{summary.interviewCount}</strong></span>
+          <span>Confirmed applications: <strong style={{ color: 'var(--brown-dark)' }}>{summary.confirmedApplicationCount ?? 0}</strong></span>
+          <span>Interviewed: <strong style={{ color: 'var(--brown-dark)' }}>{summary.everInterviewCount ?? summary.interviewCount}</strong></span>
+          <span>Started: <strong style={{ color: 'var(--brown-dark)' }}>{summary.startedCount ?? 0}</strong></span>
           <Link href="/dashboard" style={{ color: 'var(--terracotta)', textDecoration: 'none', fontWeight: 600, marginLeft: 'auto' }}>
             Full dashboard →
           </Link>

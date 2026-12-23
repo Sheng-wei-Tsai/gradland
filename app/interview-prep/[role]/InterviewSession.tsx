@@ -900,12 +900,12 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
                   <>
                     {score !== null && (() => {
                       const band = score >= 90
-                        ? { label: 'Exceptional',                  color: 'var(--jade)',      bg: 'rgba(30,122,82,0.12)',  icon: '🏆' }
+                        ? { label: 'Clear practice answer',         color: 'var(--jade)',      bg: 'rgba(30,122,82,0.12)',  icon: '🏆' }
                         : score >= 75
-                        ? { label: 'Strong candidate',             color: 'var(--jade)',      bg: 'rgba(30,122,82,0.08)',  icon: '✓' }
+                        ? { label: 'Solid practice answer',         color: 'var(--jade)',      bg: 'rgba(30,122,82,0.08)',  icon: '✓' }
                         : score >= 60
-                        ? { label: 'Interview-ready with some gaps', color: 'var(--gold)',   bg: 'rgba(200,138,20,0.12)', icon: '~' }
-                        : { label: 'More preparation needed',      color: 'var(--vermilion)', bg: 'rgba(192,40,28,0.12)', icon: '↻' };
+                        ? { label: 'Practice answer with gaps',     color: 'var(--gold)',   bg: 'rgba(200,138,20,0.12)', icon: '~' }
+                        : { label: 'More practice needed',          color: 'var(--vermilion)', bg: 'rgba(192,40,28,0.12)', icon: '↻' };
                       return (
                         <div style={{ marginBottom: '1rem' }}>
                           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: band.bg, color: band.color, borderRadius: '99px', padding: '0.3rem 0.9rem', fontSize: '0.9rem', fontWeight: 700 }}>
@@ -915,7 +915,7 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
                           <div style={{ marginTop: '0.4rem', fontSize: '0.8rem', color: band.color, fontWeight: 600 }}>
                             {band.label}
                             <span style={{ color: 'var(--text-muted)', fontWeight: 400, marginLeft: '0.5rem' }}>
-                              {score >= 90 ? '(top 10% of candidates)' : score >= 75 ? '(likely to pass most interviews)' : score >= 60 ? '(review the guide stage and try again)' : '(spend more time on the Guide stage)'}
+                              (practice feedback for this answer — not a hiring prediction)
                             </span>
                           </div>
                         </div>
@@ -1269,9 +1269,9 @@ I'm very open to discussing the full package — I want to find something that w
           {tab === 'rejection' && (
             <div>
               <div style={{ background: 'rgba(30,122,82,0.06)', border: '1px solid rgba(30,122,82,0.2)', borderRadius: '10px', padding: '0.9rem 1rem', marginBottom: '1.25rem' }}>
-                <p style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--jade)', marginBottom: '0.3rem' }}>The numbers are normal</p>
+                <p style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--jade)', marginBottom: '0.3rem' }}>Keep a personal record</p>
                 <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-                  Australian IT grads typically apply to <strong>40–60 roles</strong> before landing their first offer. International graduates often need <strong>20–30% more applications</strong> due to visa considerations. Every rejection is data, not a verdict.
+                  Note the role, the questions you found hard, and whether you asked for feedback. A rejection is one employer&rsquo;s decision on that application, not a verdict on your whole search.
                 </p>
               </div>
 
@@ -1289,7 +1289,7 @@ I'm very open to discussing the full package — I want to find something that w
               <p style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '0.6rem' }}>After rejection: what to do</p>
               {[
                 { step: '1', text: 'Wait 24h before responding to a rejection — reply too fast and it reads as desperation' },
-                { step: '2', text: 'Send the feedback request email — about 30% of AU companies will respond with useful detail' },
+                { step: '2', text: 'If you want feedback, send the optional request below. Some employers reply; many do not.' },
                 { step: '3', text: 'Note which questions you struggled with and add them to your practice list' },
                 { step: '4', text: 'You can reapply to most AU companies after 6–12 months — not all close the door permanently' },
                 { step: '5', text: 'Keep the hiring manager on LinkedIn — future roles at the same company are common' },

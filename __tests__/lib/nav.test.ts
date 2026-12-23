@@ -36,6 +36,11 @@ describe('TOOLS_LAND', () => {
     const item = TOOLS_LAND.find(i => i.tKey === 'tools_resume');
     expect(item?.href).toBe('/dashboard/resume-analyser');
   });
+
+  it('includes career help at /network', () => {
+    const item = TOOLS_LAND.find(i => i.tKey === 'tools_network');
+    expect(item?.href).toBe('/network');
+  });
 });
 
 describe('TOOLS_TRACK', () => {

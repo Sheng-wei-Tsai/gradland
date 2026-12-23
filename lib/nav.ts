@@ -38,6 +38,7 @@ export const TOOLS_LAND: NavItem[] = [
   { href: '/dashboard/resume-analyser', tKey: 'tools_resume',      tDesc: 'tools_resume_desc',      icon: 'resume'        },
   { href: '/cover-letter',   tKey: 'tools_coverLetter', tDesc: 'tools_coverLetter_desc', icon: 'pencil-letter' },
   { href: '/interview-prep', tKey: 'tools_interview',   tDesc: 'tools_interview_desc',   icon: 'target'        },
+  { href: '/network',        tKey: 'tools_network',     tDesc: 'tools_network_desc',     icon: 'wave'          },
   { href: '/jobs',           tKey: 'tools_jobs',        tDesc: 'tools_jobs_desc',        icon: 'briefcase'     },
   { href: '/learn',          tKey: 'tools_learn',       tDesc: 'tools_learn_desc',       icon: 'books'         },
   { href: '/learn/claude-skills', tKey: 'tools_claudeSkills', tDesc: 'tools_claudeSkills_desc', icon: 'sparkles', isNew: true },

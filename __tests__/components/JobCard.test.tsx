@@ -33,7 +33,7 @@ const baseActions = {
   isSaved: false,
   isLoggedIn: false,
   onSaveToggle: vi.fn(),
-  onApply: vi.fn(),
+  onOpenApply: vi.fn(),
 };
 
 describe('JobCard', () => {
@@ -82,5 +82,30 @@ describe('JobCard', () => {
     fireEvent.click(trigger);
     expect(screen.getByRole('menu')).toBeTruthy();
     expect(screen.getByRole('menuitem', { name: /Seek/i })).toBeTruthy();
+  });
+
+  it('does not treat an apply-link click as a submitted application', () => {
+    const onOpenApply = vi.fn();
+    render(<JobCard job={makeJob()} actions={{ ...baseActions, onOpenApply }} onOpenDetail={vi.fn()} />);
+    fireEvent.click(screen.getByRole('link', { name: 'Apply →' }));
+    expect(onOpenApply).toHaveBeenCalledTimes(1);
+  });
+
+  it('labels unspecified work rights and keeps a historical sponsor signal separate', () => {
+    render(
+      <JobCard
+        job={makeJob({
+          work_rights: 'unspecified',
+          sponsor_confirmed: true,
+          description: 'Junior data engineer in Brisbane. SQL and pipeline work.',
+        })}
+        actions={baseActions}
+        onOpenDetail={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('Work rights not stated')).toBeTruthy();
+    expect(screen.getByText('Employer sponsored before')).toBeTruthy();
+    expect(screen.getByText(/Read the original listing and ask the employer/)).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ask about this role' })).toHaveAttribute('href', '/network?job=job-1');
   });
 });

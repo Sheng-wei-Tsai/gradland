@@ -4,6 +4,8 @@ import { assertSameOrigin } from '@/lib/safety';
 
 const VALID_VISA_TYPES = ['485', '482', 'student', 'pr', 'citizen', 'other'] as const;
 const VALID_CITIES = ['Sydney', 'Melbourne', 'Brisbane', 'Perth', 'Adelaide', 'Canberra', 'Other'] as const;
+const VALID_HELP_INTENTS = ['open', 'ask_role', 'practice', 'portfolio', 'offer_help'] as const;
+const PROFILE_COLS = 'role_title, visa_type, skills, city, created_at, is_hired, hired_company, hired_skills, hired_message, show_visa, help_intent, willing_answer, willing_review_work, willing_help_job';
 
 type VisaType = typeof VALID_VISA_TYPES[number];
 type City     = typeof VALID_CITIES[number];
@@ -13,13 +15,21 @@ export async function GET() {
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const { data } = await createSupabaseService()
+  const svc = createSupabaseService();
+  const first = await svc
+    .from('anonymous_profiles')
+    .select(PROFILE_COLS)
+    .eq('user_id', user.id)
+    .maybeSingle();
+  if (!first.error) return NextResponse.json(first.data ?? null);
+
+  const fallback = await svc
     .from('anonymous_profiles')
     .select('role_title, visa_type, skills, city, created_at, is_hired, hired_company, hired_skills, hired_message')
     .eq('user_id', user.id)
     .maybeSingle();
 
-  return NextResponse.json(data ?? null);
+  return NextResponse.json(fallback.data ?? null);
 }
 
 export async function POST(req: NextRequest) {
@@ -70,7 +80,42 @@ export async function POST(req: NextRequest) {
     ? body.hired_message.trim().slice(0, 280)
     : null;
 
+  const show_visa = body.show_visa === true;
+  const help_intent = typeof body.help_intent === 'string' && (VALID_HELP_INTENTS as readonly string[]).includes(body.help_intent)
+    ? body.help_intent
+    : 'open';
+  const willing_answer = body.willing_answer !== false;
+  const willing_review_work = body.willing_review_work === true;
+  const willing_help_job = body.willing_help_job === true;
+
   const { data, error } = await createSupabaseService()
+    .from('anonymous_profiles')
+    .upsert(
+      {
+        user_id: user.id,
+        role_title,
+        visa_type,
+        skills,
+        city,
+        is_hired,
+        hired_company,
+        hired_skills,
+        hired_message,
+        show_visa,
+        help_intent,
+        willing_answer,
+        willing_review_work,
+        willing_help_job,
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'user_id' },
+    )
+    .select(PROFILE_COLS)
+    .maybeSingle();
+
+  if (!error && data) return NextResponse.json(data);
+
+  const fallback = await createSupabaseService()
     .from('anonymous_profiles')
     .upsert(
       {
@@ -87,11 +132,13 @@ export async function POST(req: NextRequest) {
       },
       { onConflict: 'user_id' },
     )
-    .select('role_title, visa_type, skills, city, is_hired, hired_company, hired_skills, hired_message')
+    .select('role_title, visa_type, skills, city, created_at, is_hired, hired_company, hired_skills, hired_message')
     .maybeSingle();
 
-  if (error || !data) return NextResponse.json({ error: 'Failed to save profile' }, { status: 500 });
-  return NextResponse.json(data);
+  if (fallback.error || !fallback.data) {
+    return NextResponse.json({ error: 'Failed to save profile' }, { status: 500 });
+  }
+  return NextResponse.json(fallback.data);
 }
 
 export async function DELETE(req: NextRequest) {

@@ -75,6 +75,8 @@ describe('GET /api/readiness-score', () => {
       href:  expect.any(String),
       gain:  expect.any(String),
     });
+    expect(body.boostAction.gain).not.toMatch(/\+\d+\s*pts/i);
+    expect(body.band).not.toMatch(/Job Ready|Strong Candidate/i);
   });
 
   it('does not record a snapshot when every component is zero', async () => {

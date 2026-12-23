@@ -93,7 +93,7 @@ describe('POST /api/gap-analysis', () => {
     expect(res.status).toBe(429);
   });
 
-  it('returns cached result for a duplicate jobId within 7 days', async () => {
+  it('does not reuse a stale cached denominator for a duplicate jobId', async () => {
     mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'u1' } }, error: null });
     mockCheckEndpointRateLimit.mockResolvedValueOnce(true);
     mockMaybySingle.mockResolvedValueOnce({
@@ -109,9 +109,9 @@ describe('POST /api/gap-analysis', () => {
     const res  = await POST(makePost({ jobId: 'j1', description: 'Build React apps' }));
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.cached).toBe(true);
-    expect(body.matchPercent).toBe(80);
+    expect(body.cached).toBe(false);
     expect(body.jobId).toBe('j1');
+    expect(mockCreate).toHaveBeenCalled();
   });
 
   it('returns 400 when required fields are missing', async () => {
@@ -185,7 +185,7 @@ describe('POST /api/gap-analysis', () => {
     errorSpy.mockRestore();
   });
 
-  it('does NOT call recordUsage on cache hit (no AI credits consumed)', async () => {
+  it('recomputes instead of serving a cached match percent', async () => {
     mockRecordUsage.mockClear();
     mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'u1' } }, error: null });
     mockCheckEndpointRateLimit.mockResolvedValueOnce(true);
@@ -202,7 +202,7 @@ describe('POST /api/gap-analysis', () => {
     const res = await POST(makePost({ jobId: 'j-cached', description: 'Build TypeScript apps' }));
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.cached).toBe(true);
-    expect(mockRecordUsage).not.toHaveBeenCalled();
+    expect(body.cached).toBe(false);
+    expect(mockRecordUsage).toHaveBeenCalled();
   });
 });
