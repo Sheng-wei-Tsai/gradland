@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
+import ManageSubscriptionRow from '@/components/ManageSubscriptionRow';
 import ReadinessScore from '@/components/ReadinessScore';
 import { supabase } from '@/lib/supabase';
 
@@ -570,7 +571,7 @@ export default function ProfilePage() {
             Update career goal &amp; role
             <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>→</span>
           </button>
-          <ActionRow href="/pricing" label="Manage subscription" />
+          <ManageSubscriptionRow />
           <ActionRow href="/dashboard/account/delete" label="Delete account" />
         </div>
       </div>
