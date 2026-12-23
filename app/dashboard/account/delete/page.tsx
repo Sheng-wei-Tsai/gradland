@@ -2,9 +2,11 @@
 import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { useAuth } from '@/components/AuthProvider';
 
 export default function DeleteAccountPage() {
-  const router  = useRouter();
+  const router   = useRouter();
+  const { signOut } = useAuth();
   const inputRef = useRef<HTMLInputElement>(null);
   const [value,   setValue]   = useState('');
   const [loading, setLoading] = useState(false);
@@ -18,6 +20,7 @@ export default function DeleteAccountPage() {
     try {
       const res = await fetch('/api/account/delete', { method: 'POST' });
       if (!res.ok) throw new Error('Deletion failed. Please try again or contact support.');
+      await signOut().catch(() => {});
       router.push('/?deleted=1');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong.');

@@ -141,7 +141,7 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
   const boost = readiness.data?.boostAction;
   const inChecklist = showChecklist && (boost?.href === '/interview-prep' ||
     (!hasResume && boost?.href === '/dashboard/resume-analyser') ||
-    (!hasSkills && boost?.href === '/learn'));
+    (!hasSkills && !!boost?.href.startsWith('/learn')));
 
   return (
     <div className="dashboard-overview">

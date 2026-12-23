@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
+import UpgradeCTA from '@/components/UpgradeCTA';
 import { supabase } from '@/lib/supabase';
 import { InterviewRole, getLevelFromXp, XP_LEVELS, STAGE_XP_VALUES } from '@/lib/interview-roles';
 import { formatSuperRate } from '@/lib/au-facts';
@@ -99,6 +100,8 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
   const [loadingQ, setLoadingQ]     = useState(true);
   const [fromCache, setFromCache]   = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [needsPro, setNeedsPro]     = useState(false);
+  const [needsAuth, setNeedsAuth]   = useState(false);
 
   // Progress — persisted to localStorage so tab crash doesn't lose work
   const sessionKey = `interview-session-${role.id}`;
@@ -163,6 +166,8 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
   const fetchQuestions = useCallback(async (forceRefresh = false) => {
     setLoadingQ(true);
     setFetchError(null);
+    setNeedsPro(false);
+    setNeedsAuth(false);
 
     if (!forceRefresh) {
       const cached = loadCachedQuestions(role.id);
@@ -190,8 +195,10 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ roleId: role.id }),
       });
+      if (res.status === 401) { setNeedsAuth(true); return; }
+      if (res.status === 403) { setNeedsPro(true); return; }
       const data = await res.json();
-      if (data.error) throw new Error(data.error);
+      if (!res.ok || data.error) throw new Error(data.error ?? 'Failed to load questions');
       const qs = data.questions ?? [];
       saveCachedQuestions(role.id, qs);
       setQuestions(qs);
@@ -540,6 +547,36 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
       <div style={{ maxWidth: '700px', margin: '0 auto', padding: '4.5rem 1.5rem', textAlign: 'center' }}>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>Generating your questions…</p>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.78rem', marginTop: '0.4rem' }}>This takes a few seconds and is cached for 24 hours.</p>
+      </div>
+    );
+  }
+
+  if (needsAuth) {
+    return (
+      <div style={{ maxWidth: '580px', margin: '0 auto', padding: '4.5rem 1.5rem', textAlign: 'center' }}>
+        <p role="alert" style={{ color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '1rem' }}>
+          Please sign in to practise {role.title} interview sessions.
+        </p>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <Link href={`/login?next=/interview-prep/${role.id}`} style={{ color: 'var(--terracotta)', fontWeight: 600, fontSize: '0.9rem' }}>
+            Sign in →
+          </Link>
+          <Link href="/interview-prep" style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>← Back to roles</Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (needsPro) {
+    return (
+      <div style={{ maxWidth: '640px', margin: '0 auto', padding: '3rem 1.5rem' }}>
+        <UpgradeCTA
+          headline="Interview prep with Alex is a Pro feature"
+          body="Upgrade to Pro for role-specific AU IT interview questions, guided coaching stages, AI answer evaluation, and XP tracking."
+        />
+        <p style={{ textAlign: 'center', marginTop: '1rem' }}>
+          <Link href="/interview-prep" style={{ color: 'var(--terracotta)', fontSize: '0.9rem' }}>← Back to roles</Link>
+        </p>
       </div>
     );
   }
