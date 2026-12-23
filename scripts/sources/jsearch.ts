@@ -2,10 +2,14 @@
  * JSearch (RapidAPI) — Google for Jobs index: SEEK, LinkedIn, Indeed etc.
  *   GET https://jsearch.p.rapidapi.com/search-v2
  * Needs RAPIDAPI_KEY. The free plan is ~100 requests/month, so each daily
- * run makes only JSEARCH_QUERIES requests (default 3 → ~90/month).
+ * run makes only JSEARCH_QUERIES requests (default 3 → ~90/month). The 18:00
+ * AEST schedule sets it to 0 on purpose; the run summary says so.
+ *
+ * Descriptions are the full ad text, so the queries include visa sponsorship
+ * wording that Adzuna's 500-character snippets cut off.
  */
 
-import { fetchJSON, sleep, type RawSourceJob } from './types';
+import { fetchJSON, noteSource, sleep, type RawSourceJob } from './types';
 
 interface JSearchHit {
   job_id: string;
@@ -35,7 +39,15 @@ const QUERIES = [
   'data engineer in Australia',
   'IT graduate program in Australia',
   'cyber security analyst in Australia',
+  'software engineer visa sponsorship in Australia',
+  'IT jobs 482 visa sponsorship in Australia',
 ];
+
+/** The next `n` queries for this day: successive days work through the whole list. */
+export function queriesFor(n: number, now = new Date()): string[] {
+  const start = (Math.floor(now.getTime() / 86_400_000) * n) % QUERIES.length;
+  return Array.from({ length: Math.min(n, QUERIES.length) }, (_, i) => QUERIES[(start + i) % QUERIES.length]);
+}
 
 function annual(n: number | null | undefined, period: string | null | undefined): number | null {
   if (!n) return null;
@@ -46,14 +58,18 @@ function annual(n: number | null | undefined, period: string | null | undefined)
 export async function scrapeJSearch(): Promise<RawSourceJob[]> {
   const key = process.env.RAPIDAPI_KEY;
   if (!key) {
-    console.warn('  JSearch: RAPIDAPI_KEY not set — skipping');
+    noteSource('jsearch', 'RAPIDAPI_KEY not set — skipped');
     return [];
   }
-  const n = Math.max(0, Math.min(QUERIES.length, Number(process.env.JSEARCH_QUERIES ?? 3)));
+  const n = Math.max(0, Math.min(QUERIES.length, Number(process.env.JSEARCH_QUERIES ?? 3) || 0));
+  if (n === 0) {
+    noteSource('jsearch', 'off for this run (JSEARCH_QUERIES=0, monthly quota)');
+    return [];
+  }
   const out: RawSourceJob[] = [];
   let received = 0, failed = 0;
   let lastError: Error | null = null;
-  for (const query of QUERIES.slice(0, n)) {
+  for (const query of queriesFor(n)) {
     const params = new URLSearchParams({ query, num_pages: '1', country: 'au', date_posted: 'week' });
     let data: JSearchResponse;
     try {

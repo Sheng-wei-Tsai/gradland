@@ -6,6 +6,8 @@
  * applied identically at ingest time and query time.
  */
 
+import { isSponsorshipDenial, mentionsSponsorship, sentences } from '../sponsor-detect';
+
 // ── IT title filter ──────────────────────────────────────────────────────────
 // Title-only. Bare "engineer" / "analyst" / "data" match too many non-IT roles
 // (Civil Engineer, Finance Analyst, Data Entry), so they need an IT qualifier.
@@ -115,17 +117,63 @@ export function remoteOpenToAustralia(location: string | null | undefined): bool
 export type WorkRights = 'clearance' | 'citizen_pr' | 'sponsorship' | 'work_rights' | 'unspecified';
 
 const CLEARANCE_RE = /\b(nv1|nv2|negative vetting|baseline\s+(?:security\s+)?clearance|agsva|(?:hold|obtain|maintain)\w*\s+(?:an?\s+)?(?:australian\s+)?(?:government\s+)?security\s+clearance|security\s+clearance\s+(?:is\s+)?(?:required|essential)|positive vetting|\bpv\s+clearance)\b/i;
-const CITIZEN_PR_RE = /\b(australian\s+citizens?(?:hip)?\s+(?:only|is\s+(?:required|essential|mandatory))|must\s+be\s+(?:an?\s+)?australian\s+(?:citizen|permanent\s+resident)|(?:australian\s+)?citizens?\s+(?:and|or|\/)\s+permanent\s+residents?(?:\s+only)?|permanent\s+residents?\s+(?:or|and|\/)\s+citizens?|(?:pr|permanent\s+residency)\s+(?:or|\/)\s+citizenship|only\s+(?:open|available)\s+to\s+(?:australian\s+)?(?:citizens|permanent\s+residents))\b/i;
-const NO_SPONSOR_RE = /\b(no\s+(?:visa\s+)?sponsorship|(?:cannot|can't|unable\s+to|will\s+not|won't|do\s+not|does\s+not|not\s+able\s+to)\s+(?:offer\s+|provide\s+)?(?:visa\s+)?sponsor(?:ship)?|sponsorship\s+(?:is\s+)?not\s+(?:available|offered|provided)|(?:must|need\s+to|required\s+to)\s+have\s+(?:full\s+|unrestricted\s+)?(?:australian\s+|au\s+)?(?:working|work)\s+rights|full\s+(?:australian\s+)?working\s+rights|unrestricted\s+(?:australian\s+)?(?:working|work)\s+rights|right\s+to\s+work\s+in\s+australia)\b/i;
-const SPONSOR_RE = /\b(visa\s+sponsorship\s+(?:is\s+)?(?:available|offered|provided|considered)|(?:will|can|able\s+to|happy\s+to|open\s+to)\s+(?:provide\s+|offer\s+)?(?:visa\s+)?sponsor(?:ship)?|sponsorship\s+(?:available|offered|provided)|(?:482|tss|sid|skills\s+in\s+demand)\s+(?:visa\s+)?sponsor(?:ship)?)\b/i;
+const CITIZEN_PR_RE = /\b(australian\s+citizens?(?:hip)?\s+(?:only|is\s+(?:required|essential|mandatory))|must\s+be\s+(?:an?\s+)?australian\s+(?:citizen|permanent\s+resident)|(?:australian\s+)?citizens?(?:,|\s+(?:and|or|\/))\s+permanent\s+residents?(?:\s+only)?|permanent\s+residents?\s+(?:or|and|\/)\s+citizens?|(?:pr|permanent\s+residency)\s+(?:or|\/)\s+citizenship|only\s+(?:open|available)\s+to\s+(?:australian\s+)?(?:citizens|permanent\s+residents))\b/i;
+const RIGHTS = String.raw`(?:work(?:ing)?\s+rights|rights?\s+to\s+work)`;
+const WORK_RIGHTS_RE = new RegExp([
+  // "full working rights", "current and unrestricted working rights", "full-time Australian working rights"
+  String.raw`\b(?:full(?:-?\s?time)?|unrestricted|unlimited|current|valid|existing|eligible|ongoing|appropriate|relevant|necessary|australian|au)\s+(?:[\w-]+\s+){0,3}?${RIGHTS}`,
+  String.raw`\b${RIGHTS}\s+(?:in|within|for)\s+australia`,
+  String.raw`\b(?:must|need\s+to|required\s+to)\s+have\s+(?:the\s+)?${RIGHTS}`,
+  String.raw`\b(?:legally\s+)?(?:entitled|eligible|authori[sz]ed|permitted)\s+to\s+(?:legally\s+)?work\s+in\s+australia`,
+].join('|'), 'i');
 
+/** "Citizens, PR or anyone with a valid visa" — open to visa holders, not citizen/PR-only. */
+const OR_VISA_HOLDER_RE = /\bor\s+(?:(?:those|people|candidates|applicants|anyone|someone|holders?|hold|have|holding|having|with|who|of|an?|the)\s+)*(?:(?:valid|appropriate|current|relevant|full|unrestricted|suitable|temporary|eligible|existing)\s+)*(?:work(?:ing)?\s+)?(?:visas?|rights)\b|\b(?:and|or)\s+(?:\w+\s+)?visa\s+holders\b/i;
+
+const OPTIONAL_RE  = /\b(?:desired|desirable|advantage(?:ous)?|preferred|bonus|nice\s+to\s+have|a\s+plus|well\s+regarded|not\s+(?:required|essential|necessary))\b/i;
+const MANDATORY_RE = /\b(?:must|required|requires|essential|mandatory)\b/i;
+
+const VISA_CONTEXT_RE = /\b(?:visas?|482|186|494|tss|sid|skills\s+in\s+demand|work\s+permits?|relocation|relocate|migration)\b/i;
+const OTHER_SPONSORSHIP_RE = /\b(?:events?|conferences?|stud(?:y|ies)|education|certifications?|training|courses?|sports?|communit(?:y|ies))\b/i;
+const SPONSOR_OFFER_RE = new RegExp([
+  String.raw`\b(?:offer|provide|consider|support|include|arrange)(?:s|ing)?\s+(?:[\w&,]+\s+){0,3}?sponsorship\b`,
+  String.raw`\bsponsorship\s+(?:(?:is|are|may|can|will|be|also|and|relocation|support)\s+){0,4}(?:available|offered|provided|considered|possible|supported)\b`,
+  String.raw`\b(?:we|do|can|will|may|able\s+to|happy\s+to|willing\s+to|open\s+to|prepared\s+to)\s+(?:also\s+)?sponsor(?:ing|ship)?\b`,
+  String.raw`\b(?:482|tss|sid|skills\s+in\s+demand)\s+(?:visa\s+)?sponsor(?:ship)?\b`,
+  // Benefit bullets: "Visa sponsorship and relocation assistance"
+  String.raw`^\W*visa\s+sponsorship\s*(?:(?:and|&|\+|/|,)\s*relocation\b.*|(?:support|assistance|package)\W*)?$`,
+  String.raw`\brelocation\s+(?:\w+\s+)?(?:and|&|/)\s+visa\s+sponsorship\b`,
+].join('|'), 'i');
+
+/** A sentence about another country's visas or work rights says nothing about this job in Australia. */
+function aboutAnotherCountry(s: string): boolean {
+  return (NON_AU_COUNTRY_RE.test(s) || /\bU\.?S\b/.test(s)) && !/\baustralian?\b/i.test(s) && !detectState(s);
+}
+
+function requiresClearance(s: string): boolean {
+  if (OPTIONAL_RE.test(s) && !MANDATORY_RE.test(s)) return false;
+  return CLEARANCE_RE.test(s) || /\b(?:active|current)\s+(?:[\w()]+\s+){0,3}?security\s+clearance\b/i.test(s);
+}
+
+function offersSponsorship(s: string): boolean {
+  if (s.endsWith('?') || !mentionsSponsorship(s) || isSponsorshipDenial(s) || !SPONSOR_OFFER_RE.test(s)) return false;
+  return VISA_CONTEXT_RE.test(s) || !OTHER_SPONSORSHIP_RE.test(s);
+}
+
+/**
+ * Read an ad's work-rights rule sentence by sentence. When sentences disagree
+ * the more restrictive one wins (clearance → citizen/PR → existing rights or
+ * no sponsorship → sponsorship offered), so a card never promises sponsorship
+ * that another line of the ad takes away.
+ */
 export function classifyWorkRights(...parts: Array<string | null | undefined>): WorkRights {
-  const text = parts.filter(Boolean).join(' \n ');
-  if (!text) return 'unspecified';
-  if (CLEARANCE_RE.test(text))  return 'clearance';
-  if (CITIZEN_PR_RE.test(text)) return 'citizen_pr';
-  if (NO_SPONSOR_RE.test(text)) return 'work_rights';
-  if (SPONSOR_RE.test(text))    return 'sponsorship';
+  const lines = parts.flatMap(p => (p ? sentences(p) : [])).filter(s => !aboutAnotherCountry(s));
+  if (lines.some(requiresClearance)) return 'clearance';
+  if (lines.some(s => CITIZEN_PR_RE.test(s) && !OR_VISA_HOLDER_RE.test(s))) return 'citizen_pr';
+  if (lines.some(s => CITIZEN_PR_RE.test(s)
+    || isSponsorshipDenial(s)
+    || (WORK_RIGHTS_RE.test(s) && !offersSponsorship(s)))) return 'work_rights';
+  if (lines.some(offersSponsorship)) return 'sponsorship';
   return 'unspecified';
 }
 
@@ -285,12 +333,18 @@ export function sanitizeSalaryDisplay(
 // ── Text + dedup ─────────────────────────────────────────────────────────────
 
 const ENTITIES: Record<string, string> = {
-  '&nbsp;': ' ', '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&apos;': "'",
+  nbsp: ' ', amp: '&', lt: '<', gt: '>', quot: '"', apos: "'",
+  rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“', ndash: '–', mdash: '—', hellip: '…', bull: '•', middot: '·',
 };
 
-/** Decode the common HTML entities in one pass, so "&amp;lt;" becomes "&lt;", not "<". */
+/** Decode numeric and common named HTML entities in one pass, so "&amp;lt;" becomes "&lt;", not "<". */
 export function decodeEntities(s: string): string {
-  return s.replace(/&(?:nbsp|amp|lt|gt|quot|apos|#39);/g, m => ENTITIES[m]);
+  return s.replace(/&(?:#x([0-9a-f]{1,6})|#(\d{1,7})|([a-z]+));/gi, (m, hex, dec, name) => {
+    if (name) return ENTITIES[name.toLowerCase()] ?? m;
+    const code = hex ? parseInt(hex, 16) : parseInt(dec, 10);
+    if (code === 0xa0) return ' ';
+    return code >= 32 && code <= 0x10ffff ? String.fromCodePoint(code) : m;
+  });
 }
 
 /** Remove every tag, repeating until stable so nested input like "<scr<script>ipt>" can't survive. */
