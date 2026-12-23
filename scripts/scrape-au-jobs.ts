@@ -10,10 +10,12 @@
  * Sources (see the research notes in TODO.md):
  *   Employer ATS boards — Greenhouse, Lever, Ashby, SmartRecruiters, Workable,
  *     Recruitee, Breezy, Comeet, iCIMS, SuccessFactors, Workday, Hatch
- *   ACS TechCareers RSS
  *   Aggregators (need keys) — Adzuna (ADZUNA_APP_ID/KEY), JSearch (RAPIDAPI_KEY),
  *     Jooble (JOOBLE_API_KEY, optional)
  *   Remote boards — Remotive, Jobicy (AU-open roles only)
+ *   Removed: ACS TechCareers RSS (2026-12-24). It answers our runs with 403 and
+ *     its robots.txt disallows everything but the home page for every bot. Don't
+ *     work around that; restore it only with permission from ACS.
  *
  * Closed ads: a row every source stopped listing gets its apply link checked
  * (lib/jobs/liveness.ts). 404/410, a redirect that drops the job id, or a
@@ -34,7 +36,6 @@ import type { Sponsor } from './fetch-au-sponsors';
 import type { RawSourceJob } from './sources/types';
 import { scrapeGreenhouse }      from './sources/greenhouse';
 import { scrapeLever }           from './sources/lever';
-import { scrapeACS }             from './sources/acs';
 import { scrapeAdzuna }          from './sources/adzuna';
 import { scrapeJSearch }         from './sources/jsearch';
 import { scrapeJooble }          from './sources/jooble';
@@ -51,7 +52,7 @@ import { scrapeICIMS }           from './sources/icims';
 import { scrapeSuccessFactors }  from './sources/successfactors';
 import { normaliseJob, mergeDuplicates, markKnownSponsor, type JobRow } from '../lib/jobs/ingest';
 import { normaliseCompany } from '../lib/jobs/classify';
-import { parseOnly } from './sources/types';
+import { parseOnly, takeSourceNotes } from './sources/types';
 import { checkJobLink, closuresLookSane, mapWithConcurrency, pickLinkCheckBatch } from '../lib/jobs/liveness';
 
 if (existsSync('.env.local')) dotenv.config({ path: '.env.local' });
@@ -74,7 +75,6 @@ const SOURCES: Source[] = [
   { name: 'successfactors', run: scrapeSuccessFactors },
   { name: 'workday',        run: scrapeWorkday },
   { name: 'hatch',          run: scrapeHatch },
-  { name: 'acs',            run: scrapeACS },
   { name: 'adzuna',         run: scrapeAdzuna },
   { name: 'jsearch',        run: scrapeJSearch },
   { name: 'jooble',         run: scrapeJooble },
@@ -82,7 +82,7 @@ const SOURCES: Source[] = [
   { name: 'jobicy',         run: scrapeJobicy },
 ];
 
-interface SourceStat { name: string; raw: number; kept: number; error: string | null; ms: number }
+interface SourceStat { name: string; raw: number; kept: number; fullText: number; error: string | null; ms: number }
 
 // ── Accredited-sponsor overlay ───────────────────────────────────────────────
 
@@ -185,13 +185,30 @@ async function removeClosedListings(runStartIso: string): Promise<LinkCheckResul
 
 // ── Reporting ────────────────────────────────────────────────────────────────
 
-function writeSummary(stats: SourceStat[], unique: number, saved: number | null, pruned: number | null, links: LinkCheckResult | null = null) {
+/** Longer than any aggregator snippet, so the ad's closing section was seen. */
+const FULL_TEXT_CHARS = 1000;
+
+/** One table cell: the source's error plus why anything was skipped. */
+function cell(error: string | null, notes: string[]): string | null {
+  const shown = notes.slice(0, 3).join('; ') + (notes.length > 3 ? `; +${notes.length - 3} more` : '');
+  return [error, shown].filter(Boolean).join('; ').replace(/\|/g, '/').slice(0, 300) || null;
+}
+
+function countRights(rows: JobRow[]): string {
+  const n = new Map<string, number>();
+  for (const r of rows) n.set(r.work_rights, (n.get(r.work_rights) ?? 0) + 1);
+  return [...n].sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} **${v}**`).join(' · ');
+}
+
+function writeSummary(stats: SourceStat[], unique: number, saved: number | null, pruned: number | null, links: LinkCheckResult | null = null, rights = '') {
   const lines = [
     '### Job ingestion',
     '',
-    '| Source | Raw | Kept (AU IT) | Time | Error |',
-    '|---|---:|---:|---:|---|',
-    ...stats.map(s => `| ${s.name} | ${s.raw} | ${s.kept} | ${(s.ms / 1000).toFixed(1)}s | ${s.error ?? ''} |`),
+    '| Source | Raw | Kept (AU IT) | Full text | Time | Notes |',
+    '|---|---:|---:|---:|---:|---|',
+    ...stats.map(s => `| ${s.name} | ${s.raw} | ${s.kept} | ${s.fullText} | ${(s.ms / 1000).toFixed(1)}s | ${s.error ?? ''} |`),
+    '',
+    `Work rights: ${rights || 'none'}`,
     '',
     `**${unique}** unique jobs after merging duplicates` +
       (saved !== null ? ` · **${saved}** saved` : ' · dry run') +
@@ -236,7 +253,7 @@ async function main() {
     try { raw = await source.run(); } catch (e) { error = (e as Error).message.slice(0, 160); console.warn(`  ${source.name} failed: ${error}`); }
     const kept = raw.map(r => normaliseJob(r, now)).filter((r): r is JobRow => r !== null);
     rows.push(...kept);
-    stats.push({ name: source.name, raw: raw.length, kept: kept.length, error, ms: Date.now() - t0 });
+    stats.push({ name: source.name, raw: raw.length, kept: kept.length, fullText: kept.filter(r => r.description.length >= FULL_TEXT_CHARS).length, error: cell(error, takeSourceNotes(source.name)), ms: Date.now() - t0 });
   }
 
   const unique = applySponsors(mergeDuplicates(rows), sponsors)
@@ -249,7 +266,7 @@ async function main() {
   }
 
   if (DRY_RUN) {
-    writeSummary(stats, unique.length, null, null);
+    writeSummary(stats, unique.length, null, null, null, countRights(unique));
     console.log('\nNewest 10:');
     for (const j of unique.slice(0, 10)) {
       console.log(`  ${j.created?.slice(0, 10) ?? 'undated   '}  ${j.title} — ${j.company} (${j.state ?? (j.is_remote ? 'remote' : 'AU')}) [${j.sources.map(s => s.name).join('+')}] ${j.work_rights}`);
@@ -275,7 +292,7 @@ async function main() {
   const { error: legacyErr } = await db().from('scraped_jobs').delete().not('id', 'like', 'job-%');
   if (legacyErr) console.warn(`  Legacy cleanup warning: ${legacyErr.message}`);
 
-  writeSummary(stats, unique.length, saved, pruned ?? 0, links);
+  writeSummary(stats, unique.length, saved, pruned ?? 0, links, countRights(unique));
 
   if (failed > 0) {
     // A green run that saved nothing hid a broken pipeline for three months —

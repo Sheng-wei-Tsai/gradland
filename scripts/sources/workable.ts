@@ -2,19 +2,16 @@
  * Workable direct API scraper.
  *
  * Public, no-auth widget endpoint:
- *   GET https://apply.workable.com/api/v1/widget/accounts/{slug}
+ *   GET https://apply.workable.com/api/v1/widget/accounts/{slug}?details=true   (details → full ad text)
  *
  * Returns { name, description, jobs[] } where each job has top-level
  * country/city/state (not a nested location object).
  *
- * Slug list: data/au-workable-slugs.json
- * Each entry: { slug, company }.
+ * Boards: ./au-boards.ts + data/au-workable-slugs.json.
  */
 
-import { existsSync, readFileSync } from 'fs';
-import { fetchJSON, isAULocation, isITJob, sleep, type RawSourceJob } from './types';
-
-interface WorkableSlug { slug: string; company: string; }
+import { australianLocation, fetchBoardJSON, HttpError, isITJob, noteSource, prettySlug, sleep, type RawSourceJob } from './types';
+import { loadBoards, type Board } from './au-boards';
 
 interface WorkableJob {
   id?:               string;
@@ -30,67 +27,75 @@ interface WorkableJob {
   country?:          string;
   city?:             string;
   state?:            string;
+  description?:      string;
+  locations?:        Array<{ country?: string; city?: string; region?: string | null }>;
 }
 
 interface WorkableResponse { name?: string; description?: string | null; jobs?: WorkableJob[]; }
 
-const SLUG_FILE  = 'data/au-workable-slugs.json';
-const SLUG_DELAY = 800;
+const SLUG_DELAY = 2500; // 62 boards in a row at this pace drew no 429 (2026-12-24)
+/** Stop after this many boards in a row stay rate-limited: the limit is per IP, not per board. */
+const MAX_BLOCKED = 3;
 
-function loadSlugs(): WorkableSlug[] {
-  if (!existsSync(SLUG_FILE)) return [];
-  try { return JSON.parse(readFileSync(SLUG_FILE, 'utf8')); }
-  catch { return []; }
+function jobLocations(j: WorkableJob): string[] {
+  return [
+    [j.city, j.state, j.country].filter(Boolean).join(', '),
+    ...(j.locations ?? []).map(l => [l.city, l.region, l.country].filter(Boolean).join(', ')),
+  ];
 }
 
-function jobLocation(j: WorkableJob): string {
-  return [j.city, j.state, j.country].filter(Boolean).join(', ');
-}
-
-async function fetchBoard(s: WorkableSlug): Promise<RawSourceJob[]> {
-  try {
-    const data = await fetchJSON<WorkableResponse>(
-      `https://apply.workable.com/api/v1/widget/accounts/${s.slug}`,
-    );
-    const jobs = data.jobs ?? [];
-    const out: RawSourceJob[] = [];
-    for (const j of jobs) {
-      if (!isITJob(j.title)) continue;
-      const loc    = jobLocation(j);
-      const remote = j.telecommuting === true;
-      if (!isAULocation(loc) && !remote) continue;
-      const externalId = j.shortcode ?? j.id ?? j.url ?? j.title;
-      const url = j.shortlink ?? j.application_url ?? j.url
-                  ?? `https://apply.workable.com/${s.slug}/j/${j.shortcode ?? ''}`;
-      out.push({
-        source:     'workable',
-        externalId,
-        title:      j.title,
-        company:    s.company,
-        location:   isAULocation(loc) ? loc : (remote ? 'Remote (AU)' : 'Australia'),
-        url,
-        created:    j.published_on ?? j.created_at ?? null,
-      });
-    }
-    return out;
-  } catch (e) {
-    const msg = (e as Error).message;
-    if (!msg.includes('404')) console.warn(`  Workable ${s.slug}: ${msg}`);
-    return [];
+export async function fetchWorkableBoard(s: Board): Promise<RawSourceJob[]> {
+  const data = await fetchBoardJSON<WorkableResponse>(
+    `https://apply.workable.com/api/v1/widget/accounts/${s.slug}?details=true`,
+  );
+  const jobs = data.jobs ?? [];
+  const out: RawSourceJob[] = [];
+  for (const j of jobs) {
+    if (!isITJob(j.title)) continue;
+    const remote = j.telecommuting === true;
+    const location = australianLocation(jobLocations(j), remote);
+    if (!location) continue;
+    const externalId = j.shortcode ?? j.id ?? j.url ?? j.title;
+    const url = j.shortlink ?? j.application_url ?? j.url
+                ?? `https://apply.workable.com/${s.slug}/j/${j.shortcode ?? ''}`;
+    out.push({
+      source:     'workable',
+      externalId,
+      title:      j.title,
+      company:    s.company ?? prettySlug(s.slug),
+      location,
+      url,
+      description: j.description ?? '',
+      created:    j.published_on ?? j.created_at ?? null,
+      remote,
+      employmentType: j.employment_type ?? null,
+    });
   }
+  return out;
 }
 
 export async function scrapeWorkable(): Promise<RawSourceJob[]> {
-  const slugs = loadSlugs();
+  const slugs = loadBoards('workable');
   if (!slugs.length) {
     console.warn('  Workable: no slugs loaded');
     return [];
   }
   const all: RawSourceJob[] = [];
-  for (const s of slugs) {
-    const jobs = await fetchBoard(s);
-    if (jobs.length) console.log(`  Workable ${s.slug}: ${jobs.length}`);
-    all.push(...jobs);
+  let blocked = 0;
+  for (const [i, s] of slugs.entries()) {
+    try {
+      const jobs = await fetchWorkableBoard(s);
+      blocked = 0;
+      if (jobs.length) console.log(`  Workable ${s.slug}: ${jobs.length}`);
+      all.push(...jobs);
+    } catch (e) {
+      const status = e instanceof HttpError ? e.status : 0;
+      if (status !== 404) noteSource('workable', `${s.slug}: ${(e as Error).message.replace(/ https?:.*/, '')}`);
+      if (status === 429 && ++blocked >= MAX_BLOCKED) {
+        noteSource('workable', `rate-limited — skipped the remaining ${slugs.length - i - 1} boards`);
+        break;
+      }
+    }
     await sleep(SLUG_DELAY);
   }
   return all;

@@ -14,7 +14,7 @@
  */
 
 import { existsSync, readFileSync } from 'fs';
-import { fetchJSON, isAULocation, isITJob, sleep, type RawSourceJob } from './types';
+import { australianLocation, fetchJSON, isITJob, noteSource, sleep, type RawSourceJob } from './types';
 
 interface ComeetEntry { uid: string; company: string; }
 
@@ -64,7 +64,8 @@ async function fetchBoard(e: ComeetEntry): Promise<RawSourceJob[]> {
       if (!title || !isITJob(title)) continue;
       const loc    = resolveLocation(p.location);
       const remote = p.is_remote === true || p.remote === true;
-      if (!isAULocation(loc) && !remote) continue;
+      const location = australianLocation([loc], remote);
+      if (!location) continue;
       const externalId = p.uid ?? title;
       const url = p.url_active_candidates ?? p.url
                   ?? `https://www.comeet.com/jobs/${e.uid}`;
@@ -73,7 +74,7 @@ async function fetchBoard(e: ComeetEntry): Promise<RawSourceJob[]> {
         externalId,
         title,
         company:    e.company,
-        location:   isAULocation(loc) ? loc : (remote ? 'Remote (AU)' : 'Australia'),
+        location,
         url,
         created:    p.date_opened ?? p.created_at ?? null,
       });
@@ -81,7 +82,7 @@ async function fetchBoard(e: ComeetEntry): Promise<RawSourceJob[]> {
     return out;
   } catch (err) {
     const msg = (err as Error).message;
-    if (!msg.includes('404') && !msg.includes('403')) console.warn(`  Comeet ${e.uid}: ${msg}`);
+    noteSource('comeet', `${e.uid}: ${msg.replace(/ https?:.*/, '')}`);
     return [];
   }
 }
