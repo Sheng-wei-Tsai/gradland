@@ -90,7 +90,7 @@ export default function ReadinessScore() {
 
 export function ReadinessPanel({ data, loading, failed, retry, overview, hideBoost }:
   ReturnType<typeof useReadiness> & { overview?: boolean; hideBoost?: boolean }) {
-  if (failed && overview) return (
+  if (failed) return (
     <div role="alert" style={cardStyle}>Couldn’t load your readiness score. <button onClick={retry}>Try again</button></div>
   );
   if (loading) return (

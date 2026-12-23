@@ -122,6 +122,7 @@ export default function MessagesClient({ myProfileId, initialPartnerId }: Props)
   const [convsError, setConvsError]           = useState(false);
   const [threadError, setThreadError]         = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const threadRequestId = useRef(0);
 
   const activeConv = conversations.find(c => c.partnerId === activePartnerId) ?? null;
 
@@ -137,19 +138,21 @@ export default function MessagesClient({ myProfileId, initialPartnerId }: Props)
 
   // Fetch thread when active partner changes
   const loadThread = useCallback((partnerId: string) => {
+    const reqId = ++threadRequestId.current;
     setThreadLoading(true);
     setThreadError(false);
     fetch(`/api/network/messages/${partnerId}`)
       .then(r => r.ok ? r.json() : Promise.reject())
       .then((data: ThreadMessage[]) => {
+        if (reqId !== threadRequestId.current) return;
         setThread(data);
         fetch(`/api/network/messages/${partnerId}`, { method: 'PATCH' }).catch(() => {});
         setConversations(prev =>
           prev.map(c => c.partnerId === partnerId ? { ...c, unreadCount: 0 } : c),
         );
       })
-      .catch(() => setThreadError(true))
-      .finally(() => setThreadLoading(false));
+      .catch(() => { if (reqId === threadRequestId.current) setThreadError(true); })
+      .finally(() => { if (reqId === threadRequestId.current) setThreadLoading(false); });
   }, []);
 
   useEffect(() => {
@@ -183,6 +186,7 @@ export default function MessagesClient({ myProfileId, initialPartnerId }: Props)
         setSendError(data.error ?? 'Failed to send');
         return;
       }
+      const now = new Date().toISOString();
       setThread(prev => [
         ...prev,
         {
@@ -190,17 +194,17 @@ export default function MessagesClient({ myProfileId, initialPartnerId }: Props)
           sender_profile_id: myProfileId,
           recipient_profile_id: activePartnerId,
           content: compose.trim(),
-          created_at: new Date().toISOString(),
+          created_at: now,
           read_at: null,
         },
       ]);
-      setConversations(prev =>
-        prev.map(c =>
-          c.partnerId === activePartnerId
-            ? { ...c, lastMessage: compose.trim(), lastAt: new Date().toISOString() }
-            : c,
-        ),
-      );
+      setConversations(prev => {
+        const existing = prev.find(c => c.partnerId === activePartnerId);
+        const updated: Conversation = existing
+          ? { ...existing, lastMessage: compose.trim(), lastAt: now }
+          : { partnerId: activePartnerId, lastMessage: compose.trim(), lastAt: now, unreadCount: 0, partner: null };
+        return [updated, ...prev.filter(c => c.partnerId !== activePartnerId)];
+      });
       setCompose('');
     } catch {
       setSendError('Network error — please try again');
