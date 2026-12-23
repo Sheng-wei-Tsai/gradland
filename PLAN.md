@@ -8,3 +8,8 @@
 ## GitHot · 2026-12-21
 
 Add visual walkthroughs to the latest issue and generator, test sentence clipping and incomplete examples, and verify the rendered layouts and invoice exercise.
+
+## Trust & Reliability Hardening · IT job outcomes
+1. Grok Build corrects the audit findings, especially privacy, denominators and confirmed applications.
+2. Grok Build connects opt-in hiring journeys and current AU industry data to job-specific networking and private milestone tracking.
+3. Codex reviews diffs, checks regressions, runs the build and captures responsive UI proof before approval. No live migrations.

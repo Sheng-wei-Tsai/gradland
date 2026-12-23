@@ -9,6 +9,11 @@ import { useAuth } from '@/components/AuthProvider';
 import { supabase } from '@/lib/supabase';
 import { INTERVIEW_ROLES, COMPANY_INTEL } from '@/lib/interview-roles';
 import CompanyLinks from '@/components/CompanyLinks';
+import {
+  NETWORKING_PLAN_KEY,
+  networkingProgress,
+  parseNetworkingChecklist,
+} from '@/lib/networking-plan';
 
 // ── Framer variants ───────────────────────────────────────────────────────────
 const fadeUp = {
@@ -44,15 +49,10 @@ interface ProgressData {
   networkingPct:     number;
 }
 
-const NETWORKING_KEY   = 'networking-30day-checklist';
-const NETWORKING_TOTAL = 22;
-
 function loadNetworkingPct(): number {
   try {
-    const raw = localStorage.getItem(NETWORKING_KEY);
-    if (!raw) return 0;
-    const ids: string[] = JSON.parse(raw);
-    return Math.round((ids.length / NETWORKING_TOTAL) * 100);
+    const raw = localStorage.getItem(NETWORKING_PLAN_KEY);
+    return networkingProgress(parseNetworkingChecklist(raw)).pct;
   } catch { return 0; }
 }
 
@@ -130,7 +130,7 @@ const TOOL_CARDS = [
   { href: '#practice', icon: 'target', label: 'Mock interview', progressKey: 'interview',
     desc: 'Choose a role and talk through a tricky question. Get feedback from Alex, your AI coach.', cta: 'Pick a role' },
   { href: '/interview-prep/networking', icon: 'wave', label: 'Networking', progressKey: 'networking',
-    desc: 'Find a local tech meetup or try a friendly opening line for your first LinkedIn message.', cta: 'Meet people' },
+    desc: 'Ask about a live role, find a local meetup, or open the career-help network.', cta: 'Get career help' },
   { href: '/dashboard/resume-analyser', icon: 'resume', label: 'Resume analyser', progressKey: 'resume',
     desc: 'Check your resume against 20 published rules and find a project worth talking about.', cta: 'Check my resume' },
   { href: '/cover-letter', icon: 'pencil-letter', label: 'Cover letter', progressKey: 'coverLetter',
@@ -210,6 +210,10 @@ export default function InterviewPrepClient() {
     <div className="guide-page">
       <SectionIntro title="Let’s get you interview ready" scene="wattle">
         Think of a project you’re proud of. Practise explaining your part in it, then try a question for the role you want.
+        {' '}
+        <Link href="/network">Ask for career help</Link>
+        {' · '}
+        <Link href="/jobs">Browse jobs</Link>
       </SectionIntro>
 
       <section className="prep-grid">

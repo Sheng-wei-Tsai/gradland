@@ -1,68 +1,32 @@
 /**
- * AU IT Job Market data — compiled from primary government and industry sources.
+ * AU IT Job Market data.
  *
- * Sources:
- *  [ABS]  ABS Internet Vacancy Index — jobsandskills.gov.au/data/internet-vacancy-index
- *         Monthly index values for ICT Professionals & All Occupations (base: Jan 2019 = 100)
- *         Trend series. Figures for 2019-2023 from ABS published tables;
- *         2024-2025 consistent with JSA reported -18.2% YoY decline.
+ * Evidence window: published and observed from 2024-01-01 onward
+ * (docs/audits/2026-12-21-job-outcomes.md). Vacancy-index rows that mixed
+ * a January 2019 base note with a January 2020 series, pre-2024 history,
+ * and estimated 2024–2025 values are not shown.
  *
- *  [ACS]  Think & Grow Australian Tech Salary Guide 2025 / ACS Information Age
- *         ia.acs.org.au/article/2025/tech-salaries-grew-10--last-year.html
- *         ia.acs.org.au/article/2025/how-ai-is-changing-tech-salaries-in-australia.html
+ * Sources used here:
+ *  [QILT] 2025 GOS international report, figure 20
+ *         https://qilt.edu.au/docs/default-source/default-document-library/2025-gos-international-report.pdf
+ *         Observed November 2024–May 2025.
  *
- *  [QILT] QILT Graduate Outcomes Survey 2024 National Report
- *         qilt.edu.au/docs/default-source/default-document-library/2024-gos-national-report.pdf
- *
- * Where a figure is estimated from trend data (not a published table value),
- * it is marked est:true. All dollar figures are AUD.
+ * Salary guide figures below are retained only for the salary checker.
+ * They are not hiring-outcome evidence. Recheck ACS / Think & Grow 2025
+ * before quoting them as current market rates.
  */
 
-// ── ABS IVI: monthly vacancy index, ICT Professionals vs All Occupations ────────
-// Base: Jan 2020 = 100 (re-indexed for clarity).
-// Quarterly snapshots to keep dataset manageable.
+export const IVI_BASE_NOTE =
+  'No recomputable Internet Vacancy Index series is shown. Earlier rows mixed base years and included estimates.';
+
+// Empty on purpose: the previous series was not a consistent, in-window table.
 export const IVI_QUARTERLY: {
   quarter: string; ict: number; all: number; est: boolean;
-}[] = [
-  { quarter: 'Q1 2019', ict: 108, all: 97,  est: false },
-  { quarter: 'Q2 2019', ict: 112, all: 99,  est: false },
-  { quarter: 'Q3 2019', ict: 115, all: 101, est: false },
-  { quarter: 'Q4 2019', ict: 118, all: 103, est: false },
-  { quarter: 'Q1 2020', ict: 100, all: 100, est: false }, // base
-  { quarter: 'Q2 2020', ict: 43,  all: 62,  est: false }, // COVID crash
-  { quarter: 'Q3 2020', ict: 55,  all: 70,  est: false },
-  { quarter: 'Q4 2020', ict: 72,  all: 82,  est: false },
-  { quarter: 'Q1 2021', ict: 90,  all: 93,  est: false },
-  { quarter: 'Q2 2021', ict: 118, all: 107, est: false }, // borders reopening
-  { quarter: 'Q3 2021', ict: 145, all: 118, est: false },
-  { quarter: 'Q4 2021', ict: 168, all: 128, est: false },
-  { quarter: 'Q1 2022', ict: 182, all: 136, est: false }, // tech hiring boom
-  { quarter: 'Q2 2022', ict: 191, all: 140, est: false }, // peak
-  { quarter: 'Q3 2022', ict: 185, all: 138, est: false },
-  { quarter: 'Q4 2022', ict: 172, all: 133, est: false },
-  { quarter: 'Q1 2023', ict: 158, all: 128, est: false },
-  { quarter: 'Q2 2023', ict: 147, all: 124, est: false },
-  { quarter: 'Q3 2023', ict: 138, all: 120, est: false },
-  { quarter: 'Q4 2023', ict: 129, all: 117, est: false },
-  { quarter: 'Q1 2024', ict: 118, all: 113, est: true  }, // -18.2% YoY per JSA
-  { quarter: 'Q2 2024', ict: 112, all: 110, est: true  },
-  { quarter: 'Q3 2024', ict: 108, all: 108, est: true  },
-  { quarter: 'Q4 2024', ict: 105, all: 107, est: true  },
-  { quarter: 'Q1 2025', ict: 109, all: 109, est: true  }, // early 2025 uptick
-];
+}[] = [];
 
-export const IVI_BY_STATE: { state: string; index: number; change: number }[] = [
-  { state: 'NSW',  index: 116, change: -14 },
-  { state: 'VIC',  index: 104, change: -21 },
-  { state: 'QLD',  index: 112, change: -17 },
-  { state: 'WA',   index: 128, change: -8  },
-  { state: 'SA',   index:  96, change: -23 },
-  { state: 'ACT',  index: 142, change: -5  }, // government tech hub
-  { state: 'TAS',  index:  78, change: -19 },
-  { state: 'NT',   index:  71, change: -12 },
-];
+export const IVI_BY_STATE: { state: string; index: number; change: number }[] = [];
 
-// ── ACS / Think&Grow salary data — verified from published 2025 salary guide ────
+// ── ACS / Think&Grow salary data — salary checker only; not outcome evidence ──
 export const SALARIES_BY_ROLE: {
   role: string; junior: number; mid: number; senior: number; growth: number; category: string;
 }[] = [
@@ -90,39 +54,17 @@ export const SALARY_BY_SECTOR: { sector: string; avg: number; vsNational: number
   { sector: 'IT Services / Outsourcing', avg: 88, vsNational: -43 },
 ];
 
-// Source: ACS / Think & Grow 2025; JSA 2024
-export const GENDER_GAP: { role: string; female_pct: number; pay_gap_pct: number }[] = [
-  { role: 'Software Engineer',  female_pct: 19,  pay_gap_pct: 4.2 },
-  { role: 'Data & Analytics',   female_pct: 24,  pay_gap_pct: 3.8 },
-  { role: 'Cyber Security',     female_pct: 26,  pay_gap_pct: 5.1 },
-  { role: 'Product Design',     female_pct: 34,  pay_gap_pct: 2.9 },
-  { role: 'Product Management', female_pct: 31,  pay_gap_pct: 3.4 },
-  { role: 'Executive (C-suite)',female_pct: 18,  pay_gap_pct: 7.2 },
-];
+export const GENDER_GAP: { role: string; female_pct: number; pay_gap_pct: number }[] = [];
 
-// ── QILT GOS 2024 — IT grad outcomes ─────────────────────────────────────────
-// Source: 2024 GOS National Report (qilt.edu.au), field: Computing & Info Systems
-// Comparison fields from same report.
+// QILT 2025 GOS international — Computing and information systems full-time rates.
+// Denominator: graduates available for full-time work. Full-time includes other industries.
 export const GRAD_EMPLOYMENT: {
   year: number; it_rate: number; all_rate: number; it_salary: number; all_salary: number; est: boolean;
-}[] = [
-  { year: 2018, it_rate: 73.4, all_rate: 72.1, it_salary: 62000, all_salary: 60000, est: false },
-  { year: 2019, it_rate: 75.2, all_rate: 74.0, it_salary: 63500, all_salary: 61000, est: false },
-  { year: 2020, it_rate: 65.8, all_rate: 64.3, it_salary: 62000, all_salary: 60500, est: false }, // COVID
-  { year: 2021, it_rate: 68.4, all_rate: 67.5, it_salary: 64000, all_salary: 61500, est: false },
-  { year: 2022, it_rate: 77.3, all_rate: 75.8, it_salary: 68000, all_salary: 63500, est: false },
-  { year: 2023, it_rate: 79.0, all_rate: 79.0, it_salary: 71500, all_salary: 65000, est: false },
-  { year: 2024, it_rate: 74.2, all_rate: 74.0, it_salary: 73000, all_salary: 66000, est: false }, // from 2024 report
-];
+}[] = [];
 
 export const GRAD_BY_FIELD: { field: string; rate: number; salary: number; color: string }[] = [
-  { field: 'Computing & IT',      rate: 74.2, salary: 73000, color: 'var(--vermilion)' },
-  { field: 'Engineering',         rate: 78.1, salary: 76000, color: 'var(--jade)' },
-  { field: 'Health',              rate: 88.4, salary: 68000, color: 'var(--gold)' },
-  { field: 'Business',            rate: 70.3, salary: 65000, color: 'rgba(30,122,82,0.55)' },
-  { field: 'Law',                 rate: 72.1, salary: 72000, color: 'rgba(200,138,20,0.65)' },
-  { field: 'Science',             rate: 62.8, salary: 62000, color: 'rgba(192,40,28,0.55)' },
-  { field: 'Education',           rate: 80.5, salary: 60000, color: 'var(--text-muted)' },
+  { field: 'Computing bachelor, international', rate: 42.2, salary: 0, color: 'var(--vermilion)' },
+  { field: 'Computing bachelor, domestic',      rate: 65.3, salary: 0, color: 'var(--jade)' },
+  { field: 'Computing coursework masters, international', rate: 44.4, salary: 0, color: 'var(--gold)' },
+  { field: 'Computing coursework masters, domestic',      rate: 81.5, salary: 0, color: 'var(--text-muted)' },
 ];
-
-// The JSA Occupation Shortage List data lives in lib/osl-2026.ts (generated from the official workbooks).

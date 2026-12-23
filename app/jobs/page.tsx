@@ -11,7 +11,8 @@ import type { JobListing, JobsResponse } from '@/lib/jobs/query';
 import { JobCard, JobDetailModal } from './components/JobCard';
 import FeaturedJobCard from './components/FeaturedJobCard';
 import JobFilters from './components/JobFilters';
-import { DEFAULT_FILTERS, LOCATION_OPTIONS, initialJobsFilters, buildJobsParams, postedGroup, updatedLabel, type JobFilters as Filters } from './jobs-ui';
+import { DEFAULT_FILTERS, LOCATION_OPTIONS, filtersFromSearchParams, buildJobsParams, postedGroup, updatedLabel, type JobFilters as Filters } from './jobs-ui';
+import { alertInsertPayload } from '@/lib/jobs/saved-search';
 
 const PREFS_KEY = 'jobs-filters-v2';
 
@@ -55,13 +56,15 @@ export default function JobsPage() {
   const [selected, setSelected] = useState<JobListing | null>(null);
   const [toast, setToast]       = useState<string | null>(null);
   const [alertSaved, setAlertSaved] = useState(false);
+  const [pendingApply, setPendingApply] = useState<JobListing | null>(null);
+  const [confirmJob, setConfirmJob] = useState<JobListing | null>(null);
+  const [confirmError, setConfirmError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const requestId = useRef(0);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const location = params.get('location');
-    const keywords = params.get('keywords') ?? params.get('q');
-    setFilters(initialJobsFilters(loadPrefs(), location, keywords));
+    setFilters(filtersFromSearchParams(loadPrefs(), params));
   }, []);
 
   const load = useCallback(async (f: Filters, p: number) => {
@@ -125,13 +128,53 @@ export default function JobsPage() {
     }
   }, [user, savedIds, router]);
 
-  const onApply = useCallback(async (job: JobListing) => {
-    setToast(`Applied to ${job.company}?`);
-    if (!user) return;
-    await supabase.from('job_applications').upsert({
-      user_id: user.id, job_id: job.id, title: job.title, company: job.company, url: job.url, status: 'applied',
-    }, { onConflict: 'user_id,job_id' });
-  }, [user]);
+  const onOpenApply = useCallback((job: JobListing) => {
+    setSelected(null);
+    setPendingApply(job);
+    setConfirmError(null);
+  }, []);
+
+  useEffect(() => {
+    const maybeConfirm = () => {
+      if (!pendingApply || document.hidden) return;
+      setConfirmJob(pendingApply);
+    };
+    window.addEventListener('focus', maybeConfirm);
+    document.addEventListener('visibilitychange', maybeConfirm);
+    return () => {
+      window.removeEventListener('focus', maybeConfirm);
+      document.removeEventListener('visibilitychange', maybeConfirm);
+    };
+  }, [pendingApply]);
+
+  const confirmSubmitted = useCallback(async () => {
+    if (!confirmJob) return;
+    if (!user) { router.push('/login'); return; }
+    setConfirming(true);
+    setConfirmError(null);
+    try {
+      const res = await fetch('/api/dashboard/applications', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          confirm: true,
+          job_id: confirmJob.id,
+          title: confirmJob.title,
+          company: confirmJob.company,
+          url: confirmJob.url,
+          source: confirmJob.primary_source || confirmJob.sources[0]?.label || null,
+        }),
+      });
+      if (!res.ok) throw new Error();
+      setToast(`Confirmed application to ${confirmJob.company}`);
+      setConfirmJob(null);
+      setPendingApply(null);
+    } catch {
+      setConfirmError('Could not save the confirmation. Try again.');
+    } finally {
+      setConfirming(false);
+    }
+  }, [confirmJob, user, router]);
 
   useEffect(() => {
     if (!toast) return;
@@ -142,14 +185,33 @@ export default function JobsPage() {
   const onSaveSearch = async () => {
     if (!user) { router.push('/login'); return; }
     if (!filters) return;
-    const { error: e } = await supabase.from('job_alerts').insert({
-      user_id: user.id, keywords: filters.q || 'IT', location: LOCATION_OPTIONS.find(o => o.value === filters.location)?.label ?? 'All Australia', full_time: filters.type === 'full-time', frequency: 'weekly',
-    });
-    if (e) setToast('Could not save the alert — try again.'); else setAlertSaved(true);
+    const locationLabel = LOCATION_OPTIONS.find(o => o.value === filters.location)?.label ?? 'All Australia';
+    const payload = alertInsertPayload(user.id, filters, locationLabel);
+    try {
+      const res = await fetch('/api/alerts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          keywords: payload.keywords,
+          location: payload.location,
+          full_time: payload.full_time,
+          frequency: 'saved',
+          filters,
+          entry: filters.entry,
+          rights: filters.rights,
+          type: filters.type,
+          remote: filters.remote,
+        }),
+      });
+      if (!res.ok) throw new Error();
+      setAlertSaved(true);
+    } catch {
+      setToast('Could not save this search — try again.');
+    }
   };
 
   const closeDetail = useCallback(() => setSelected(null), []);
-  const actionsFor = (job: JobListing) => ({ isSaved: savedIds.has(job.id), isLoggedIn: !!user, onSaveToggle, onApply });
+  const actionsFor = (job: JobListing) => ({ isSaved: savedIds.has(job.id), isLoggedIn: !!user, onSaveToggle, onOpenApply });
   const showGroups = filters?.sort !== 'salary';
   const updated = updatedLabel(lastUpdated);
   const hasAdzuna = jobs.some(j => j.sources.some(s => s.name === 'adzuna'));
@@ -176,7 +238,7 @@ export default function JobsPage() {
             {updated && <> · updated {updated}</>}
           </p>
           {alertSaved
-            ? <span style={{ fontSize: '0.82rem', color: 'var(--jade)' }}>✓ Weekly alert saved</span>
+            ? <span style={{ fontSize: '0.82rem', color: 'var(--jade)' }}>✓ Search saved</span>
             : <button type="button" onClick={onSaveSearch} className="job-util-btn">
                 Save this search
               </button>}
@@ -254,13 +316,49 @@ export default function JobsPage() {
           fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '0.75rem', boxShadow: 'var(--panel-shadow)', maxWidth: 'calc(100vw - 2rem)',
         }}>
           {toast}
-          {toast.startsWith('Applied') && <Link href="/dashboard" style={{ color: 'var(--gold)', fontWeight: 600 }}>Track it →</Link>}
+          {toast.startsWith('Confirmed') && <Link href="/dashboard?tab=applications" style={{ color: 'var(--gold)', fontWeight: 600 }}>Track it →</Link>}
           <button type="button" onClick={() => setToast(null)} aria-label="Dismiss"
             style={{ background: 'none', border: 'none', color: 'inherit', opacity: 0.7, cursor: 'pointer', minHeight: '44px', minWidth: '44px' }}>✕</button>
         </div>
       )}
 
       {selected && <JobDetailModal job={selected} actions={actionsFor(selected)} onClose={closeDetail} />}
+
+      {pendingApply && !confirmJob && (
+        <div className="job-confirm-banner" role="status">
+          Opened {pendingApply.company}. Opening the page is not an application.
+          <button type="button" className="job-util-btn" onClick={() => setConfirmJob(pendingApply)}>
+            I submitted this application
+          </button>
+          <button type="button" className="job-util-btn" onClick={() => setPendingApply(null)}>
+            Not yet
+          </button>
+        </div>
+      )}
+
+      {confirmJob && (
+        <div className="job-confirm-sheet" role="dialog" aria-labelledby="job-confirm-title" onKeyDown={e => {
+          if (e.key === 'Escape' && !confirming) { setConfirmJob(null); setPendingApply(null); }
+        }}>
+          <h2 id="job-confirm-title">Did you submit this application?</h2>
+          <p>
+            Confirm only if you submitted your application for {confirmJob.title} at {confirmJob.company}.
+            You can update your progress privately in the dashboard.
+          </p>
+          {confirmError && <p role="alert">{confirmError}</p>}
+          <div className="job-confirm-actions">
+            <button type="button" className="job-apply-link" autoFocus disabled={confirming} onClick={confirmSubmitted}>
+              {confirming ? 'Saving…' : 'Yes, I submitted'}
+            </button>
+            <button type="button" className="job-util-btn" onClick={() => { setConfirmJob(null); setPendingApply(null); setConfirmError(null); }}>
+              Not yet
+            </button>
+            {confirmError && (
+              <button type="button" className="job-util-btn" onClick={confirmSubmitted}>Retry</button>
+            )}
+          </div>
+        </div>
+      )}
       <BackToTop />
     </div>
   );

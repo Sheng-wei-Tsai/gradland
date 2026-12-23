@@ -336,6 +336,9 @@ function CoverLetterContent() {
             display: 'flex', flexDirection: 'column', gap: '1rem',
             minHeight: '500px',
           }}>
+            <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
+              Check every company fact, number and experience before you send. A draft is writing help, not proof that the letter will lead to an interview.
+            </p>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <h2 style={{ fontFamily: "'Lora', serif", fontSize: '1.1rem', fontWeight: 600, color: 'var(--brown-dark)', margin: 0 }}>
                 Generated Letter

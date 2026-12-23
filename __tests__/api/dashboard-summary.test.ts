@@ -88,6 +88,8 @@ describe('GET /api/dashboard/summary', () => {
     expect(body.resumeStaleDays).toBeNull();
     expect(body.applicationCount).toBe(0);
     expect(body.interviewCount).toBe(0);
+    expect(body.confirmedApplicationCount).toBe(0);
+    expect(body.everInterviewCount).toBe(0);
   });
 
   it('extracts an in-progress visa step and returns the correct visaStep shape', async () => {

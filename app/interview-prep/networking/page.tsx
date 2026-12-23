@@ -1,7 +1,8 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
 import NetworkingClient from './NetworkingClient';
-import { formatSuperRate } from '@/lib/au-facts';
+import AuTechLandscape from '@/components/AuTechLandscape';
+
 
 export const metadata: Metadata = {
   title:       'Networking Hub — Australian IT Career Guide | Gradland',
@@ -21,7 +22,12 @@ export default function NetworkingPage() {
           🤝 Networking Hub
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: '1rem', lineHeight: 1.6, maxWidth: '56ch' }}>
-          For international IT graduates, networking is the highest-leverage career activity in Australia — yet nobody teaches you how. This is the guide we wish existed.
+          Through alumni, events or peers, you can ask about the work and application conditions a job ad does not spell out. You can still apply if nobody replies.
+        </p>
+        <p style={{ marginTop: '0.9rem', display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
+          <Link href="/network">Open career help</Link>
+          <Link href="/jobs">Browse jobs</Link>
+          <Link href="/au-insights">AU insights</Link>
         </p>
       </section>
 
@@ -49,15 +55,15 @@ export default function NetworkingPage() {
                     "{t}"
                   </div>
                 ))}
-                <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>Tip: include your visa status in the headline if you have full work rights — it removes friction for recruiters.</p>
+                <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: '0.5rem' }}>Visa details are optional. Share them only if you want them public.</p>
               </div>
 
               <div>
                 <p style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--terracotta)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '0.6rem' }}>AU-specific profile checklist</p>
                 {[
                   'Location set to your AU city (not your home country)',
-                  '"Open to work" badge enabled — recruiters actively use this in AU',
-                  'About section mentions AU work rights / visa status in first 2 lines',
+                  '"Open to work" badge is optional — use it only if you want recruiters to see it',
+                  'About section can mention work rights if you choose to make that public',
                   'At least 3 project descriptions with measurable outcomes (not just responsibilities)',
                   'Education section includes your AU institution prominently',
                   'Skills section includes AU-relevant certifications (AWS, Azure, Google Cloud)',
@@ -76,7 +82,7 @@ export default function NetworkingPage() {
                 <div style={{ background: 'var(--cream)', borderRadius: '10px', padding: '1rem', marginBottom: '0.75rem' }}>
                   <p style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '0.4rem' }}>TO A RECRUITER</p>
                   <p style={{ fontSize: '0.83rem', color: 'var(--text-secondary)', lineHeight: 1.65, fontStyle: 'italic' }}>
-                    "Hi [Name], I came across [Company] while researching AU tech companies and I'm genuinely interested in [specific team/product]. I'm a [role] graduate with [key skills] currently on a [visa type] with full work rights. Would you be open to a brief chat about any upcoming opportunities? Happy to share my resume. Thanks for your time."
+                    "Hi [Name], I saw the [role] opening at [Company]. I built [project] using [technology]. Could you tell me what a junior developer would work on in the first month?"
                   </p>
                 </div>
                 <div style={{ background: 'var(--cream)', borderRadius: '10px', padding: '1rem' }}>
@@ -99,7 +105,7 @@ export default function NetworkingPage() {
           </summary>
           <div style={{ padding: '0 1.4rem 1.4rem', borderTop: '1px solid var(--parchment)' }}>
             <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.6, marginTop: '1.1rem', marginBottom: '1rem' }}>
-              Australian hiring managers spend <strong>under 2 minutes</strong> on a GitHub profile. Pin 2–3 repos, make them immediately readable, and ensure the contribution graph shows recent activity.
+              Pin 2–3 repos, make them immediately readable, and keep recent activity if you want a reviewer to see current work.
             </p>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1rem' }}>
@@ -136,7 +142,7 @@ export default function NetworkingPage() {
 
             <div style={{ background: 'rgba(30,122,82,0.07)', border: '1px solid rgba(30,122,82,0.25)', borderRadius: '8px', padding: '0.75rem 1rem', marginTop: '1rem' }}>
               <p style={{ fontSize: '0.82rem', color: 'var(--jade)', lineHeight: 1.6 }}>
-                <strong>What AU hiring managers actually check:</strong> They scan the README first. If it's missing or just auto-generated, they close the tab. A deployed live link instantly doubles your chances of getting a callback.
+                <strong>A practical README:</strong> say what the project does, how to run it, and what you decided. A live link helps a reviewer try the work.
               </p>
             </div>
           </div>
@@ -151,7 +157,7 @@ export default function NetworkingPage() {
           </summary>
           <div style={{ padding: '0 1.4rem 1.4rem', borderTop: '1px solid var(--parchment)' }}>
             <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.6, marginTop: '1.1rem', marginBottom: '1rem' }}>
-              Australian tech meetups are genuinely inclusive — attendees actively talk to newcomers. Arrive early, introduce yourself to the organiser, and collect 2 business cards per event.
+              Check the event date with the organiser. Try starting a conversation about a talk or a project you have in common.
             </p>
 
             {[
@@ -213,33 +219,23 @@ export default function NetworkingPage() {
           </div>
         </details>
 
-        {/* 4. 15 things */}
+        {/* 4. Workplace questions */}
         <details style={{ background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '14px', overflow: 'hidden' }}>
           <summary style={{ padding: '1.1rem 1.4rem', cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '0.75rem', userSelect: 'none', fontFamily: "'Lora', serif", fontSize: '1rem', fontWeight: 700, color: 'var(--brown-dark)' }}>
             <span style={{ fontSize: '1.4rem' }}>🇦🇺</span>
-            <span style={{ flex: 1 }}>15 Things Nobody Tells New Grads</span>
+            <span style={{ flex: 1 }}>Questions to ask an Australian software team</span>
             <span style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>▾</span>
           </summary>
           <div style={{ padding: '0 1.4rem 1.4rem', borderTop: '1px solid var(--parchment)' }}>
             <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.6, marginTop: '1.1rem', marginBottom: '1rem' }}>
-              Australian workplace culture is genuinely different from most other countries. These are the unspoken rules that international grads learn the hard way.
+              Teams differ. Choose a question about the work you would actually do, then compare the answer with your priorities.
             </p>
             {[
-              { n: 1, title: 'Hierarchy is flat — but seniority still matters', body: 'You\'ll call your manager by first name from day one. But "flat hierarchy" doesn\'t mean your opinion carries equal weight immediately — earn credibility before challenging direction.' },
-              { n: 2, title: '"She\'ll be right" culture is real', body: 'Australians are generally more relaxed about minor problems. Don\'t over-escalate small issues — read whether something needs a Slack message or a full meeting.' },
-              { n: 3, title: 'Direct but not blunt', body: 'Aussies give honest feedback, but there\'s still a softening layer. "That\'s interesting" can mean polite disagreement. Learn to read subtext.' },
-              { n: 4, title: 'Team lunches and Friday drinks are informal but strategic', body: 'These are when relationships actually form. You don\'t have to drink. But showing up consistently matters for how you\'re perceived.' },
-              { n: 5, title: 'Don\'t brag — let your work speak', body: 'Australian culture strongly discourages self-promotion. Describe what your team did, not what you personally achieved. Your manager notices.' },
-              { n: 6, title: '"Arvo" = afternoon', body: '"Let\'s catch up this arvo" means this afternoon. You\'ll hear arvo, barbie, servo, bottle-o. Just smile and learn the vocab.' },
-              { n: 7, title: 'Work-life balance is non-negotiable for most teams', body: 'In most AU tech companies, leaving at 5:30pm is normal and respected. Don\'t stay late to impress — it can signal poor time management.' },
-              { n: 8, title: 'Superannuation is not optional and not a bonus', body: formatSuperRate() + ' super is mandatory and on top of your salary. It\'s not a perk — it\'s law. Any employer who tries to include it in your quoted salary is underpaying you.' },
-              { n: 9, title: 'Asking for help is a sign of maturity, not weakness', body: 'In many cultures, asking for help feels shameful. In AU tech teams, getting unstuck quickly by asking is highly valued over silently struggling for hours.' },
-              { n: 10, title: 'Your visa status shouldn\'t define how you negotiate', body: 'International candidates often accept low offers because they feel they "should be grateful." You have the same right to negotiate as any local graduate.' },
-              { n: 11, title: 'Written communication is still king', body: 'Australian teams like documentation. Write good pull request descriptions. Summarise verbal decisions in Slack. It shows professionalism and builds trust.' },
-              { n: 12, title: 'The two-week notice period is standard', body: 'In AU, two weeks is the minimum legal notice for most roles. Longer tenures may expect 4 weeks. This affects your start-date negotiations.' },
-              { n: 13, title: 'Casual Friday is every day in tech', body: 'Most Sydney and Melbourne tech offices are jeans-and-t-shirt culture. Overdressing can signal cultural misalignment. When in doubt, match what you see on the company website.' },
-              { n: 14, title: 'Coffee culture runs the relationship economy', body: '"Let\'s grab a coffee" is the primary networking mechanism in Australian professional life. One 20-minute coffee chat is worth more than 10 LinkedIn messages.' },
-              { n: 15, title: 'Mentors are everywhere and generally happy to help', body: 'Australian tech professionals are unusually generous with their time. A genuine, specific ask for a career conversation has a high acceptance rate — don\'t underestimate this.' },
+              { n: 1, title: 'Onboarding', body: 'What would I build in my first month, and who would review my first pull request?' },
+              { n: 2, title: 'Working arrangements', body: 'When does the team work together in person? What would a typical week look like for a junior developer?' },
+              { n: 3, title: 'Technical decisions', body: 'What did the team change after its last production incident?' },
+              { n: 4, title: 'Work rights', body: 'Ask the recruiter which work rights are required for this role and whether the team considers applicants with time-limited work rights.' },
+              { n: 5, title: 'Offer details', body: 'Ask for the base salary, superannuation, on-call expectations and notice terms in writing before deciding.' },
             ].map(item => (
               <div key={item.n} style={{ display: 'flex', gap: '1rem', marginBottom: '0.85rem', alignItems: 'flex-start' }}>
                 <span style={{ width: '26px', height: '26px', borderRadius: '50%', background: 'rgba(30,122,82,0.12)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 700, color: 'var(--jade)', flexShrink: 0 }}>{item.n}</span>
@@ -252,8 +248,8 @@ export default function NetworkingPage() {
           </div>
         </details>
 
-        {/* 5. 30-day plan — client component for checklist persistence */}
         <NetworkingClient />
+        <AuTechLandscape />
 
       </div>
     </div>

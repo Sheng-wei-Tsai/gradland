@@ -158,7 +158,7 @@ describe('POST /api/network/profile', () => {
 
   it('returns 500 when Supabase upsert fails', async () => {
     mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'u1' } }, error: null });
-    mockSingle.mockResolvedValueOnce({ data: null, error: { message: 'DB error' } });
+    mockSingle.mockResolvedValue({ data: null, error: { message: 'DB error' } });
     const res = await POST(makePost(validBody));
     expect(res.status).toBe(500);
   });
@@ -198,6 +198,10 @@ describe('DELETE /api/network/profile', () => {
 
 it('scopes the private profile lookup to the verified account', async () => {
   mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'owner' } } });
+  mockSingle.mockResolvedValueOnce({
+    data: { role_title: 'Dev', visa_type: '485', skills: [], city: 'Sydney' },
+    error: null,
+  });
   const eq = vi.fn().mockReturnValue({ maybeSingle: mockSingle });
   mockFrom.mockReturnValueOnce({ select: vi.fn().mockReturnValue({ eq }) });
   await GET();

@@ -70,6 +70,31 @@ export function initialJobsFilters(
   return next;
 }
 
+const RIGHTS_VALUES: JobsRights[] = ['any', 'visa', 'sponsor', 'unspecified'];
+const TYPE_VALUES: JobsType[] = ['any', 'full-time', 'contract', 'part-time', 'internship'];
+const POSTED_VALUES = [1, 3, 7, 14, 30];
+
+/** Restore every saved-search / URL filter, not only keywords and location. */
+export function filtersFromSearchParams(saved: JobFilters, params: URLSearchParams): JobFilters {
+  let next = initialJobsFilters(
+    saved,
+    params.get('location'),
+    params.get('keywords') ?? params.get('q'),
+  );
+  if (params.get('remote') === '1') next = { ...next, remote: true };
+  if (params.get('entry') === '1' || params.get('level') === 'entry') next = { ...next, entry: true };
+  const rights = params.get('rights');
+  if (rights && (RIGHTS_VALUES as string[]).includes(rights)) next = { ...next, rights: rights as JobsRights };
+  const type = params.get('type');
+  if (type && (TYPE_VALUES as string[]).includes(type)) next = { ...next, type: type as JobsType };
+  const posted = Number(params.get('posted'));
+  if (POSTED_VALUES.includes(posted)) next = { ...next, posted };
+  const salary = Number(params.get('salary_min'));
+  if (Number.isFinite(salary) && salary >= 20_000 && salary <= 1_000_000) next = { ...next, salaryMin: Math.round(salary) };
+  if (params.get('sort') === 'salary') next = { ...next, sort: 'salary' };
+  return next;
+}
+
 export const TYPE_OPTIONS: { value: JobsType; label: string }[] = [
   { value: 'any',        label: 'Any type' },
   { value: 'full-time',  label: 'Full-time' },
@@ -159,13 +184,18 @@ export function updatedLabel(iso: string | null, now = new Date()): string | nul
 
 // ── Labels ───────────────────────────────────────────────────────────────────
 
-export const WORK_RIGHTS_BADGE: Record<WorkRights, { label: string; tone: 'good' | 'bad' | 'neutral'; title: string } | null> = {
-  sponsorship: { label: 'Visa sponsorship', tone: 'good',    title: 'The ad says visa sponsorship is available.' },
-  work_rights: { label: 'Work rights needed', tone: 'neutral', title: 'Needs existing full work rights — 485 graduate visa holders qualify; no sponsorship.' },
+export const WORK_RIGHTS_BADGE: Record<WorkRights, { label: string; tone: 'good' | 'bad' | 'neutral'; title: string }> = {
+  sponsorship: { label: 'Ad states sponsorship', tone: 'good',    title: 'This listing says visa sponsorship is available. Confirm with the employer before applying.' },
+  work_rights: { label: 'Ad requires existing work rights', tone: 'neutral', title: 'The ad asks for existing work rights and does not offer sponsorship. Temporary graduate visa holders may qualify — confirm with the employer.' },
   citizen_pr:  { label: 'Citizens / PR only', tone: 'bad',   title: 'The ad restricts this role to Australian citizens or permanent residents.' },
   clearance:   { label: 'Security clearance', tone: 'bad',   title: 'Needs an Australian government security clearance (citizens only in practice).' },
-  unspecified: null,
+  unspecified: { label: 'Work rights not stated', tone: 'neutral', title: 'The ad does not say who can apply. Read the original listing and confirm work rights with the employer.' },
 };
+
+export function workRightsCheckHint(workRights: WorkRights): string | null {
+  if (workRights !== 'unspecified') return null;
+  return 'Work rights are not stated in this ad. Read the original listing and ask the employer before you apply.';
+}
 
 export const SENIORITY_LABEL: Partial<Record<Seniority, string>> = {
   intern: 'Internship', graduate: 'Graduate', junior: 'Junior',
