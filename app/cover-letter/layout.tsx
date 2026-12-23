@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'AI Cover Letter Generator — Gradland',
+  title: 'AI Cover Letter Generator',
   description: 'Generate a tailored, ATS-optimised cover letter for any Australian IT role in seconds. Customised to your background and the job description.',
 };
 

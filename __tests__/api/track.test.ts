@@ -93,6 +93,21 @@ describe('POST /api/track', () => {
     expect(res.status).toBe(429);
   });
 
+  it('saves the campaign in the referrer column, ahead of the referring site', async () => {
+    const sessionId = 'abcdef1234567890abcdef1234567893';
+    await POST(makeRequest({ path: '/jobs', sessionId, referrer: 'https://www.reddit.com/r/x', utmSource: 'Reddit', utmCampaign: 'launch' }));
+    expect(mockUpsert.mock.lastCall![0]).toMatchObject({ path: '/jobs', referrer: 'utm:reddit/launch' });
+    await POST(makeRequest({ path: '/jobs', sessionId, referrer: 'https://www.reddit.com/r/x', utmSource: { bad: 1 } }));
+    expect(mockUpsert.mock.lastCall![0]).toMatchObject({ referrer: 'https://www.reddit.com' });
+  });
+
+  it('saves no campaign without consent', async () => {
+    mockUpsert.mockClear();
+    const res = await POST(makeRequest({ path: '/jobs', sessionId: 'abcdef1234567890abcdef1234567894', utmSource: 'reddit' }, '1.2.3.4', ''));
+    expect(res.status).toBe(204);
+    expect(mockUpsert).not.toHaveBeenCalled();
+  });
+
   it('returns 500 when Supabase upsert throws (surfaces to observability)', async () => {
     mockUpsert.mockRejectedValueOnce(new Error('connection refused'));
     const res = await POST(makeRequest({

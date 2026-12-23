@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { pageMetadata } from '@/lib/seo';
+import { layoutTitle, pageMetadata } from '@/lib/seo';
 
 const page = pageMetadata({
   title: 'Australian IT Job Market 2026, With Sources',
@@ -7,8 +7,7 @@ const page = pageMetadata({
   path: '/au-insights',
 });
 
-// A plain string title here would stop the pages below from getting the "· Gradland" ending.
-export const metadata: Metadata = { ...page, title: { absolute: `${page.title} · Gradland`, template: '%s · Gradland' } };
+export const metadata: Metadata = { ...page, title: layoutTitle(page.title as string) };
 
 export default function AUInsightsLayout({ children }: { children: React.ReactNode }) {
   return <>{children}</>;

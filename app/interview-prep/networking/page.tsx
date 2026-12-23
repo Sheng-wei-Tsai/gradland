@@ -5,7 +5,7 @@ import AuTechLandscape from '@/components/AuTechLandscape';
 
 
 export const metadata: Metadata = {
-  title:       'Networking Hub — Australian IT Career Guide | Gradland',
+  title:       'Networking Hub — Australian IT Career Guide',
   description: 'LinkedIn templates, GitHub portfolio checklist, AU tech meetup map, and a 30-day networking action plan for international IT graduates in Australia.',
   alternates:  { canonical: 'https://gradland.au/interview-prep/networking' },
 };

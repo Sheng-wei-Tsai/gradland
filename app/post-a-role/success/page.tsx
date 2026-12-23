@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'Role Posted — Gradland',
+  title: 'Role Posted',
   description: 'Your job listing has been received and will be live within 24 hours.',
 };
 

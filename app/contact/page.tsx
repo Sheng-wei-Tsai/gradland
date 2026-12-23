@@ -4,7 +4,7 @@ import Link from 'next/link';
 import ContactForm from './ContactForm';
 
 export const metadata: Metadata = {
-  title:       'Contact — Gradland',
+  title:       'Contact',
   description: 'Get in touch with Gradland about privacy requests, billing questions, partnership enquiries, or general feedback.',
   alternates:  { canonical: '/contact' },
 };

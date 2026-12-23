@@ -11,7 +11,7 @@ import {
 import { RESUME_ANALYSER_MODEL } from '@/lib/resume-analyser';
 
 export const metadata: Metadata = {
-  title: 'How the resume analyser works — Gradland',
+  title: 'How the resume analyser works',
   description:
     'Every rule the Gradland resume analyser scores, its weight, its target, why it matters and the Australian source behind it. The score is calculated in code: the same resume always gets the same score.',
 };
