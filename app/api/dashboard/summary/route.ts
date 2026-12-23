@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createSupabaseServer, createSupabaseService } from '@/lib/auth-server';
+import { APPLICATION_SELECT_FULL, APPLICATION_SELECT_LEGACY, applicationStats, normaliseApplication, type ApplicationRow } from '@/lib/jobs/applications';
 
 export interface DashboardSummary {
   onboardingCompleted:     boolean;
@@ -13,19 +14,23 @@ export interface DashboardSummary {
   resumeStaleDays:         number | null;  // null = never analysed
   applicationCount:        number;
   interviewCount:          number;
+  confirmedApplicationCount: number;
+  unconfirmedApplicationCount: number;
+  everInterviewCount:      number;
+  offerCount:              number;
+  acceptedCount:           number;
+  startedCount:            number;
 }
 
 export async function GET() {
-  // Auth via SSR cookie session (not Bearer token — tokens can leak in logs/referrers)
   const authSb = await createSupabaseServer();
   const { data: { user } } = await authSb.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const uid = user.id;
-  // Service role for cross-table reads — all queries scoped to uid
   const sb = createSupabaseService();
 
-  const [profile, visaRow, reviewRow, resumeRow, appCount, interviewCount] = await Promise.all([
+  const [profile, visaRow, reviewRow, resumeRow, appCount, interviewCount, appRows] = await Promise.all([
     sb.from('profiles')
       .select('onboarding_completed, onboarding_role, onboarding_visa_status, onboarding_job_stage, onboarding_anzsco, onboarding_experience_years')
       .eq('id', uid)
@@ -58,9 +63,23 @@ export async function GET() {
       .select('id', { count: 'exact', head: true })
       .eq('user_id', uid)
       .eq('status', 'interview'),
+
+    sb.from('job_applications')
+      .select(APPLICATION_SELECT_FULL)
+      .eq('user_id', uid)
+      .limit(1000),
   ]);
 
-  // Find current in-progress visa step
+  let rows = (appRows.data ?? []) as ApplicationRow[];
+  if (appRows.error) {
+    const legacy = await sb.from('job_applications')
+      .select(APPLICATION_SELECT_LEGACY)
+      .eq('user_id', uid)
+      .limit(1000);
+    rows = (legacy.data ?? []) as ApplicationRow[];
+  }
+  const stats = applicationStats(rows.map(normaliseApplication));
+
   let visaStep: DashboardSummary['visaStep'] = null;
   if (visaRow.data?.steps) {
     const steps = visaRow.data.steps as Record<string, { status: string }>;
@@ -90,8 +109,14 @@ export async function GET() {
       ? { skillId: reviewRow.data.skill_id, pathId: reviewRow.data.path_id }
       : null,
     resumeStaleDays,
-    applicationCount:    appCount.count ?? 0,
-    interviewCount:      interviewCount.count ?? 0,
+    applicationCount:    appCount.count ?? stats.total,
+    interviewCount:      interviewCount.count ?? stats.currentInterview,
+    confirmedApplicationCount: stats.confirmed,
+    unconfirmedApplicationCount: stats.unconfirmed || Math.max(0, (appCount.count ?? 0) - stats.confirmed),
+    everInterviewCount:  stats.everInterviewed || (interviewCount.count ?? 0),
+    offerCount:          stats.everOffered,
+    acceptedCount:       stats.everAccepted,
+    startedCount:        stats.everStarted,
   };
 
   return NextResponse.json(summary);

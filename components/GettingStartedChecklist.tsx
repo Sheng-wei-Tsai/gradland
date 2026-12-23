@@ -42,7 +42,7 @@ export default function GettingStartedChecklist({ boost, onSetup, hasResume, has
     {
       icon:  'briefcase',
       title: 'Search for your first job',
-      desc:  'Filter Australian IT roles by working rights.',
+      desc:  'Save a role, check work rights on the ad, then confirm only after you submit.',
       href:  '/jobs',
       cta:   'Search →',
       done:  hasJob,
@@ -50,7 +50,7 @@ export default function GettingStartedChecklist({ boost, onSetup, hasResume, has
     {
       icon:  'target',
       title: 'Run an interview prep session',
-      desc:  'Practise questions for your target role with Alex, your AI mentor.',
+      desc:  'Practise after a real interview is recorded. Practice scores are not hiring outcomes.',
       href:  '/interview-prep',
       cta:   'Start →',
       done:  hasInterview,

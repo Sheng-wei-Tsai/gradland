@@ -8,14 +8,14 @@
  * posting date, and paginate with an exact total.
  *
  * Query: q, location (all | remote | NSW…NT | city), remote=1, level=entry,
- * type, rights (visa | sponsor), posted (days), salary_min, sort (newest |
+ * type, rights (visa | sponsor | unspecified), posted (days), salary_min, sort (newest |
  * salary), page.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer } from '@/lib/auth-server';
 import { checkRateLimit } from '@/lib/rate-limit-db';
-import { ENTRY_LEVEL, OPEN_TO_VISA_HOLDERS, sanitizeSalaryDisplay } from '@/lib/jobs/classify';
+import { ENTRY_LEVEL, OPEN_TO_VISA_HOLDERS, WORK_RIGHTS_UNSPECIFIED, sanitizeSalaryDisplay } from '@/lib/jobs/classify';
 import { parseJobsQuery, PAGE_SIZE, type JobListing, type JobsResponse } from '@/lib/jobs/query';
 
 const COLUMNS = [
@@ -73,8 +73,9 @@ export async function GET(req: NextRequest) {
 
   if (query.level === 'entry') builder = builder.in('seniority', ENTRY_LEVEL);
   if (query.type !== 'any')    builder = builder.eq('employment_type', query.type);
-  if (query.rights === 'visa')    builder = builder.in('work_rights', OPEN_TO_VISA_HOLDERS);
-  if (query.rights === 'sponsor') builder = builder.eq('sponsor_signal', true);
+  if (query.rights === 'visa')         builder = builder.in('work_rights', OPEN_TO_VISA_HOLDERS);
+  if (query.rights === 'sponsor')      builder = builder.eq('work_rights', 'sponsorship');
+  if (query.rights === 'unspecified')  builder = builder.in('work_rights', WORK_RIGHTS_UNSPECIFIED);
   if (query.postedDays) {
     builder = builder.gte('posted_at', new Date(Date.now() - query.postedDays * 86_400_000).toISOString());
   }

@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import EIcon from '@/components/icons/EIcon';
 import type { GapAnalysisResult, MissingSkill } from '@/app/api/gap-analysis/route';
+import { gapSummaryText } from '@/lib/gap-analysis';
 
 interface Props {
   jobId:          string;
@@ -21,33 +22,6 @@ const PATH_LABELS: Record<string, string> = {
   'data-engineer':    'Data Engineering',
   'devops-cloud':     'DevOps / Cloud',
 };
-
-// ── Match ring SVG ────────────────────────────────────────────────────────────
-
-function MatchRing({ percent }: { percent: number }) {
-  const r = 22, stroke = 5;
-  const circ = 2 * Math.PI * r;
-  const offset = circ * (1 - percent / 100);
-  const colour = percent >= 70 ? 'var(--jade)' : percent >= 40 ? 'var(--gold)' : 'var(--vermilion)';
-
-  return (
-    <svg width={54} height={54} viewBox="0 0 54 54" style={{ flexShrink: 0 }}>
-      <circle cx={27} cy={27} r={r} fill="none" stroke="var(--parchment)" strokeWidth={stroke} />
-      <circle
-        cx={27} cy={27} r={r} fill="none"
-        stroke={colour} strokeWidth={stroke}
-        strokeDasharray={circ} strokeDashoffset={offset}
-        strokeLinecap="round"
-        transform="rotate(-90 27 27)"
-        style={{ transition: 'stroke-dashoffset 0.8s ease' }}
-      />
-      <text x={27} y={31} textAnchor="middle"
-        style={{ fontSize: '11px', fontWeight: 700, fill: colour, fontFamily: 'inherit' }}>
-        {percent}%
-      </text>
-    </svg>
-  );
-}
 
 // ── Main panel ────────────────────────────────────────────────────────────────
 
@@ -85,7 +59,7 @@ export default function GapAnalysisPanel({
     }
   }
 
-  const btnLabel = result ? (open ? 'Hide gap' : `Match ${result.matchPercent}%`) : 'Skill gap';
+  const btnLabel = result ? (open ? 'Hide gap' : 'Skill gap') : 'Skill gap';
 
   const trigger = (
     <button
@@ -147,18 +121,18 @@ export default function GapAnalysisPanel({
       {isLoggedIn && !loading && result && (
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '1rem' }}>
-            <MatchRing percent={result.matchPercent} />
             <div>
               <p style={{ margin: '0 0 0.2rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-                {result.matchPercent >= 70
-                  ? 'Strong match — apply with confidence'
-                  : result.matchPercent >= 40
-                  ? 'Partial match — some upskilling needed'
-                  : 'Skills gap — focus on learning path first'}
+                {result.unknown
+                  ? 'Skill coverage is unknown for this listing'
+                  : 'Learning records compared with the skills named in this ad'}
               </p>
               <p style={{ margin: 0, color: 'var(--text-muted)' }}>
-                {result.matchedSkills.length} of {result.allJdSkills.length} required skills matched
+                {gapSummaryText(result)}
                 {result.cached && <span style={{ marginLeft: '0.5rem', opacity: 0.6 }}>(cached)</span>}
+              </p>
+              <p style={{ margin: '0.35rem 0 0', color: 'var(--text-muted)', fontSize: '0.78rem' }}>
+                This compares your Gradland learning records with skills extracted from the ad. It does not say whether you should apply.
               </p>
             </div>
           </div>
@@ -166,7 +140,7 @@ export default function GapAnalysisPanel({
           {result.matchedSkills.length > 0 && (
             <div style={{ marginBottom: '0.8rem' }}>
               <p style={{ margin: '0 0 0.4rem', fontWeight: 700, color: 'var(--jade)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                ✓ You have these
+                Mastered learning records
               </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
                 {result.matchedSkills.map(s => (
@@ -176,10 +150,23 @@ export default function GapAnalysisPanel({
             </div>
           )}
 
+          {(result.learningSkills?.length ?? 0) > 0 && (
+            <div style={{ marginBottom: '0.8rem' }}>
+              <p style={{ margin: '0 0 0.4rem', fontWeight: 700, color: 'var(--gold)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                Still learning
+              </p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                {result.learningSkills.map(s => (
+                  <span key={s} className="tag tag-caution">{s}</span>
+                ))}
+              </div>
+            </div>
+          )}
+
           {result.missingSkills.length > 0 && (
             <div style={{ marginBottom: '0.8rem' }}>
               <p style={{ margin: '0 0 0.4rem', fontWeight: 700, color: 'var(--vermilion)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                ✗ Gaps to close
+                In the course catalogue, not started
               </p>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
                 {result.missingSkills.map((s: MissingSkill) => (
@@ -187,6 +174,19 @@ export default function GapAnalysisPanel({
                     {s.name}
                     <span style={{ opacity: 0.75, fontSize: '0.7rem' }}>→ Learn</span>
                   </Link>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {(result.unassessedSkills?.length ?? 0) > 0 && (
+            <div style={{ marginBottom: '0.8rem' }}>
+              <p style={{ margin: '0 0 0.4rem', fontWeight: 700, color: 'var(--text-muted)', fontSize: '0.75rem', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
+                Not yet assessed
+              </p>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+                {result.unassessedSkills.map(s => (
+                  <span key={s} className="tag">{s}</span>
                 ))}
               </div>
             </div>

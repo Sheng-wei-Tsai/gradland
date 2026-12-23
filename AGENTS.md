@@ -86,6 +86,8 @@ npm run check        # FULL gate: lockfile sync → npm audit (moderate+) → co
 
 ## 6. Resolved anti-patterns — do not re-introduce
 
+For career features, document the target population, evidence, outcome and denominator. Use evidence published and collected from 2024 onwards, preferring the latest three years (see the [job outcomes audit](docs/audits/2026-12-21-job-outcomes.md)). Keep apply clicks separate from confirmed submissions and preserve later stages. Use the same task list, skill denominator and inbox source across views. Treat scores as practice feedback until validated against hiring outcomes.
+
 | Anti-pattern | Correct approach |
 |-------------|-----------------|
 | `@import` from Google Fonts | `next/font` in `app/layout.tsx` |

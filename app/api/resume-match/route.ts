@@ -60,11 +60,11 @@ Return a JSON object with exactly this structure:
   "suggestions": ["<specific, actionable tip — quote the JD term and where to add it in the resume>", ...]
 }
 
-Scoring guide (AU grad market):
-- 80–100: Strong match — likely to pass ATS and recruiter screen
-- 60–79: Good foundation — 2–3 targeted additions would get through
-- 40–59: Partial match — needs meaningful additions or rephrasing
-- below 40: Significant gap — consider whether this role is the right target
+Scoring guide (practice feedback only — not a prediction of ATS or recruiter outcomes):
+- 80–100: Many of the listed terms appear in the resume
+- 60–79: Several listed terms appear; some required terms are missing or weak
+- 40–59: Partial overlap with the listed terms
+- below 40: Few of the listed terms appear in the resume
 
 Rules:
 - matched: only list terms that genuinely appear in both — no hallucination

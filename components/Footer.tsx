@@ -7,6 +7,7 @@ const COL_TOOLS: { href: string; label: string; icon: EIconName }[] = [
   { href: '/jobs',                      label: 'Job Search',       icon: 'briefcase'    },
   { href: '/dashboard/resume-analyser', label: 'Resume Analyser',  icon: 'resume'       },
   { href: '/interview-prep',            label: 'Interview Prep',   icon: 'target'       },
+  { href: '/network',                   label: 'Career help',      icon: 'wave'         },
   { href: '/learn',                     label: 'Learning Paths',   icon: 'books'        },
   { href: '/au-insights',               label: 'AU Insights',      icon: 'map'          },
   { href: '/dashboard',                 label: 'Dashboard',        icon: 'chart'        },

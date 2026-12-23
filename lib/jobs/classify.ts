@@ -129,8 +129,16 @@ export function classifyWorkRights(...parts: Array<string | null | undefined>): 
   return 'unspecified';
 }
 
-/** Work-rights values a temporary visa holder (e.g. 485) can apply for. */
-export const OPEN_TO_VISA_HOLDERS: WorkRights[] = ['sponsorship', 'work_rights', 'unspecified'];
+/**
+ * Ads that explicitly state a temporary visa holder can apply:
+ * sponsorship offered, or existing work rights required (485 holders qualify).
+ * Unspecified ads stay explorable in the default list — they are not treated
+ * as open to visa holders.
+ */
+export const OPEN_TO_VISA_HOLDERS: WorkRights[] = ['sponsorship', 'work_rights'];
+
+/** Ads that never stated work rights. Still searchable; confirm with the employer. */
+export const WORK_RIGHTS_UNSPECIFIED: WorkRights[] = ['unspecified'];
 
 // ── Seniority + employment type ──────────────────────────────────────────────
 

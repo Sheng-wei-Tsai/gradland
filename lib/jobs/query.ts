@@ -7,7 +7,7 @@ import { AU_STATES, detectState, type AuState, type WorkRights, type Seniority }
 import type { SourceRef } from '../jobs-sources';
 
 export type JobsSort      = 'newest' | 'salary';
-export type JobsRights    = 'any' | 'visa' | 'sponsor';
+export type JobsRights    = 'any' | 'visa' | 'sponsor' | 'unspecified';
 export type JobsLevel     = 'any' | 'entry';
 export type JobsType      = 'any' | 'full-time' | 'contract' | 'part-time' | 'internship';
 export type JobsLocation  = 'all' | 'remote' | AuState;
@@ -30,7 +30,7 @@ export const MAX_PAGE  = 40;
 export const POSTED_OPTIONS = [1, 3, 7, 14, 30] as const;
 
 const TYPES: JobsType[]   = ['any', 'full-time', 'contract', 'part-time', 'internship'];
-const RIGHTS: JobsRights[] = ['any', 'visa', 'sponsor'];
+const RIGHTS: JobsRights[] = ['any', 'visa', 'sponsor', 'unspecified'];
 
 export function parseJobsQuery(sp: URLSearchParams): JobsQuery {
   const q = (sp.get('q') ?? sp.get('keywords') ?? '')

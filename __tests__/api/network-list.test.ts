@@ -7,7 +7,7 @@ import { NextRequest } from 'next/server';
 // before awaiting the builder directly:
 //   let query = sb.from(...).select(...).order(...).limit(200)
 //   if (city && valid) query = query.eq('city', city)
-//   if (visa && valid) query = query.eq('visa_type', visa)
+//   if (visa && valid) query = query.eq('public_visa_type', visa)
 //   const { data, error } = await query
 //
 // The chain object must be both chainable (returning itself) and thenable so
@@ -73,14 +73,14 @@ describe('GET /api/network/list', () => {
     expect(cityEqCall).toBeUndefined();
   });
 
-  it('calls .eq("visa_type", value) for a valid visa filter', async () => {
+  it('calls .eq("public_visa_type", value) for a valid visa filter', async () => {
     await GET(makeGet({ visa: '485' }));
-    expect(chainRef.eq).toHaveBeenCalledWith('visa_type', '485');
+    expect(chainRef.eq).toHaveBeenCalledWith('public_visa_type', '485');
   });
 
-  it('ignores an invalid visa value — no .eq("visa_type") call', async () => {
+  it('ignores an invalid visa value — no .eq("public_visa_type") call', async () => {
     await GET(makeGet({ visa: 'tourist' }));
-    const visaEqCall = chainRef.eq.mock.calls.find((c: unknown[]) => c[0] === 'visa_type');
+    const visaEqCall = chainRef.eq.mock.calls.find((c: unknown[]) => c[0] === 'public_visa_type');
     expect(visaEqCall).toBeUndefined();
   });
 
@@ -111,12 +111,26 @@ describe('GET /api/network/list', () => {
   });
 
   it('returns 500 when Supabase query returns an error', async () => {
-    mockFrom.mockImplementationOnce(() =>
+    mockFrom.mockImplementation(() =>
       makeChain({ data: null, error: { message: 'DB error' } }),
     );
     const res  = await GET(makeGet());
     const body = await res.json();
     expect(res.status).toBe(500);
     expect(body.error).toBeDefined();
+  });
+
+  it('hides visa when the public visa column is not available yet', async () => {
+    mockFrom
+      .mockImplementationOnce(() => makeChain({ data: null, error: { message: 'column missing' } }))
+      .mockImplementationOnce(() => makeChain({
+        data: [{ id: '1', role_title: 'Software Engineer', skills: ['TypeScript'], city: 'Sydney', created_at: '2026-01-01' }],
+        error: null,
+      }));
+    const res = await GET(makeGet());
+    const body = await res.json();
+    expect(res.status).toBe(200);
+    expect(body[0].show_visa).toBe(false);
+    expect(body[0].visa_type).toBeNull();
   });
 });

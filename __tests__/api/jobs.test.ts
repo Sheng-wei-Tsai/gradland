@@ -92,14 +92,20 @@ describe('GET /api/jobs', () => {
   it('applies entry-level, visa-holder, type and posted filters', async () => {
     await GET(req({ level: 'entry', rights: 'visa', type: 'contract', posted: '7' }));
     expect(has('in', 'seniority', ['intern', 'graduate', 'junior'])).toBe(true);
-    expect(has('in', 'work_rights', ['sponsorship', 'work_rights', 'unspecified'])).toBe(true);
+    expect(has('in', 'work_rights', ['sponsorship', 'work_rights'])).toBe(true);
     expect(has('eq', 'employment_type', 'contract')).toBe(true);
     expect(listCalls().some(([m, a]) => m === 'gte' && a[0] === 'posted_at')).toBe(true);
   });
 
-  it('filters sponsorship roles', async () => {
+  it('filters sponsorship roles from the ad text, not employer history', async () => {
     await GET(req({ rights: 'sponsor' }));
-    expect(has('eq', 'sponsor_signal', true)).toBe(true);
+    expect(has('eq', 'work_rights', 'sponsorship')).toBe(true);
+    expect(has('eq', 'sponsor_signal', true)).toBe(false);
+  });
+
+  it('can list ads that never stated work rights', async () => {
+    await GET(req({ rights: 'unspecified' }));
+    expect(has('in', 'work_rights', ['unspecified'])).toBe(true);
   });
 
   it('ignores invalid filter values instead of passing them to the database', async () => {
