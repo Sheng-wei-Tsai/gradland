@@ -3,7 +3,7 @@ import BlogList from '@/components/BlogList';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Career and visa articles — Gradland',
+  title: 'Career and visa articles',
   description: 'Interview, resume and visa reading for international IT graduates looking for work in Australia.',
 };
 

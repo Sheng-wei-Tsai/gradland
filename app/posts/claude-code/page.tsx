@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Claude Code news — Gradland',
+  title: 'Claude Code news',
   description: 'Latest announcements from Claude, Claude Code, and Anthropic — auto-curated from anthropic.com and code.claude.com docs.',
 };
 

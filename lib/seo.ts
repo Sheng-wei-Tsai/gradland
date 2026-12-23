@@ -7,6 +7,12 @@ export const SHARE_IMAGE = { url: '/opengraph-image', width: 1200, height: 630, 
 export const FEED = { 'application/rss+xml': [{ url: '/feed.xml', title: 'Gradland — RSS Feed' }] };
 
 /**
+ * Title for a layout whose child pages set their own title. A plain string there
+ * would stop those pages from getting the "· Gradland" ending.
+ */
+export const layoutTitle = (title: string) => ({ absolute: `${title} · Gradland`, template: '%s · Gradland' });
+
+/**
  * Title, description, canonical URL and share card for one page. A page that
  * sets only `title` keeps the home page's share card, so every shared link
  * looks the same. Use it in a layout only if no other page sits below it: child

@@ -61,8 +61,24 @@ const ZONE: Record<string, string> = {
   'blog':           'Search',
   'ai-news':        'Search',
   'visa-news':      'Search',
+  'career-edge':    'Search',
   'dashboard':      'Track',
 };
+
+/* Parent paths with no page of their own. Linking to them makes Next prefetch a
+   404, so point at the page that lists the same content, or show plain text. */
+const PARENT: Record<string, { href: string | null; label?: string }> = {
+  '/career-edge':           { href: '/posts/career-edge' },
+  '/claude-code':           { href: '/posts/claude-code', label: 'Claude Code News' },
+  '/companies':             { href: null },
+  '/au-insights/companies': { href: null },
+  '/dashboard/account':     { href: null },
+};
+
+function parentFor(path: string): { href: string | null; label?: string } {
+  const company = path.match(/^\/companies\/([^/]+)$/);
+  return company ? { href: `/au-insights/companies/${company[1]}` } : PARENT[path] ?? { href: path };
+}
 
 /* Exact paths that never need breadcrumbs (auth flows, etc.) */
 const SKIP_EXACT = new Set(['/auth/callback']);
@@ -81,12 +97,13 @@ export default function Breadcrumb() {
   const zone = ZONE[segments[0]];
 
   let cumulativePath = '';
-  const pageCrumbs: { label: string; href: string }[] = [];
+  const pageCrumbs: { label: string; path: string; href: string | null }[] = [];
   for (let i = 0; i < segments.length; i++) {
     const seg = segments[i];
     cumulativePath += '/' + seg;
-    const label = LABELS[seg] ?? seg.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-    pageCrumbs.push({ label, href: cumulativePath });
+    const parent = parentFor(cumulativePath);
+    const label = parent.label ?? LABELS[seg] ?? seg.replace(/-/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+    pageCrumbs.push({ label, path: cumulativePath, href: parent.href });
   }
 
   return (
@@ -112,10 +129,12 @@ export default function Breadcrumb() {
         {pageCrumbs.map((crumb, i) => {
           const isLast = i === pageCrumbs.length - 1;
           return (
-            <li key={crumb.href} style={{ display: 'flex', alignItems: 'center', gap: '0.15rem' }}>
+            <li key={crumb.path} style={{ display: 'flex', alignItems: 'center', gap: '0.15rem' }}>
               <Separator />
               {isLast ? (
                 <span style={{ fontWeight: 600, color: 'var(--brown-dark)' }}>{crumb.label}</span>
+              ) : !crumb.href ? (
+                <span style={{ fontWeight: 500 }}>{crumb.label}</span>
               ) : (
                 <Link href={crumb.href} style={{ color: 'var(--text-muted)', textDecoration: 'none', fontWeight: 500 }}>
                   {crumb.label}

@@ -3,7 +3,7 @@ import { createSupabaseService, createSupabaseServer } from '@/lib/auth-server';
 import NetworkPageClient from './NetworkPageClient';
 
 export const metadata: Metadata = {
-  title: 'Career help network — Gradland',
+  title: 'Career help network',
   description:
     'Ask alumni or peers about a live IT role, share a voluntary hiring story, and keep applying while you wait for a reply.',
 };

@@ -2,7 +2,14 @@ name: Career Edge
 
 # Fires Tuesday and Thursday 16:00 UTC (Wednesday and Friday 02:00 AEST), before
 # the 18:30 UTC daily-posts batch. Reads data/career-edge-queue.md, picks the next
-# open topic, writes the article, commits + pushes to main.
+# open topic and writes the article.
+#
+# The writer only commits locally; it has no credentials to push. "Publish" then
+# decides where the article goes:
+#   - resume, interview and tools topics → main, as before
+#   - visa topics → a PR that a person reads and merges. Nothing here merges it.
+# Anything unclear counts as a visa topic: a Thursday run, a [pr-pathway] queue
+# line, a "Visa" tag, or a missing or unknown pillar.
 
 on:
   schedule:
@@ -13,6 +20,7 @@ on:
 
 permissions:
   contents: write
+  pull-requests: write
 
 concurrency:
   group: daily-career-edge
@@ -22,19 +30,27 @@ jobs:
   career-edge:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      BOT_APP_ID: ${{ secrets.BOT_APP_ID }}
 
     steps:
       - uses: actions/checkout@v5
         with:
-          token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
+          persist-credentials: false   # the writer must not be able to push
 
       - name: Quick guard skip if already posted today
         id: guard
         run: |
           TODAY=$(date -u +%Y-%m-%d)
           echo "today=${TODAY}" >> $GITHUB_OUTPUT
-          if ls content/career-edge/${TODAY}-*.md 2>/dev/null | grep -q .; then
+          echo "weekday=$(date -u +%u)" >> $GITHUB_OUTPUT
+          echo "base=$(git rev-parse HEAD)" >> $GITHUB_OUTPUT
+          PENDING=$(git ls-remote origin "refs/heads/career-edge/visa-${TODAY}")
+          if [ -n "$PENDING" ]; then
+            echo "skip=true" >> $GITHUB_OUTPUT
+            echo "Today's visa article is already waiting for review, skipping."
+          elif ls content/career-edge/${TODAY}-*.md 2>/dev/null | grep -q .; then
             echo "skip=true" >> $GITHUB_OUTPUT
             echo "Career Edge for ${TODAY} already exists, skipping."
           else
@@ -56,18 +72,19 @@ jobs:
 
       - name: Configure git
         if: steps.guard.outputs.skip == 'false'
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           git config user.name  "gradland-bot"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
 
       - name: Generate Career Edge article
         if: steps.guard.outputs.skip == 'false'
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NO_PUSH: |
+
+            # Publishing in this run (replaces every instruction above to pull or push)
+
+            Commit locally and stop. Do not pull, push or open a PR: you have no credentials for it, and the workflow publishes your commit. This also applies to BLOCKED topics.
         run: |
           export CLAUDE_CODE_OAUTH_TOKEN=$(printf '%s' "${CLAUDE_CODE_OAUTH_TOKEN}" | tr -d '\r\n')
           set +e
@@ -75,7 +92,7 @@ jobs:
             --dangerously-skip-permissions \
             --model claude-sonnet-4-6 \
             --allowedTools "Bash,Read,Write,Edit,Glob,Grep,WebFetch" \
-            -p "$(cat .github/prompts/career-edge.md)" 2>&1 | tee career-edge.log
+            -p "$(cat .github/prompts/career-edge.md)${NO_PUSH}" 2>&1 | tee career-edge.log
           EXIT=${PIPESTATUS[0]}
           if grep -qiE "hit your ([a-z]+ )?limit|resets.*utc|credit balance is too low|insufficient credits?|quota.*exceeded|billing.*hard limit|usage limit|rate limit|5-hour limit|claude ai usage limit|try again.{0,30}(hour|later)" career-edge.log; then
             echo "::warning::Claude quota hit, career-edge will retry in next window"
@@ -85,3 +102,110 @@ jobs:
             exit 1
           fi
           exit $EXIT
+
+      # A PR opened with GITHUB_TOKEN doesn't start the required check. Use the
+      # bot app when it is configured, as weekly-job-radar.yml does.
+      - name: Mint bot token
+        if: ${{ steps.guard.outputs.skip == 'false' && env.BOT_APP_ID != '' }}
+        id: bot
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+
+      - name: Publish
+        if: steps.guard.outputs.skip == 'false'
+        env:
+          PUSH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ steps.bot.outputs.token || secrets.GITHUB_TOKEN }}
+          BASE: ${{ steps.guard.outputs.base }}
+          TODAY: ${{ steps.guard.outputs.today }}
+          WEEKDAY: ${{ steps.guard.outputs.weekday }}
+        run: |
+          set -euo pipefail
+          ARTICLES=content/career-edge
+          QUEUE=data/career-edge-queue.md
+          WORK=$(git rev-parse HEAD)
+          CHANGED=$(git diff --name-only "$BASE" "$WORK" -- "$ARTICLES")
+          TICKED=$(git diff -U0 "$BASE" "$WORK" -- "$QUEUE" | grep -E '^\+- \[' || true)
+          if [ -z "$CHANGED" ] && [ -z "$TICKED" ]; then
+            echo "The writer committed nothing. Nothing to publish."
+            exit 0
+          fi
+
+          # Is this a visa article? When in doubt, yes.
+          REASON=""
+          if [ -n "$CHANGED" ]; then
+            if [ "$WEEKDAY" = "4" ]; then REASON="Thursday is the visa slot"; fi
+            if grep -qF '[pr-pathway]' <<<"$TICKED"; then REASON="the queue topic is [pr-pathway]"; fi
+            while IFS= read -r FILE; do
+              FRONT=$(git show "$WORK:$FILE" 2>/dev/null | awk 'NR==1 && /^---/ {f=1; next} f && /^---/ {exit} f' || true)
+              PILLAR=$(sed -nE "s/^pillar:[[:space:]]*[\"']?([a-z-]+).*/\1/p" <<<"$FRONT" | head -n 1)
+              case "$PILLAR" in
+                job-applications|ai-screening|fluency-without-debt|eval-driven-projects|interview-defence|tools-deep-dive) ;;
+                *) REASON="$FILE has pillar '${PILLAR:-none}'" ;;
+              esac
+              if grep -qiE "^tags:.*[\"']visa[\"']" <<<"$FRONT"; then REASON="$FILE is tagged Visa"; fi
+            done <<<"$CHANGED"
+          fi
+
+          SUBJECT=$(git log -1 --format=%s "$WORK")
+          export GIT_TERMINAL_PROMPT=0
+
+          # Put the writer's changes to one path on top of the latest main.
+          stage_on_main() {
+            git fetch -q origin main
+            git checkout -q -f --detach FETCH_HEAD
+            git diff --binary "$BASE" "$WORK" -- "$@" | git apply --index --3way
+          }
+          push_to_main() {
+            local message=$1; shift
+            for attempt in 1 2 3; do
+              stage_on_main "$@"
+              git commit -q -m "$message"
+              if git push -q origin HEAD:refs/heads/main; then return 0; fi
+              echo "Push $attempt failed, trying again on the latest main."
+              sleep "${RETRY_DELAY:-5}"
+            done
+            echo "::error::Could not push to main."
+            return 1
+          }
+
+          if [ -z "$REASON" ]; then
+            git remote set-url origin "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            push_to_main "$SUBJECT" "$ARTICLES" "$QUEUE"
+            echo "Published to main."
+            exit 0
+          fi
+
+          echo "Sending to review: $REASON"
+          BRANCH="career-edge/visa-${TODAY}"
+          git remote set-url origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          stage_on_main "$ARTICLES"
+          git commit -q -m "$SUBJECT"
+          git push -q origin "HEAD:refs/heads/${BRANCH}"
+          {
+            echo "Visa article, held for a person to read. Reason: ${REASON}."
+            echo
+            echo "It goes live when you merge it. Nothing merges it automatically."
+            echo
+            echo "Before merging:"
+            echo "- [ ] Every rule, fee, salary floor and date matches the official page linked beside it. Open each link."
+            echo "- [ ] It says when each rule took effect, who it applies to and when it was checked."
+            echo "- [ ] It explains the rule and never tells readers they are eligible."
+            echo "- [ ] It links to the MARA register: https://www.mara.gov.au"
+            echo
+            echo "The topic is already ticked in \`${QUEUE}\` so it isn't written twice. If you close this PR without merging, change its line back to \`- [ ]\` to try again, or to \`- [!]\` to drop it."
+            echo
+            echo "If the required **Security & Build Check** never starts (PR opened with \`GITHUB_TOKEN\`), close and reopen this PR to trigger it."
+          } > "$RUNNER_TEMP/visa-pr-body.md"
+          gh pr create --repo "$GITHUB_REPOSITORY" --base main --head "$BRANCH" \
+            --title "Review: ${SUBJECT}" --body-file "$RUNNER_TEMP/visa-pr-body.md"
+
+          # Tick the topic on main now, or next Thursday would write it again.
+          if [ -n "$TICKED" ]; then
+            git remote set-url origin "https://x-access-token:${PUSH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            push_to_main "career-edge: queue ${TODAY} visa topic for review" "$QUEUE"
+          else
+            echo "::warning::The writer didn't tick its topic in ${QUEUE}. Tick it by hand, or it will be written again."
+          fi

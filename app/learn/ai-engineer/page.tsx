@@ -3,7 +3,7 @@ import Link from 'next/link';
 import AIEngineerShell from './AIEngineerShell';
 
 export const metadata: Metadata = {
-  title: 'AI Engineer Lab — The AI Engineering Workflow | Gradland',
+  title: 'AI Engineer Lab — The AI Engineering Workflow',
   description:
     'Learn the modern AI engineering workflow — Plan/Execute/Clear, PRDs, decomposition, feedback loops, and AFK agents — through 15 interactive terminal missions. Free, no setup required.',
 };
