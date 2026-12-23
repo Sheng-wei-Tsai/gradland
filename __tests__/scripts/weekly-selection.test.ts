@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { digestLinks, isWithinDays, isoWeek, pickAcrossGroups } from '../../scripts/lib/weekly';
 
 const NOW = new Date('2026-12-27T11:00:00Z');   // a Sunday
-const parseURL = vi.hoisted(() => vi.fn());
+const parseString = vi.hoisted(() => vi.fn());
 const get = vi.hoisted(() => vi.fn());
-vi.mock('rss-parser', () => ({ default: class { parseURL = parseURL; } }));
+vi.mock('rss-parser', () => ({ default: class { parseString = parseString; } }));
 vi.mock('axios', () => ({ default: { get } }));
 
 describe('weekly rules', () => {
@@ -41,12 +41,18 @@ describe('digest sources', () => {
   it('returns the whole week and nothing older', async () => {
     vi.spyOn(console, 'log').mockImplementation(() => {});
     vi.spyOn(console, 'warn').mockImplementation(() => {});
-    parseURL.mockResolvedValue({ items: [
+    parseString.mockImplementation(async (xml: string) => ({ items: xml.includes('feed_anthropic') ? [
+      { title: 'Research', link: 'https://www.anthropic.com/research/x', isoDate: '2026-12-22T00:00:00Z' },
+      { title: 'Elsewhere', link: 'https://anthropic.com.evil.test/x', isoDate: '2026-12-22T00:00:00Z' },
+    ] : [
       { title: 'Monday', link: 'm', isoDate: '2026-12-21T12:00:00Z' },
       { title: 'Last month', link: 'o', isoDate: '2026-11-20T12:00:00Z' },
       { title: 'Undated', link: 'u' },
-    ] });
-    get.mockImplementation(async (url: string, opts: { params: Record<string, unknown> }) => {
+    ] }));
+    const requested: string[] = [];
+    get.mockImplementation(async (url: string, opts: { params: Record<string, unknown>; responseType?: string }) => {
+      requested.push(url);
+      if (opts.responseType === 'text') return { data: url };
       if (url.includes('huggingface')) return { data: [
         { paper: { title: 'Popular', id: '1', summary: '', submittedOnDailyAt: '2026-12-22T00:00:00Z', upvotes: 90 } },
         { paper: { title: 'Ignored', id: '2', summary: '', submittedOnDailyAt: '2026-12-22T00:00:00Z', upvotes: 1 } },
@@ -58,6 +64,8 @@ describe('digest sources', () => {
       throw new Error('down');
     });
     const { fetchAll } = await import('../../scripts/fetch-digest');
-    expect(new Set((await fetchAll(NOW)).map(i => i.title))).toEqual(new Set(['Monday', 'Popular']));
+    expect(new Set((await fetchAll(NOW)).map(i => i.title))).toEqual(new Set(['Monday', 'Popular', 'Research']));
+    // Both stopped serving data: anthropic.com has no feed, and Papers With Code redirects to a web page.
+    expect(requested.join(' ')).not.toMatch(/anthropic\.com\/rss|paperswithcode/);
   });
 });

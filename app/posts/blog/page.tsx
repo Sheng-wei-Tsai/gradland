@@ -3,7 +3,7 @@ import BlogList from '@/components/BlogList';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Blog — Gradland',
+  title: 'Blog',
   description: 'Posts and articles about web development, AI tools, and tech careers in Australia.',
 };
 

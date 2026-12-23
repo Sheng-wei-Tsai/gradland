@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Claude Code Skill Tree — Gradland',
+  title: 'Claude Code Skill Tree',
   description: 'Play through every Claude Code command in a fake terminal, take a short quiz, watch curated videos, and earn XP. Skill tree gates lessons by prerequisite.',
 };
 

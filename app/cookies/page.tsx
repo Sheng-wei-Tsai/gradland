@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title:       'Cookies Policy — Gradland',
+  title:       'Cookies Policy',
   description: 'What cookies and browser-storage Gradland sets, what each one is for, and how to manage your consent.',
   alternates:  { canonical: '/cookies' },
 };

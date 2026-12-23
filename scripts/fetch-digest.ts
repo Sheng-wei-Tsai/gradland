@@ -14,7 +14,7 @@ export interface FeedItem {
 
 // ── Curated high-quality essay & research sources ───────────────
 // Every source here publishes substantive, peer-reviewed, or expert-written content only.
-const ESSAY_FEEDS = [
+const ESSAY_FEEDS: { name: string; url: string; desc: string; linkPrefix?: string }[] = [
   {
     name: 'The Gradient',
     url:  'https://thegradient.pub/rss/',
@@ -26,9 +26,12 @@ const ESSAY_FEEDS = [
     desc: 'Sebastian Raschka — deep ML research breakdowns',
   },
   {
+    // Anthropic publishes no RSS feed. This MIT-licensed community feed is rebuilt from
+    // anthropic.com/research, so only links back to that site are accepted.
     name: 'Anthropic Research',
-    url:  'https://www.anthropic.com/rss.xml',
+    url:  'https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_research.xml',
     desc: 'Original safety and capability research from Anthropic',
+    linkPrefix: 'https://www.anthropic.com/',
   },
   {
     name: 'Google DeepMind',
@@ -83,36 +86,12 @@ async function fetchHFPapers(now: Date): Promise<FeedItem[]> {
   }
 }
 
-// ── Papers With Code — trending (sorted by GitHub stars) ────────
-async function fetchPapersWithCode(): Promise<FeedItem[]> {
-  try {
-    const { data } = await axios.get('https://paperswithcode.com/api/v1/papers/', {
-      params: { ordering: '-github_stars', items_per_page: 6 },
-      timeout: 10000,
-    });
-
-    return (data.results as Array<{
-      title: string; url_abs: string; abstract: string;
-      published: string; github_stars: number;
-    }>)
-      .filter(p => p.github_stars >= 50)  // must have real traction
-      .map(p => ({
-        source:    'Papers With Code',
-        title:     p.title,
-        link:      p.url_abs,
-        summary:   p.abstract ?? '',
-        published: p.published ?? '',
-      }));
-  } catch (err) {
-    console.warn('⚠️  Could not fetch Papers With Code:', (err as Error).message);
-    return [];
-  }
-}
-
 // ── RSS feed fetcher ─────────────────────────────────────────────
-async function fetchRSS(name: string, url: string, now: Date, max = 6): Promise<FeedItem[]> {
+async function fetchRSS({ name, url, linkPrefix = '' }: (typeof ESSAY_FEEDS)[number], now: Date, max = 6): Promise<FeedItem[]> {
   try {
-    const feed = await parser.parseURL(url);
+    // deepmind.google sometimes sends gzip that nobody asked for. axios unpacks it; parser.parseURL doesn't.
+    const { data } = await axios.get<string>(url, { responseType: 'text', timeout: 20000 });
+    const feed = await parser.parseString(data);
     return feed.items
       .map(item => ({
         source:    name,
@@ -121,7 +100,7 @@ async function fetchRSS(name: string, url: string, now: Date, max = 6): Promise<
         summary:   item.contentSnippet ?? item.content ?? '',
         published: item.isoDate ?? item.pubDate ?? '',
       }))
-      .filter(item => isWithinDays(item.published, WEEK_DAYS, now))
+      .filter(item => item.link.startsWith(linkPrefix) && isWithinDays(item.published, WEEK_DAYS, now))
       .slice(0, max);
   } catch (err) {
     console.warn(`⚠️  Could not fetch ${name}:`, (err as Error).message);
@@ -170,15 +149,14 @@ async function fetchHackerNews(now: Date): Promise<FeedItem[]> {
 export async function fetchAll(now = new Date()): Promise<FeedItem[]> {
   console.log('🔍 Fetching high-quality AI sources...\n');
 
-  const [rssResults, hfPapers, pwcPapers, hnStories] = await Promise.all([
-    Promise.all(ESSAY_FEEDS.map(f => fetchRSS(f.name, f.url, now))),
+  const [rssResults, hfPapers, hnStories] = await Promise.all([
+    Promise.all(ESSAY_FEEDS.map(f => fetchRSS(f, now))),
     fetchHFPapers(now),
-    fetchPapersWithCode(),
     fetchHackerNews(now),
   ]);
 
-  const all = [...rssResults.flat(), ...hfPapers, ...pwcPapers, ...hnStories]
+  const all = [...rssResults.flat(), ...hfPapers, ...hnStories]
     .filter(item => isWithinDays(item.published, WEEK_DAYS, now));
-  console.log(`✅ Fetched ${all.length} items from ${ESSAY_FEEDS.length + 3} sources`);
+  console.log(`✅ Fetched ${all.length} items from ${ESSAY_FEEDS.length + 2} sources`);
   return all;
 }

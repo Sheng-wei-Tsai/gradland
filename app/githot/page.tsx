@@ -3,7 +3,7 @@ import PostCard from '@/components/PostCard';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'GitHub Hot — Gradland',
+  title: 'GitHub Hot',
   description: 'New open-source repos gaining GitHub stars fastest, filtered for the languages Australian tech employers hire for — with facts from the GitHub API and install steps copied from each README.',
 };
 

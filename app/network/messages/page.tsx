@@ -4,7 +4,7 @@ import { createSupabaseService, createSupabaseServer } from '@/lib/auth-server';
 import MessagesClient from './MessagesClient';
 
 export const metadata: Metadata = {
-  title: 'Messages — Gradland Network',
+  title: 'Messages',
   description: 'Direct messages with other anonymous network members.',
 };
 

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title:       'Privacy Policy — Gradland',
+  title:       'Privacy Policy',
   description: 'How Gradland collects, uses, stores, and shares your personal information under the Australian Privacy Act 1988 and applicable data-protection laws.',
   alternates:  { canonical: '/privacy' },
 };

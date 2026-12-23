@@ -6,7 +6,7 @@ import { RED_FLAGS, type PublicScamAlert, type RedFlag } from '@/lib/scam-report
 import ScamAlertsClient from './ScamAlertsClient';
 
 export const metadata: Metadata = {
-  title:       'Recruitment Scam Alerts — Gradland',
+  title:       'Recruitment Scam Alerts',
   description: 'Recruiter emails reported by international graduates in Australia, the red flags to watch for, and how to report a job scam.',
   alternates:  { canonical: '/scam-alerts' },
 };
