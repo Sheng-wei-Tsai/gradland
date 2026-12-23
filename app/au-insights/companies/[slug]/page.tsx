@@ -63,7 +63,7 @@ export default async function CompanyPage({ params }: { params: Promise<{ slug: 
           textDecoration: 'none', fontWeight: 600,
           display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
         }}>
-          ← AU Insights
+          ← Australian IT market
         </Link>
       </div>
 

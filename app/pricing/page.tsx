@@ -8,7 +8,7 @@ const FREE_FEATURES = [
   'Browse all jobs with Sponsor visa filter',
   'Salary checker with TSMIT / CSIT compliance',
   'Save & track applications',
-  'Read AU Insights, visa news, blog',
+  'Read market data, visa news and articles',
   'Job alerts & comments',
 ];
 

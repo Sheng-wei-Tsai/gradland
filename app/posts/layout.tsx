@@ -10,10 +10,13 @@ export default function PostsLayout({ children }: { children: React.ReactNode })
   const ainews   = getAllAINews();
   const visanews = getAllVisaNews();
 
-  const total = posts.length + digests.length + githot.length + ainews.length + visanews.length + getAllCareerEdge().length + getAllClaudeCode().length;
+  const careerEdge = getAllCareerEdge();
+
+  const total = posts.length + digests.length + githot.length + ainews.length + visanews.length + careerEdge.length + getAllClaudeCode().length;
 
   const counts = {
     '/posts':           total,
+    '/posts/career-edge': careerEdge.length,
     '/posts/blog':      posts.length,
     '/posts/diagram':   STARTER_DIAGRAMS.length,
     '/posts/research':  digests.length,
@@ -25,7 +28,7 @@ export default function PostsLayout({ children }: { children: React.ReactNode })
   return (
     <div className="guide-page">
       <SectionIntro title="The Gradland journal" scene="wattle">
-        Settle in for a cuppa. Catch up on Australian visa news, explore a new technology or read a story from the field.
+        Read career articles and Australian visa news, or catch up on AI and developer stories.
       </SectionIntro>
 
       <PostsTabs counts={counts} />

@@ -103,17 +103,7 @@ function ProgressPill({ value, label, color, bg }: { value: string | number; lab
   );
 }
 
-// ── Difficulty / demand colors ────────────────────────────────────────────────
-const demandColor: Record<string, string> = {
-  'Very High': 'var(--jade)',
-  'High':      'var(--gold)',
-  'Medium':    'var(--text-muted)',
-};
-const demandBg: Record<string, string> = {
-  'Very High': 'rgba(30,122,82,0.08)',
-  'High':      'rgba(200,138,20,0.08)',
-  'Medium':    'rgba(122,80,48,0.08)',
-};
+// ── Difficulty colours ──
 const difficultyColor: Record<string, string> = {
   'Entry':  'var(--jade)',
   'Mid':    'var(--gold)',
@@ -389,9 +379,6 @@ export default function InterviewPrepClient() {
                                       <span style={{ fontSize: '0.63rem', fontWeight: 700, color: difficultyColor[role.difficulty], background: difficultyBg[role.difficulty], padding: '0.13em 0.5em', borderRadius: '4px' }}>
                                         {role.difficulty}
                                       </span>
-                                      <span style={{ fontSize: '0.63rem', fontWeight: 700, color: demandColor[role.demand], background: demandBg[role.demand], padding: '0.13em 0.5em', borderRadius: '4px' }}>
-                                        {role.demand} Demand
-                                      </span>
                                     </>
                                   )}
                                 </div>
@@ -404,10 +391,6 @@ export default function InterviewPrepClient() {
                             {role.description}
                           </p>
                           <div style={{ display: 'flex', gap: '1.4rem', marginBottom: '0.85rem' }}>
-                            <div>
-                              <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Salary</div>
-                              <div style={{ fontSize: '0.83rem', fontWeight: 600, color: 'var(--brown-dark)' }}>{role.salaryRange}</div>
-                            </div>
                             <div>
                               <div style={{ fontSize: '0.62rem', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Questions</div>
                               <div style={{ fontSize: '0.83rem', fontWeight: 600, color: 'var(--brown-dark)' }}>{role.questionCount} questions</div>
@@ -473,10 +456,8 @@ export default function InterviewPrepClient() {
                     <span style={{ fontSize: '1.1rem' }}>{role.emoji}</span>
                     <div>
                       <span className="role-list-item-title">{role.title}</span>
-                      {role.badge ? (
+                      {role.badge && (
                         <span style={{ marginLeft: '0.5rem', fontSize: '0.63rem', fontWeight: 700, color: 'var(--jade)' }}>● Start here</span>
-                      ) : (
-                        <span style={{ marginLeft: '0.5rem', fontSize: '0.65rem', fontWeight: 700, color: demandColor[role.demand] }}>{role.demand}</span>
                       )}
                     </div>
                   </div>

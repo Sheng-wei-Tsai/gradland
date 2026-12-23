@@ -247,7 +247,7 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
               {([
                 ['resume', 'Resume Analyser', 'AI feedback for the AU IT job market', '/dashboard/resume-analyser'],
                 ['target', 'Interview Prep', 'Practise with Alex, your AI mentor', `/interview-prep/${ROLE_TO_PREP[onboardingRole ?? ''] ?? 'junior-fullstack'}`],
-                ['map', 'AU IT Insights', 'Salaries, visas, skill map & more', '/au-insights'],
+                ['chart', 'Australian IT market', 'Job ads, work rights and salaries', '/au-insights'],
                 ['passport', 'Visa Journey Tracker', 'Track your 482 / Skills in Demand visa', '/dashboard/visa-tracker'],
               ] as const).map(([icon, title, description, href]) => (
                 <Link key={href} href={href} className="career-tool-card">

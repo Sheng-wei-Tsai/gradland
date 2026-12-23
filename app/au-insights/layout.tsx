@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Australian IT Career Insights — Gradland',
-  description: 'Company tiers, salary benchmarks, visa sponsors, grad programs, skill map and career guide — everything you need to land an IT job in Australia.',
+  title: 'The Australian IT job market — Gradland',
+  description: 'Sourced figures on Australian tech job ads, graduate outcomes and skill shortages, plus work rights, visa salary thresholds and graduate programs.',
 };
 
 export default function AUInsightsLayout({ children }: { children: React.ReactNode }) {

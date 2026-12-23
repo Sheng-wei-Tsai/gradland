@@ -43,12 +43,14 @@ const STEPS = [
   { n: '4', label: 'Review five times', body: 'After five reviews spread over 30 days, it\'s marked as mastered.' },
 ];
 
-const demandColor: Record<string, string> = {
-  'Very High': 'var(--jade)', 'High': 'var(--gold)', 'Medium': 'var(--text-muted)',
-};
-const demandBg: Record<string, string> = {
-  'Very High': 'rgba(30,122,82,0.12)', 'High': 'rgba(200,138,20,0.12)', 'Medium': 'rgba(122,80,48,0.12)',
-};
+const EXTRA_TOOLS = [
+  { href: '/learn/github',      label: 'GitHub skills',        desc: 'Practise the Git and GitHub tasks you’ll use at work.' },
+  { href: '/learn/diagrams',    label: 'System design diagrams', desc: 'Browse visual explanations for interviews.' },
+  { href: '/learn/youtube',     label: 'YouTube study guides', desc: 'Turn a video into notes and a quiz.' },
+  { href: '/learn/claude-code', label: 'Claude Code guide',    desc: 'Learn to work with an AI coding tool.' },
+  { href: '/learn/claude-lab',  label: 'Claude lab',           desc: 'Practise Claude Code commands in a terminal.' },
+  { href: '/learn/ai-engineer', label: 'AI engineer lab',      desc: 'Practise building AI workflows.' },
+];
 
 const PATH_ACCENTS: Record<string, { bg: string; border: string; accent: string }> = {
   'junior-frontend':  { bg: 'linear-gradient(135deg, #0c4a6e 0%, #075985 100%)', border: '#0ea5e9', accent: '#38bdf8' },
@@ -287,9 +289,6 @@ export default function LearnPageClient({ paths }: { paths: SkillPath[] }) {
                           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.4rem', flexWrap: 'wrap' }}>
                             <span style={{ fontSize: '1.4rem' }}>{path.emoji}</span>
                             <span style={{ fontFamily: "'Lora', serif", fontSize: '1rem', fontWeight: 700, color: 'white' }}>{path.title}</span>
-                            <span style={{ fontSize: '0.65rem', fontWeight: 700, color: demandColor[path.demand], background: demandBg[path.demand] ?? 'rgba(122,80,48,0.12)', padding: '0.15em 0.55em', borderRadius: '4px' }}>
-                              {path.demand} Demand
-                            </span>
                             {isEnrolled && (
                               <span style={{ fontSize: '0.65rem', fontWeight: 700, color: acc.accent, background: `${acc.accent}20`, padding: '0.15em 0.55em', borderRadius: '4px' }}>
                                 ✓ Enrolled
@@ -302,7 +301,6 @@ export default function LearnPageClient({ paths }: { paths: SkillPath[] }) {
                           <div style={{ display: 'flex', gap: '1.4rem', flexWrap: 'wrap', alignItems: 'center' }}>
                             {[
                               { label: 'Timeline',   val: path.timeline },
-                              { label: 'Avg salary', val: path.avgSalary },
                               { label: 'Skills',     val: `${totalSkills} total` },
                             ].map(stat => (
                               <div key={stat.label}>
@@ -344,7 +342,6 @@ export default function LearnPageClient({ paths }: { paths: SkillPath[] }) {
                     <span style={{ fontSize: '1.1rem' }}>{path.emoji}</span>
                     <div>
                       <span style={{ fontSize: '0.92rem', fontWeight: 700, color: 'var(--brown-dark)' }}>{path.title}</span>
-                      <span style={{ marginLeft: '0.5rem', fontSize: '0.65rem', fontWeight: 700, color: demandColor[path.demand] }}>{path.demand}</span>
                     </div>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
@@ -358,287 +355,15 @@ export default function LearnPageClient({ paths }: { paths: SkillPath[] }) {
         )}
       </motion.section>
 
-      {/* ── Claude Code + YouTube — stacked vertically ─────────── */}
-      <motion.section variants={fadeUp} initial="hidden" animate="visible"
-        style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem', paddingBottom: '5rem' }}
-      >
-        {/* Claude Code card */}
-        <Link href="/learn/claude-code" style={{ textDecoration: 'none' }}>
-          <motion.div
-            initial="rest" whileHover="hover" whileTap={{ scale: 0.99 }}
-            style={{
-              background: 'linear-gradient(135deg, #431407 0%, #7c2d12 55%, #c2410c 100%)',
-              border: '1px solid #ea580c', borderRadius: '14px',
-              padding: '1.4rem 1.6rem', position: 'relative', overflow: 'hidden',
-              display: 'flex', flexDirection: 'column',
-            }}
-          >
-            {/* Ambient glow */}
-            <div style={{ position: 'absolute', top: '-10px', right: '40px', width: '140px', height: '140px', borderRadius: '50%', background: 'rgba(234,88,12,0.3)', filter: 'blur(40px)', pointerEvents: 'none' }} />
-            {/* Claude logo — slides in on hover */}
-            <motion.div
-              variants={{ rest: { x: 18, opacity: 0 }, hover: { x: 0, opacity: 0.2 } }}
-              transition={{ duration: 0.4, ease: 'easeOut' }}
-              style={{ position: 'absolute', top: '1rem', right: '1.3rem', pointerEvents: 'none' }}
-            >
-              <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
-                <circle cx="32" cy="32" r="30" fill="white" />
-                {/* Anthropic asterisk / star mark */}
-                {[0,45,90,135].map(deg => (
-                  <rect key={deg} x="29.5" y="10" width="5" height="44" rx="2.5" fill="#c2410c"
-                    transform={`rotate(${deg} 32 32)`} />
-                ))}
-              </svg>
-            </motion.div>
-            <div style={{ position: 'relative', flex: 1 }}>
-              <p style={{ fontSize: '0.7rem', fontWeight: 700, color: '#fed7aa', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.3rem' }}>
-                New — Interactive Guide
-              </p>
-              <h3 style={{ fontFamily: "'Lora', serif", fontSize: '1.05rem', fontWeight: 700, color: '#fff7ed', marginBottom: '0.3rem' }}>
-                Master Claude Code
-              </h3>
-              <p style={{ fontSize: '0.82rem', color: '#fdba74', lineHeight: 1.55, marginBottom: '0.7rem' }}>
-                30 hands-on lessons from install to building AI-powered dev tools.
-              </p>
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1.2rem' }}>
-                {['🌱 Foundation', '⚡ Core Skills', '🔥 Power User', '🏆 Master'].map(tag => (
-                  <span key={tag} style={{ fontSize: '0.68rem', fontWeight: 600, color: '#fed7aa', background: 'rgba(255,255,255,0.1)', padding: '0.2em 0.55em', borderRadius: '5px' }}>{tag}</span>
-                ))}
-              </div>
-            </div>
-            <span style={{ alignSelf: 'flex-start', background: '#ea580c', color: 'white', padding: '0.5rem 1.1rem', borderRadius: '99px', fontSize: '0.85rem', fontWeight: 600, boxShadow: '0 2px 12px rgba(234,88,12,0.4)', position: 'relative' }}>
-              Start learning →
-            </span>
-          </motion.div>
-        </Link>
-
-        {/* YouTube card */}
-        <Link href="/learn/youtube" style={{ textDecoration: 'none' }}>
-          <motion.div
-            initial="rest" whileHover="hover" whileTap={{ scale: 0.99 }}
-            style={{
-              background: 'linear-gradient(135deg, #0f172a 0%, #1e3a5f 100%)',
-              border: '1px solid #334155', borderRadius: '14px',
-              padding: '1.4rem 1.6rem', position: 'relative', overflow: 'hidden',
-              display: 'flex', flexDirection: 'column',
-            }}
-          >
-            {/* Ambient glow */}
-            <div style={{ position: 'absolute', top: '-10px', right: '40px', width: '140px', height: '140px', borderRadius: '50%', background: 'rgba(255,0,0,0.15)', filter: 'blur(40px)', pointerEvents: 'none' }} />
-            {/* YouTube logo — slides in on hover */}
-            <motion.div
-              variants={{ rest: { x: 18, opacity: 0 }, hover: { x: 0, opacity: 0.22 } }}
-              transition={{ duration: 0.4, ease: 'easeOut' }}
-              style={{ position: 'absolute', top: '1rem', right: '1.3rem', pointerEvents: 'none' }}
-            >
-              <svg width="64" height="46" viewBox="0 0 64 46" fill="none">
-                <rect width="64" height="46" rx="10" fill="#FF0000" />
-                <polygon points="26,13 26,33 44,23" fill="white" />
-              </svg>
-            </motion.div>
-            <div style={{ flex: 1, position: 'relative' }}>
-              <p style={{ fontSize: '0.7rem', fontWeight: 700, color: 'rgba(255,255,255,0.6)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.3rem' }}>
-                Video Learning
-              </p>
-              <h3 style={{ fontFamily: "'Lora', serif", fontSize: '1.05rem', fontWeight: 700, color: 'white', marginBottom: '0.3rem' }}>
-                Learn from YouTube
-              </h3>
-              <p style={{ fontSize: '0.82rem', color: 'rgba(255,255,255,0.6)', lineHeight: 1.55, marginBottom: '1.2rem' }}>
-                Paste any YouTube URL — Gemini builds your study guide + quiz.
-              </p>
-            </div>
-            <span style={{ alignSelf: 'flex-start', background: 'var(--terracotta)', color: 'white', padding: '0.5rem 1.1rem', borderRadius: '99px', fontSize: '0.85rem', fontWeight: 600 }}>
-              Start learning →
-            </span>
-          </motion.div>
-        </Link>
-
-        {/* GitHub Skills card */}
-        <Link href="/learn/github" style={{ textDecoration: 'none' }}>
-          <motion.div
-            initial="rest" whileHover="hover" whileTap={{ scale: 0.99 }}
-            style={{
-              background: 'linear-gradient(135deg, #0d1117 0%, #161b22 55%, #1f2a1b 100%)',
-              border: '1px solid #238636', borderRadius: '14px',
-              padding: '1.4rem 1.6rem', position: 'relative', overflow: 'hidden',
-              display: 'flex', flexDirection: 'column',
-            }}
-          >
-            {/* Ambient glow */}
-            <div style={{ position: 'absolute', top: '-10px', right: '40px', width: '140px', height: '140px', borderRadius: '50%', background: 'rgba(35,134,54,0.25)', filter: 'blur(40px)', pointerEvents: 'none' }} />
-            {/* GitHub Octocat mark — slides in on hover */}
-            <motion.div
-              variants={{ rest: { x: 18, opacity: 0 }, hover: { x: 0, opacity: 0.18 } }}
-              transition={{ duration: 0.4, ease: 'easeOut' }}
-              style={{ position: 'absolute', top: '0.8rem', right: '1.2rem', pointerEvents: 'none' }}
-            >
-              <svg width="64" height="64" viewBox="0 0 16 16" fill="white">
-                <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
-              </svg>
-            </motion.div>
-            <div style={{ position: 'relative', flex: 1 }}>
-              <p style={{ fontSize: '0.7rem', fontWeight: 700, color: '#3fb950', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.3rem' }}>
-                Official Courses — 37 Total
-              </p>
-              <h3 style={{ fontFamily: "'Lora', serif", fontSize: '1.05rem', fontWeight: 700, color: '#f0f6fc', marginBottom: '0.3rem' }}>
-                GitHub Skills Guide
-              </h3>
-              <p style={{ fontSize: '0.82rem', color: '#8b949e', lineHeight: 1.55, marginBottom: '0.7rem' }}>
-                All 37 official GitHub Skills courses — from Git basics to Copilot, Actions &amp; DevSecOps.
-              </p>
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1.2rem' }}>
-                {['🌱 Foundation', '⚡ Collaboration', '🔧 Actions', '🤖 Copilot'].map(tag => (
-                  <span key={tag} style={{ fontSize: '0.68rem', fontWeight: 600, color: '#3fb950', background: 'rgba(63,185,80,0.12)', padding: '0.2em 0.55em', borderRadius: '5px' }}>{tag}</span>
-                ))}
-              </div>
-            </div>
-            <span style={{ alignSelf: 'flex-start', background: '#238636', color: 'white', padding: '0.5rem 1.1rem', borderRadius: '99px', fontSize: '0.85rem', fontWeight: 600, boxShadow: '0 2px 12px rgba(35,134,54,0.4)', position: 'relative' }}>
-              Start learning →
-            </span>
-          </motion.div>
-        </Link>
-
-        {/* Visual System Design card */}
-        <Link href="/learn/diagrams" style={{ textDecoration: 'none' }}>
-          <motion.div
-            initial="rest" whileHover="hover" whileTap={{ scale: 0.99 }}
-            style={{
-              background: 'linear-gradient(135deg, #0c1a2e 0%, #1a2744 55%, #0f2233 100%)',
-              border: '1px solid #3b6ea8', borderRadius: '14px',
-              padding: '1.4rem 1.6rem', position: 'relative', overflow: 'hidden',
-              display: 'flex', flexDirection: 'column',
-            }}
-          >
-            {/* Ambient glow */}
-            <div style={{ position: 'absolute', top: '-10px', right: '40px', width: '140px', height: '140px', borderRadius: '50%', background: 'rgba(59,110,168,0.25)', filter: 'blur(40px)', pointerEvents: 'none' }} />
-            {/* Diagram icon — slides in on hover */}
-            <motion.div
-              variants={{ rest: { x: 18, opacity: 0 }, hover: { x: 0, opacity: 0.18 } }}
-              transition={{ duration: 0.4, ease: 'easeOut' }}
-              style={{ position: 'absolute', top: '1rem', right: '1.3rem', pointerEvents: 'none' }}
-            >
-              <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
-                <rect x="8" y="8" width="20" height="12" rx="3" fill="white" />
-                <rect x="36" y="8" width="20" height="12" rx="3" fill="white" />
-                <rect x="22" y="44" width="20" height="12" rx="3" fill="white" />
-                <line x1="18" y1="20" x2="32" y2="44" stroke="white" strokeWidth="2.5" />
-                <line x1="46" y1="20" x2="32" y2="44" stroke="white" strokeWidth="2.5" />
-              </svg>
-            </motion.div>
-            <div style={{ position: 'relative', flex: 1 }}>
-              <p style={{ fontSize: '0.7rem', fontWeight: 700, color: '#7eb8f7', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.3rem' }}>
-                Daily Diagrams — Updated Every Day
-              </p>
-              <h3 style={{ fontFamily: "'Lora', serif", fontSize: '1.05rem', fontWeight: 700, color: '#e8f4ff', marginBottom: '0.3rem' }}>
-                Visual System Design
-              </h3>
-              <p style={{ fontSize: '0.82rem', color: '#8db8d8', lineHeight: 1.55, marginBottom: '0.7rem' }}>
-                Software engineering concepts explained with Mermaid diagrams. CDN, OAuth, databases, microservices — ByteByteGo style.
-              </p>
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1.2rem' }}>
-                {['🌐 Networking', '🗄️ Databases', '⚙️ System Design', '🔐 Security'].map(tag => (
-                  <span key={tag} style={{ fontSize: '0.68rem', fontWeight: 600, color: '#7eb8f7', background: 'rgba(126,184,247,0.1)', padding: '0.2em 0.55em', borderRadius: '5px' }}>{tag}</span>
-                ))}
-              </div>
-            </div>
-            <span style={{ alignSelf: 'flex-start', background: '#3b6ea8', color: 'white', padding: '0.5rem 1.1rem', borderRadius: '99px', fontSize: '0.85rem', fontWeight: 600, boxShadow: '0 2px 12px rgba(59,110,168,0.4)', position: 'relative' }}>
-              Explore diagrams →
-            </span>
-          </motion.div>
-        </Link>
-
-        {/* Claude Lab card */}
-        <Link href="/learn/claude-lab" style={{ textDecoration: 'none' }}>
-          <motion.div
-            initial="rest" whileHover="hover" whileTap={{ scale: 0.99 }}
-            style={{
-              background: 'linear-gradient(135deg, #07050f 0%, #0f0b1a 55%, #1a1430 100%)',
-              border: '1px solid #e84040', borderRadius: '14px',
-              padding: '1.4rem 1.6rem', position: 'relative', overflow: 'hidden',
-              display: 'flex', flexDirection: 'column',
-            }}
-          >
-            {/* Ambient glow */}
-            <div style={{ position: 'absolute', top: '-10px', right: '40px', width: '140px', height: '140px', borderRadius: '50%', background: 'rgba(232,64,64,0.2)', filter: 'blur(40px)', pointerEvents: 'none' }} />
-            {/* Terminal icon — slides in on hover */}
-            <motion.div
-              variants={{ rest: { x: 18, opacity: 0 }, hover: { x: 0, opacity: 0.2 } }}
-              transition={{ duration: 0.4, ease: 'easeOut' }}
-              style={{ position: 'absolute', top: '1rem', right: '1.3rem', pointerEvents: 'none' }}
-            >
-              <svg width="64" height="48" viewBox="0 0 64 48" fill="none">
-                <rect width="64" height="48" rx="8" fill="#1a1430" stroke="#e84040" strokeWidth="2"/>
-                <text x="8" y="28" fill="#e84040" fontFamily="monospace" fontSize="13" fontWeight="bold">{'>'}_</text>
-              </svg>
-            </motion.div>
-            <div style={{ position: 'relative', flex: 1 }}>
-              <p style={{ fontSize: '0.7rem', fontWeight: 700, color: '#e84040', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.3rem' }}>
-                Interactive Terminal — 15 Missions
-              </p>
-              <h3 style={{ fontFamily: "'Lora', serif", fontSize: '1.05rem', fontWeight: 700, color: '#f0e6d0', marginBottom: '0.3rem' }}>
-                Claude Lab
-              </h3>
-              <p style={{ fontSize: '0.82rem', color: '#c8b090', lineHeight: 1.55, marginBottom: '0.7rem' }}>
-                Learn Claude, Claude Code, and AI workflows by typing real commands in a browser terminal. XP, levels, and badges track your progress.
-              </p>
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1.2rem' }}>
-                {['⚡ Prompt Engineering', '🤖 Claude Code', '🏗️ AI Workflows'].map(tag => (
-                  <span key={tag} style={{ fontSize: '0.68rem', fontWeight: 600, color: '#e84040', background: 'rgba(232,64,64,0.12)', padding: '0.2em 0.55em', borderRadius: '5px' }}>{tag}</span>
-                ))}
-              </div>
-            </div>
-            <span style={{ alignSelf: 'flex-start', background: '#e84040', color: 'white', padding: '0.5rem 1.1rem', borderRadius: '99px', fontSize: '0.85rem', fontWeight: 600, boxShadow: '0 2px 12px rgba(232,64,64,0.4)', position: 'relative' }}>
-              Enter the lab →
-            </span>
-          </motion.div>
-        </Link>
-
-        {/* AI Engineer Lab card */}
-        <Link href="/learn/ai-engineer" style={{ textDecoration: 'none' }}>
-          <motion.div
-            initial="rest" whileHover="hover" whileTap={{ scale: 0.99 }}
-            style={{
-              background: 'linear-gradient(135deg, #07050f 0%, #0f0b1a 55%, #1a1430 100%)',
-              border: '1px solid #f0b830', borderRadius: '14px',
-              padding: '1.4rem 1.6rem', position: 'relative', overflow: 'hidden',
-              display: 'flex', flexDirection: 'column',
-            }}
-          >
-            {/* Ambient glow */}
-            <div style={{ position: 'absolute', top: '-10px', right: '40px', width: '140px', height: '140px', borderRadius: '50%', background: 'rgba(240,184,48,0.18)', filter: 'blur(40px)', pointerEvents: 'none' }} />
-            {/* Workflow icon — slides in on hover */}
-            <motion.div
-              variants={{ rest: { x: 18, opacity: 0 }, hover: { x: 0, opacity: 0.2 } }}
-              transition={{ duration: 0.4, ease: 'easeOut' }}
-              style={{ position: 'absolute', top: '1rem', right: '1.3rem', pointerEvents: 'none' }}
-            >
-              <svg width="64" height="48" viewBox="0 0 64 48" fill="none">
-                <rect width="64" height="48" rx="8" fill="#1a1430" stroke="#f0b830" strokeWidth="2"/>
-                <text x="8" y="28" fill="#f0b830" fontFamily="monospace" fontSize="13" fontWeight="bold">{'⟳'}_</text>
-              </svg>
-            </motion.div>
-            <div style={{ position: 'relative', flex: 1 }}>
-              <p style={{ fontSize: '0.7rem', fontWeight: 700, color: '#f0b830', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.3rem' }}>
-                Interactive Terminal — 15 Missions
-              </p>
-              <h3 style={{ fontFamily: "'Lora', serif", fontSize: '1.05rem', fontWeight: 700, color: '#f0e6d0', marginBottom: '0.3rem' }}>
-                AI Engineer Lab
-              </h3>
-              <p style={{ fontSize: '0.82rem', color: '#c8b090', lineHeight: 1.55, marginBottom: '0.7rem' }}>
-                Master the AI engineering workflow — Plan/Execute/Clear, PRDs, decomposition, feedback loops, and AFK agents — by typing real commands.
-              </p>
-              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '1.2rem' }}>
-                {['🧭 Steering & Context', '📋 Plan & Decompose', '🔁 Loops & AFK Agents'].map(tag => (
-                  <span key={tag} style={{ fontSize: '0.68rem', fontWeight: 600, color: '#f0b830', background: 'rgba(240,184,48,0.12)', padding: '0.2em 0.55em', borderRadius: '5px' }}>{tag}</span>
-                ))}
-              </div>
-            </div>
-            <span style={{ alignSelf: 'flex-start', background: '#f0b830', color: '#07050f', padding: '0.5rem 1.1rem', borderRadius: '99px', fontSize: '0.85rem', fontWeight: 600, boxShadow: '0 2px 12px rgba(240,184,48,0.4)', position: 'relative' }}>
-              Walk the path →
-            </span>
-          </motion.div>
-        </Link>
-      </motion.section>
+      {/* ── Extra study tools: optional, so they sit below the role paths ── */}
+      <details className="learn-extras">
+        <summary>More study tools</summary>
+        <ul>
+          {EXTRA_TOOLS.map(tool => (
+            <li key={tool.href}><Link href={tool.href}>{tool.label}</Link> {tool.desc}</li>
+          ))}
+        </ul>
+      </details>
 
     </div>
   );

@@ -33,7 +33,7 @@ const TOOL_LABELS: Record<string, string> = {
   '/dashboard/resume-analyser': 'Resume Analyser',
   '/interview-prep': 'Interview Prep',
   '/learn':          'Learning Paths',
-  '/au-insights':    'AU Insights',
+  '/au-insights':    'Australian IT market',
   '/jobs':           'Job Search',
   '/dashboard':      'Dashboard',
 };

@@ -306,7 +306,7 @@ export default function JobsPage() {
       <footer style={{ fontSize: '0.75rem', color: 'var(--text-muted)', lineHeight: 1.6, padding: '1.5rem 0 4rem', borderTop: '1px solid var(--parchment)', marginTop: '1.5rem' }}>
         Jobs are collected twice a day from employer career sites (Greenhouse, Lever, Ashby, SmartRecruiters, Workable and others), ACS TechCareers,
         {hasAdzuna ? <> <a href="https://www.adzuna.com.au" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--text-muted)' }}>Jobs by Adzuna</a>,</> : ' Adzuna,'}
-        {' '}Google for Jobs (via JSearch), Remotive and Jobicy. Work-rights labels are read from the ad text — always confirm with the employer.
+        {' '}Google for Jobs (via JSearch), Remotive and Jobicy. Work-rights labels are read from the ad text, so always confirm with the employer. <Link href="/au-insights?tab=visa" style={{ color: 'var(--jade)' }}>See what each label means</Link>.
       </footer>
 
       {toast && (

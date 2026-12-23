@@ -67,10 +67,10 @@ export default function SalaryChecker() {
     const a = assessOffer({ role, experience, offer, ...(floor ? { visaFloor: floor } : {}) });
     if (!a) return null;
     const verdictLabel = {
-      above: '🟢 Above Market',
-      fair:  a.offer < a.rangeMin ? 'Close to the guide figure' : '🟢 Fair Offer',
-      below: '🟡 Below Market',
-      low:   '🔴 Significantly Below Market',
+      above: 'Above our rough guide',
+      fair:  a.offer < a.rangeMin ? 'Close to our rough guide' : 'In line with our rough guide',
+      below: 'Below our rough guide',
+      low:   'Well below our rough guide',
     }[a.verdict];
     const verdictColor = {
       above: 'var(--jade)', fair: 'var(--jade)', below: 'var(--gold)', low: 'var(--terracotta)',
@@ -244,7 +244,7 @@ export default function SalaryChecker() {
               {[
                 { label: 'Your offer', value: `$${result.offer.toLocaleString()}`, bold: true, color: result.verdictColor },
                 { label: 'Guide figure for this level', value: `$${result.median.toLocaleString()}`, bold: false, color: 'var(--brown-dark)' },
-                { label: 'Typical range', value: `$${result.rangeMin.toLocaleString()} – $${result.rangeMax.toLocaleString()}`, bold: false, color: 'var(--text-muted)' },
+                { label: 'Guide range', value: `$${result.rangeMin.toLocaleString()} – $${result.rangeMax.toLocaleString()}`, bold: false, color: 'var(--text-muted)' },
               ].map(row => (
                 <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{row.label}</span>
@@ -319,8 +319,7 @@ export default function SalaryChecker() {
             </div>
 
             <p style={{ fontSize: '0.68rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.55 }}>
-              Data: ACS / Think & Grow Australian Tech Salary Guide 2025 (2025 figures, not adjusted for 2026).
-              All figures AUD base salary (super not included).
+              This is a rough 2025 guide, not a verified survey. Add two or three current ads that show pay for the same role before you send the message.
             </p>
           </div>
         </div>

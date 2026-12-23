@@ -22,7 +22,7 @@ const LABELS: Record<string, string> = {
   'devops-cloud':     'DevOps / Cloud Path',
   /* ── Search zone ── */
   'jobs':             'Job Search',
-  'au-insights':      'AU Insights',
+  'au-insights':      'AU market',
   'companies':        'Companies',
   'grad-programs':    'Grad Programs',
   'salary-checker':   'Salary Checker',

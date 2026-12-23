@@ -10,6 +10,9 @@ import {
   ALL_TOOLS_HREFS,
   ALL_INSIGHTS_HREFS,
 } from '@/lib/nav';
+import { INSIGHTS_TABS } from '@/lib/au-insights-tabs';
+import en from '@/messages/en.json';
+import zh from '@/messages/zh-TW.json';
 
 function checkNavItems(items: typeof TOOLS_LAND) {
   for (const item of items) {
@@ -150,5 +153,39 @@ describe('INSIGHTS_MENU', () => {
   it('has tKey on each section', () => {
     expect(typeof INSIGHTS_MENU.content.tKey).toBe('string');
     expect(typeof INSIGHTS_MENU.market.tKey).toBe('string');
+  });
+});
+
+// The menu once had 23 links, and AI news outweighed job search.
+describe('navigation stays on the job search path', () => {
+  const items = [...TOOLS_LAND, ...TOOLS_TRACK, ...INSIGHTS_MARKET, ...INSIGHTS_CONTENT];
+
+  it('keeps the menus short', () => {
+    expect(items.length).toBeLessThanOrEqual(14);
+  });
+
+  it('leaves AI and developer news to the journal', () => {
+    const hrefs = items.map(i => i.href);
+    for (const href of ['/posts/ai-news', '/posts/githot', '/posts/claude-code', '/digest', '/learn/claude-skills']) {
+      expect(hrefs).not.toContain(href);
+    }
+  });
+
+  it('links only to market tabs that exist', () => {
+    const tabs = items.flatMap(i => i.href.startsWith('/au-insights?tab=') ? [i.href.split('tab=')[1]] : []);
+    expect(tabs.length).toBeGreaterThan(0);
+    for (const tab of tabs) expect(INSIGHTS_TABS).toContain(tab);
+  });
+
+  it('has a label and description in both languages', () => {
+    for (const messages of [en.nav, zh.nav] as Record<string, string>[]) {
+      for (const item of [...items, ...ACCOUNT_LINKS]) {
+        expect(messages[item.tKey], item.tKey).toBeTruthy();
+        if (item.tDesc) expect(messages[item.tDesc], item.tDesc).toBeTruthy();
+      }
+      for (const section of [TOOLS_MENU.land, TOOLS_MENU.track, INSIGHTS_MENU.market, INSIGHTS_MENU.content]) {
+        expect(messages[section.tKey], section.tKey).toBeTruthy();
+      }
+    }
   });
 });

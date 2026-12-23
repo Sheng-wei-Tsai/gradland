@@ -61,13 +61,13 @@ function HeroSkeleton() {
   );
 }
 
-export default function HomepageHero({ children, ...stats }: Stats & { children: React.ReactNode }) {
+export default function HomepageHero(stats: Stats) {
   const { user, loading } = useAuth();
 
   if (!loading && !user) return <PublicHero {...stats} />;
   return (
     <div style={{ maxWidth: 720, margin: 'auto', paddingInline: 'var(--site-gutter)' }}>
-      {user ? <><PersonalisedHero user={user} />{children}</> : <HeroSkeleton />}
+      {user ? <PersonalisedHero user={user} /> : <HeroSkeleton />}
     </div>
   );
 }
