@@ -15,7 +15,8 @@ export default function PostsLayout({ children }: { children: React.ReactNode })
   const total = posts.length + digests.length + githot.length + ainews.length + visanews.length + careerEdge.length + getAllClaudeCode().length;
 
   const counts = {
-    '/posts':           total,
+    '/posts':           careerEdge.length + visanews.length,
+    '/posts/all':       total,
     '/posts/career-edge': careerEdge.length,
     '/posts/blog':      posts.length,
     '/posts/diagram':   STARTER_DIAGRAMS.length,
@@ -28,7 +29,7 @@ export default function PostsLayout({ children }: { children: React.ReactNode })
   return (
     <div className="guide-page">
       <SectionIntro title="The Gradland journal" scene="wattle">
-        Read career articles and Australian visa news, or catch up on AI and developer stories.
+        Career articles and visa news for IT job seekers in Australia. AI and developer stories have their own tabs.
       </SectionIntro>
 
       <PostsTabs counts={counts} />

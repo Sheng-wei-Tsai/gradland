@@ -13,6 +13,7 @@ import FeaturedJobCard from './components/FeaturedJobCard';
 import JobFilters from './components/JobFilters';
 import { DEFAULT_FILTERS, LOCATION_OPTIONS, filtersFromSearchParams, buildJobsParams, postedGroup, updatedLabel, type JobFilters as Filters } from './jobs-ui';
 import { alertInsertPayload } from '@/lib/jobs/saved-search';
+import { newSinceLabel, readNewSince, recordJobsVisit, type NewSince } from '@/lib/jobs/last-visit';
 
 const PREFS_KEY = 'jobs-filters-v2';
 
@@ -60,19 +61,23 @@ export default function JobsPage() {
   const [confirmJob, setConfirmJob] = useState<JobListing | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
+  const [newSince, setNewSince] = useState<NewSince | null>(null);
+  const [newCount, setNewCount] = useState<number | null>(null);
+  const [onlyNew, setOnlyNew]   = useState(false);
   const requestId = useRef(0);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setFilters(filtersFromSearchParams(loadPrefs(), params));
+    setNewSince(readNewSince());
   }, []);
 
-  const load = useCallback(async (f: Filters, p: number) => {
+  const load = useCallback(async (f: Filters, p: number, since: string | null) => {
     const id = ++requestId.current;
     if (p === 1) setStatus('loading'); else setLoadingMore(true);
     setError('');
     try {
-      const res = await fetch(`/api/jobs?${buildJobsParams(f, p)}`);
+      const res = await fetch(`/api/jobs?${buildJobsParams(f, p, since)}`);
       const data = await res.json() as JobsResponse & { error?: string };
       if (id !== requestId.current) return;                      // a newer search superseded this one
       if (!res.ok) throw new Error(data.error || 'Could not load jobs. Please try again.');
@@ -82,6 +87,7 @@ export default function JobsPage() {
       setHasMore(data.hasMore);
       setLastUpdated(data.lastUpdated);
       setStatus('ready');
+      recordJobsVisit();
     } catch (e) {
       if (id !== requestId.current) return;
       setError(e instanceof Error ? e.message : 'Could not load jobs.');
@@ -91,12 +97,25 @@ export default function JobsPage() {
     }
   }, []);
 
+  const sinceFilter = onlyNew && newSince ? newSince.since : null;
+
   useEffect(() => {
     if (!filters) return;
     savePrefs(filters);
     setAlertSaved(false);
-    load(filters, 1);
-  }, [filters, load]);
+    load(filters, 1, sinceFilter);
+  }, [filters, load, sinceFilter]);
+
+  useEffect(() => {
+    if (!filters || !newSince) return;
+    let current = true;
+    setNewCount(null);
+    fetch(`/api/jobs?${buildJobsParams(filters, 1, newSince.since)}`)
+      .then(r => (r.ok ? r.json() : Promise.reject()))
+      .then((d: JobsResponse) => { if (current && d.since) setNewCount(d.total); })
+      .catch(() => { /* a hint beside the results, which report their own errors */ });
+    return () => { current = false; };
+  }, [filters, newSince]);
 
   useEffect(() => {
     fetch('/api/jobs/listings')
@@ -233,10 +252,16 @@ export default function JobsPage() {
 
       {status === 'ready' && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.75rem' }}>
-          <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem', margin: 0 }}>
+          <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
             <strong style={{ color: 'var(--text-primary)' }}>{total.toLocaleString('en-AU')}</strong> jobs
             {updated && <> · updated {updated}</>}
-          </p>
+            <p className="jobs-new">
+              {newSince && newCount !== null && newSinceLabel(newCount, newSince)}
+              {(onlyNew || !!newCount) && (
+                <button type="button" onClick={() => setOnlyNew(!onlyNew)}>{onlyNew ? 'Show all jobs' : 'Show only these'}</button>
+              )}
+            </p>
+          </div>
           {alertSaved
             ? <span style={{ fontSize: '0.82rem', color: 'var(--jade)' }}>✓ Search saved</span>
             : <button type="button" onClick={onSaveSearch} className="job-util-btn">
@@ -261,7 +286,7 @@ export default function JobsPage() {
       {status === 'error' && (
         <div role="alert" style={{ border: '1px solid var(--vermilion)', borderRadius: '10px', padding: '1rem', color: 'var(--vermilion)', fontSize: '0.9rem' }}>
           {error}{' '}
-          <button type="button" onClick={() => filters && load(filters, 1)} style={{ background: 'none', border: 'none', color: 'var(--terracotta)', fontWeight: 600, cursor: 'pointer' }}>
+          <button type="button" onClick={() => filters && load(filters, 1, sinceFilter)} style={{ background: 'none', border: 'none', color: 'var(--terracotta)', fontWeight: 600, cursor: 'pointer' }}>
             Retry
           </button>
         </div>
@@ -270,7 +295,7 @@ export default function JobsPage() {
       {status === 'ready' && jobs.length === 0 && (
         <div style={{ textAlign: 'center', padding: '3rem 1rem', color: 'var(--text-muted)' }}>
           <p style={{ fontSize: '1rem', marginBottom: '0.75rem' }}>No jobs match these filters.</p>
-          <button type="button" className="source-chip" onClick={() => setFilters(DEFAULT_FILTERS)}>Show all jobs</button>
+          <button type="button" className="source-chip" onClick={() => { setOnlyNew(false); setFilters(DEFAULT_FILTERS); }}>Clear filters</button>
         </div>
       )}
 
@@ -296,7 +321,7 @@ export default function JobsPage() {
 
       {status === 'ready' && hasMore && (
         <div style={{ display: 'flex', justifyContent: 'center', padding: '1.5rem 0' }}>
-          <button type="button" disabled={loadingMore} onClick={() => filters && load(filters, page + 1)} className="job-pagination-btn">
+          <button type="button" disabled={loadingMore} onClick={() => filters && load(filters, page + 1, sinceFilter)} className="job-pagination-btn">
             {loadingMore ? 'Loading…' : `Load older jobs (${(total - jobs.length).toLocaleString('en-AU')} more)`}
           </button>
         </div>

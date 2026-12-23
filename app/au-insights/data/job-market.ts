@@ -20,20 +20,20 @@
  * open (ticket T2 in docs/audits/2026-12-23-job-seeker-focus-plan.md).
  */
 export const SALARIES_BY_ROLE: {
-  role: string; junior: number; mid: number; senior: number; growth: number; category: string;
+  role: string; junior: number; mid: number; senior: number; category: string;
 }[] = [
-  { role: 'Software Engineer',    junior: 75,  mid: 120, senior: 160, growth: 9.6,  category: 'Engineering' },
-  { role: 'DevOps / Cloud',       junior: 85,  mid: 135, senior: 190, growth: 11.2, category: 'Infrastructure' },
-  { role: 'Data / AI Engineer',   junior: 80,  mid: 130, senior: 170, growth: 14.8, category: 'Data & AI' },
-  { role: 'ML Engineer',          junior: 90,  mid: 145, senior: 190, growth: 18.3, category: 'Data & AI' },
-  { role: 'Cyber Security',       junior: 80,  mid: 125, senior: 175, growth: 12.5, category: 'Security' },
-  { role: 'Solutions Architect',  junior: 95,  mid: 150, senior: 195, growth: 8.9,  category: 'Architecture' },
-  { role: 'Frontend Engineer',    junior: 70,  mid: 115, senior: 172, growth: 7.4,  category: 'Engineering' },
-  { role: 'Backend Engineer',     junior: 72,  mid: 118, senior: 178, growth: 8.2,  category: 'Engineering' },
-  { role: 'QA / Test Engineer',   junior: 62,  mid: 95,  senior: 130, growth: 5.1,  category: 'Quality' },
-  { role: 'Business Analyst',     junior: 65,  mid: 100, senior: 140, growth: 4.8,  category: 'Consulting' },
-  { role: 'Product Manager',      junior: 80,  mid: 130, senior: 185, growth: 9.2,  category: 'Product' },
-  { role: 'Scrum Master / Agile', junior: 75,  mid: 115, senior: 148, growth: 3.6,  category: 'Delivery' },
+  { role: 'Software Engineer',    junior: 75,  mid: 120, senior: 160, category: 'Engineering' },
+  { role: 'DevOps / Cloud',       junior: 85,  mid: 135, senior: 190, category: 'Infrastructure' },
+  { role: 'Data / AI Engineer',   junior: 80,  mid: 130, senior: 170, category: 'Data & AI' },
+  { role: 'ML Engineer',          junior: 90,  mid: 145, senior: 190, category: 'Data & AI' },
+  { role: 'Cyber Security',       junior: 80,  mid: 125, senior: 175, category: 'Security' },
+  { role: 'Solutions Architect',  junior: 95,  mid: 150, senior: 195, category: 'Architecture' },
+  { role: 'Frontend Engineer',    junior: 70,  mid: 115, senior: 172, category: 'Engineering' },
+  { role: 'Backend Engineer',     junior: 72,  mid: 118, senior: 178, category: 'Engineering' },
+  { role: 'QA / Test Engineer',   junior: 62,  mid: 95,  senior: 130, category: 'Quality' },
+  { role: 'Business Analyst',     junior: 65,  mid: 100, senior: 140, category: 'Consulting' },
+  { role: 'Product Manager',      junior: 80,  mid: 130, senior: 185, category: 'Product' },
+  { role: 'Scrum Master / Agile', junior: 75,  mid: 115, senior: 148, category: 'Delivery' },
 ];
 
 // QILT 2025 GOS international: computing and information systems full-time rates.

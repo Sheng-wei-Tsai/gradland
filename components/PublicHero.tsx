@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Link from 'next/link';
+import { useTranslations } from 'next-intl';
 import { useLang } from '@/components/LangProvider';
 import EIcon from '@/components/icons/EIcon';
 import SocialProof, { type Stats } from '@/components/SocialProof';
@@ -31,6 +32,7 @@ const examples = {
 export default function PublicHero(stats: Stats) {
   const zh = useLang().locale === 'zh-TW';
   const lang = zh ? 'zh' : 'en';
+  const cta = useTranslations('cta');
   const [location, setLocation] = useState('');
   const [selected, select] = useState(0);
   const [title, detail, hint, advice] = examples[lang][selected];
@@ -48,8 +50,8 @@ export default function PublicHero(stats: Stats) {
               ? '為國際 IT 畢業生打造。找出符合工作權限的職缺、改善履歷，練習澳洲企業常見的面試題。'
               : 'New to the Australian job market? Find roles that fit your work rights, polish your resume and practise interviews with tools for international IT grads.'}</p>
             <div className="coast-links">
-              <Link href="/login">{zh ? '免費開始' : 'Start for free'} <span aria-hidden="true">→</span></Link>
-              <Link href="/jobs">{zh ? '瀏覽職缺' : 'Browse jobs'} <span aria-hidden="true">↗</span></Link>
+              <Link href="/jobs">{cta('browseAuJobs')} <span aria-hidden="true">→</span></Link>
+              <Link href="/login">{cta('saveProgress')}</Link>
             </div>
           </div>
         </div>

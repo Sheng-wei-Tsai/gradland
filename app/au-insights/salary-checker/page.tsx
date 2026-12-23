@@ -2,6 +2,7 @@
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import SalarySourceNote from './SalarySourceNote';
+import VisaThresholds from './VisaThresholds';
 
 const SalaryChecker = dynamic(() => import('./SalaryChecker'), { ssr: false });
 
@@ -26,11 +27,12 @@ export default function SalaryCheckerPage() {
           Check a salary offer
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.7, maxWidth: '52ch', marginBottom: '0.5rem' }}>
-          Compare your job offer with a rough guide, check it against visa salary thresholds,
+          Check your offer against the 482 visa salary thresholds, compare it with our rough guide,
           and get a negotiation message you can adapt.
         </p>
       </div>
 
+      <VisaThresholds />
       <SalaryChecker />
 
       <SalarySourceNote />

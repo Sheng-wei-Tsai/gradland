@@ -69,15 +69,11 @@ const ROLE_TO_PREP: Record<string, string> = {
 
 export type NextAction = { emoji: string; title: string; body: string; href: string; cta: string };
 
-// Determine top next action from summary. Interview prep stays first when a
-// current interview is recorded. Later stages do not invent an interview.
+// Determine top next action from summary. Applications already under way come
+// before setup, and finding a job comes before study. Later stages do not
+// invent an interview.
 export function getNextAction(s: DashboardSummary, skipTitle?: string | null): NextAction {
   const actions: NextAction[] = [];
-  if (!s.onboardingCompleted) actions.push({
-    emoji: '👋', title: 'Complete your profile',
-    body:  '3 questions · 90 seconds. We\'ll personalise everything for you.',
-    href:  '/dashboard', cta: 'Set up profile →',
-  });
   if (s.interviewCount > 0) {
     const prepPath = s.onboardingRole ? (ROLE_TO_PREP[s.onboardingRole] ?? 'junior-fullstack') : 'junior-fullstack';
     actions.push({
@@ -86,15 +82,20 @@ export function getNextAction(s: DashboardSummary, skipTitle?: string | null): N
       href:  `/interview-prep/${prepPath}`, cta: 'Prep now →',
     });
   }
-  if ((s.unconfirmedApplicationCount ?? 0) > 0) actions.push({
-    emoji: '📝', title: 'Confirm submitted applications',
-    body:  `${s.unconfirmedApplicationCount} record${s.unconfirmedApplicationCount === 1 ? ' is' : 's are'} unconfirmed. Opening an apply page is not a submission.`,
-    href:  '/dashboard', cta: 'Review tracker →',
-  });
   if ((s.offerCount ?? 0) > 0 && (s.startedCount ?? 0) === 0) actions.push({
     emoji: '📬', title: 'Record the offer outcome',
     body:  'Mark whether you accepted and started, and whether the role fits your target work.',
-    href:  '/dashboard', cta: 'Update tracker →',
+    href:  '/dashboard?tab=applications', cta: 'Update tracker →',
+  });
+  if ((s.unconfirmedApplicationCount ?? 0) > 0) actions.push({
+    emoji: '📝', title: 'Confirm submitted applications',
+    body:  `${s.unconfirmedApplicationCount} record${s.unconfirmedApplicationCount === 1 ? ' is' : 's are'} unconfirmed. Opening an apply page is not a submission.`,
+    href:  '/dashboard?tab=applications', cta: 'Review tracker →',
+  });
+  if (!s.onboardingCompleted) actions.push({
+    emoji: '👋', title: 'Complete your profile',
+    body:  '3 questions · 90 seconds. We\'ll personalise everything for you.',
+    href:  '/dashboard', cta: 'Set up profile →',
   });
   if (s.visaStep) actions.push({
     emoji: '🛂', title: `Visa Step ${s.visaStep.step} — ${VISA_STEP_NAMES[s.visaStep.step] ?? 'In Progress'}`,
@@ -102,6 +103,11 @@ export function getNextAction(s: DashboardSummary, skipTitle?: string | null): N
       ? `Started ${new Date(s.visaStep.startedAt).toLocaleDateString('en-AU', { day: 'numeric', month: 'short' })}. Track your progress and documents.`
       : 'This step is in progress. Track your documents and timeline.',
     href:  '/dashboard/visa-tracker', cta: 'View tracker →',
+  });
+  actions.push({
+    emoji: '💼', title: 'Find matching jobs',
+    body:  s.onboardingRole ? `Search for ${ROLE_LABELS[s.onboardingRole] ?? 'IT'} roles in Australia.` : 'Search IT roles across Australia.',
+    href:  '/jobs', cta: 'Search jobs →',
   });
   if (s.reviewDue) actions.push({
     emoji: '📚', title: 'Skill review due',
@@ -113,11 +119,6 @@ export function getNextAction(s: DashboardSummary, skipTitle?: string | null): N
     body:  `Last analysed ${s.resumeStaleDays} days ago. AU job market moves fast — update before applying.`,
     href:  '/dashboard/resume-analyser', cta: 'Analyse →',
   });
-  actions.push({
-    emoji: '💼', title: 'Find matching jobs',
-    body:  s.onboardingRole ? `Search for ${ROLE_LABELS[s.onboardingRole] ?? 'IT'} roles in Australia.` : 'Search IT roles across Australia.',
-    href:  '/jobs', cta: 'Search jobs →',
-  });
   return actions.find(a => a.title !== skipTitle) ?? actions[actions.length - 1];
 }
 
@@ -125,6 +126,9 @@ export function getNextAction(s: DashboardSummary, skipTitle?: string | null): N
 function getTodayCards(s: DashboardSummary, nextActionTitle: string) {
   const cards: Array<{ emoji: string; label: string; body: string; href: string }> = [];
 
+  if (nextActionTitle !== 'Find matching jobs') {
+    cards.push({ emoji: '💼', label: 'New jobs', body: 'Added twice a day', href: '/jobs' });
+  }
   if (nextActionTitle !== 'Skill review due' && s.reviewDue) {
     cards.push({ emoji: '📚', label: 'Review due', body: s.reviewDue.skillId.replace(/-/g, ' '), href: `/learn/${s.reviewDue.pathId}` });
   }
@@ -139,7 +143,6 @@ function getTodayCards(s: DashboardSummary, nextActionTitle: string) {
   if (s.onboardingVisaStatus && s.onboardingVisaStatus !== 'resident') {
     cards.push({ emoji: '🛂', label: 'Visa pathway', body: 'Plan your PR', href: '/visa-pathway' });
   }
-  cards.push({ emoji: '💼', label: 'Job search', body: s.applicationCount ? `${s.applicationCount} active` : 'Find roles', href: '/jobs' });
 
   return cards.slice(0, 3);
 }
@@ -151,6 +154,7 @@ export default function PersonalisedHero({ user }: { user: User }) {
   const [roadmapLoading,  setRoadmapLoading]  = useState(false);
   const [roadmapError,    setRoadmapError]    = useState<string | null>(null);
   const [roadmapNeedsPro, setRoadmapNeedsPro] = useState(false);
+  const [roadmapOpen,     setRoadmapOpen]     = useState(false);
   const [skipTitle,       setSkipTitle]       = useState<string | null>(null);
 
   useEffect(() => {
@@ -293,6 +297,22 @@ export default function PersonalisedHero({ user }: { user: User }) {
         </div>
       )}
 
+      {/* Applications, straight after the next action */}
+      {summary && (
+        <div className="hero-applications">
+          <dl>
+            {([
+              ['Confirmed', summary.confirmedApplicationCount ?? 0],
+              ['Interviewing now', summary.interviewCount],
+              ['Offers', summary.offerCount ?? 0],
+            ] as const).map(([label, count]) => (
+              <div key={label}><dt>{label}</dt><dd>{count}</dd></div>
+            ))}
+          </dl>
+          <Link href="/dashboard?tab=applications">Your applications →</Link>
+        </div>
+      )}
+
       {/* Today strip */}
       {todayCards.length > 0 && (
         <div>
@@ -319,25 +339,12 @@ export default function PersonalisedHero({ user }: { user: User }) {
         </div>
       )}
 
-      {/* Progress strip */}
-      {summary && (
-        <div style={{ marginTop: '1rem', fontSize: '0.83rem', color: 'var(--text-muted)', display: 'flex', gap: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
-          <span>Confirmed applications: <strong style={{ color: 'var(--brown-dark)' }}>{summary.confirmedApplicationCount ?? 0}</strong></span>
-          <span>Interviewed: <strong style={{ color: 'var(--brown-dark)' }}>{summary.everInterviewCount ?? summary.interviewCount}</strong></span>
-          <span>Started: <strong style={{ color: 'var(--brown-dark)' }}>{summary.startedCount ?? 0}</strong></span>
-          <Link href="/dashboard" style={{ color: 'var(--terracotta)', textDecoration: 'none', fontWeight: 600, marginLeft: 'auto' }}>
-            Full dashboard →
-          </Link>
-        </div>
-      )}
-
       {/* Personalised Roadmap — only when onboarding complete */}
       {summary?.onboardingCompleted && summary.onboardingRole && (
-        <div style={{ marginTop: '1.5rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-            <p style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', margin: 0 }}>
-              🗺 Your learning roadmap
-            </p>
+        <details className="hero-roadmap" onToggle={e => setRoadmapOpen(e.currentTarget.open)}>
+          <summary>Learning roadmap</summary>
+          {roadmapOpen && <>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: '0.5rem' }}>
             {roadmapImage && (
               <button
                 onClick={() => { setRoadmapImage(null); generateRoadmap(); }}
@@ -383,7 +390,8 @@ export default function PersonalisedHero({ user }: { user: User }) {
               ✨ Generate my personalised roadmap
             </button>
           )}
-        </div>
+          </>}
+        </details>
       )}
     </section>
   );

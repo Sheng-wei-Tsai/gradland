@@ -1,25 +1,17 @@
-import { getAllPosts, getAllDigests, getAllGithot, getAllAINews, getAllVisaNews, getAllCareerEdge, getAllClaudeCode, getAllTags } from '@/lib/posts';
+import { getAllCareerEdge, getAllVisaNews } from '@/lib/posts';
 import BlogList from '@/components/BlogList';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'All Posts — Gradland',
-  description: 'Blog posts, AI research digest, GitHub trending, Claude Code daily, and AI company news — all in one place.',
+  title: 'Career and visa articles — Gradland',
+  description: 'Interview, resume and visa reading for international IT graduates looking for work in Australia.',
 };
 
+/** Career and visa articles only. /posts/all lists everything else as well. */
 export default function PostsPage() {
-  const posts      = getAllPosts();
-  const digests    = getAllDigests();
-  const githot     = getAllGithot();
-  const ainews     = getAllAINews();
-  const visanews   = getAllVisaNews();
-  const careerEdge = getAllCareerEdge();
-  const claudeCode = getAllClaudeCode();
-  const tags       = getAllTags();
-
-  const all = [...posts, ...digests, ...githot, ...ainews, ...visanews, ...careerEdge, ...claudeCode].sort(
+  const posts = [...getAllCareerEdge(), ...getAllVisaNews()].sort(
     (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime()
   );
 
-  return <BlogList posts={all} tags={tags} />;
+  return <BlogList posts={posts} tags={[]} />;
 }

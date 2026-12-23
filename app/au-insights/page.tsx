@@ -8,6 +8,7 @@ import { resolveInsightsTab, type InsightsTab } from '@/lib/au-insights-tabs';
 import JobMarketCharts from './JobMarketCharts';
 import WorkRights from './WorkRights';
 import SalarySourceNote from './salary-checker/SalarySourceNote';
+import VisaThresholds from './salary-checker/VisaThresholds';
 
 function TabSkeleton() {
   return (
@@ -28,7 +29,7 @@ const GradPrograms  = dynamic(() => import('./grad-programs/GradPrograms'), { lo
 const SECTIONS: { id: InsightsTab; label: string; desc: string }[] = [
   { id: 'market',       label: 'Market reality',        desc: 'How many tech jobs are advertised, how graduates fare and which roles are in shortage.' },
   { id: 'visa',         label: 'Work rights and visas', desc: 'What job ads mean for your visa, and what an employer needs to sponsor you.' },
-  { id: 'salary',       label: 'Check a salary',        desc: 'Compare an offer with a rough guide and the visa salary thresholds.' },
+  { id: 'salary',       label: 'Check a salary',        desc: 'Check an offer against the 482 visa salary thresholds, then against our rough guide.' },
   { id: 'gradprograms', label: 'Graduate programs',     desc: 'Employer pages for well-known programs, and when they opened last time.' },
 ];
 
@@ -60,7 +61,7 @@ function AUInsightsContent() {
 
       {activeTab === 'market'       && <JobMarketCharts />}
       {activeTab === 'visa'         && <WorkRights />}
-      {activeTab === 'salary'       && <><SalaryChecker /><SalarySourceNote /></>}
+      {activeTab === 'salary'       && <><VisaThresholds /><SalaryChecker /><SalarySourceNote /></>}
       {activeTab === 'gradprograms' && <GradPrograms />}
     </div>
   );

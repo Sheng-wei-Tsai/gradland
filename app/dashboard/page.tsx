@@ -1,6 +1,6 @@
 'use client';
 import { Postcard } from '@/components/SectionIntro';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -26,6 +26,7 @@ import {
   type RoleFit,
   type TrackedApplication,
 } from '@/lib/jobs/applications';
+import { inferPrepRole, nextJobStep, sortForTracker } from '@/lib/jobs/next-step';
 import { describeSavedSearch, savedSearchHref, type SavedSearchRecord } from '@/lib/jobs/saved-search';
 
 interface JobAlert extends SavedSearchRecord {
@@ -37,6 +38,11 @@ interface JobAlert extends SavedSearchRecord {
   created_at: string;
 }
 
+type Tab = 'applications' | 'saved' | 'alerts';
+
+/** Cards shown before "Show all", so a long list doesn't bury the rest of the page. */
+const PREVIEW = 8;
+
 const ROLE_TO_PREP: Record<string, string> = {
   'frontend':      'junior-frontend',
   'fullstack':     'junior-fullstack',
@@ -46,17 +52,6 @@ const ROLE_TO_PREP: Record<string, string> = {
   'mobile':        'react-native',
   'qa':            'qa-engineer',
 };
-
-function inferPrepRole(title: string): string {
-  const t = title.toLowerCase();
-  if (t.includes('devops') || t.includes('cloud') || t.includes('infrastructure')) return 'devops-cloud';
-  if (t.includes('data') && (t.includes('engineer') || t.includes('analyst')))    return 'data-engineer';
-  if (t.includes('mobile') || t.includes('ios') || t.includes('android'))         return 'react-native';
-  if (t.includes('qa') || t.includes('test') || t.includes('quality'))            return 'qa-engineer';
-  if (t.includes('front') || t.includes('react') || t.includes('vue') || t.includes('angular')) return 'junior-frontend';
-  if (t.includes('back') || t.includes('node') || t.includes('python') || t.includes('java')) return 'junior-backend';
-  return 'junior-fullstack';
-}
 
 const STATUS_COLORS: Record<string, string> = {
   applied:   'var(--terracotta)',
@@ -94,7 +89,9 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
   const [savedJobs, setSavedJobs]         = useState<SavedJob[]>([]);
   const [applications, setApplications]   = useState<TrackedApplication[]>([]);
   const [alerts, setAlerts]               = useState<JobAlert[]>([]);
-  const [activeTab, setActiveTab]         = useState<'saved' | 'applications' | 'alerts'>('saved');
+  const [activeTab, setActiveTab]         = useState<Tab>('applications');
+  const [showAll, setShowAll]             = useState(false);
+  const tabChosen = useRef(false);
   const [dataLoading, setDataLoading]     = useState(true);
   const [actionError, setActionError]     = useState<string | null>(null);
   const [onboardingRole, setOnboardingRole]     = useState<string | null>(null);
@@ -103,7 +100,11 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
   const [hasSkills, setHasSkills]               = useState(false);
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('tab') === 'applications') setActiveTab('applications');
+    const requested = new URLSearchParams(window.location.search).get('tab');
+    if (requested === 'applications' || requested === 'saved' || requested === 'alerts') {
+      tabChosen.current = true;
+      setActiveTab(requested);
+    }
     let current = true;
     const loadApps = async () => {
       const full = await supabase.from('job_applications').select(APPLICATION_SELECT_FULL).eq('user_id', user.id).order('applied_at', { ascending: false }).limit(200);
@@ -128,7 +129,8 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
       if (results.some(result => result.error)) throw new Error();
       const [saved, apps, alts, profile, resume, skills] = results;
       setSavedJobs((saved.data ?? []) as unknown as SavedJob[]);
-      setApplications(((apps.data ?? []) as ApplicationRow[]).map(normaliseApplication));
+      setApplications(sortForTracker(((apps.data ?? []) as ApplicationRow[]).map(normaliseApplication)));
+      if (!tabChosen.current && !apps.data?.length && saved.data?.length) setActiveTab('saved');
       setAlerts((alts.data ?? []) as JobAlert[]);
       setOnboardingRole(profile.data?.onboarding_role ?? null);
       setOnboardingDone(profile.data?.onboarding_completed ?? false);
@@ -185,7 +187,15 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
     }
   };
 
+  const openTab = (tab: Tab) => {
+    tabChosen.current = true;
+    setActiveTab(tab);
+    setShowAll(false);
+  };
+
   const stats = applicationStats(applications);
+  const step = nextJobStep(applications, savedJobs.map(j => j.job_id));
+  const shown = activeTab === 'applications' ? applications.length : activeTab === 'saved' ? savedJobs.length : 0;
   const hasJob = applications.length > 0 || savedJobs.length > 0;
   const showChecklist = !(onboardingDone && hasResume && hasSkills && hasJob);
   const boost = readiness.data?.boostAction;
@@ -202,7 +212,8 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
         <div>
           <h1>Welcome back</h1>
           <p>{user.user_metadata?.full_name ?? user.email}</p>
-          <button onClick={reopenOnboarding}>Edit preferences</button>
+          <button onClick={reopenOnboarding}>Edit preferences</button>{' · '}
+          <Link href="/dashboard/profile">Full profile</Link>
         </div>
         <Postcard scene="hills" />
       </div>
@@ -217,21 +228,24 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
         }}>Try again</button></div>
       ) : (
         <>
-          {showChecklist && (
-            <GettingStartedChecklist hasResume={hasResume} hasSkills={hasSkills}
-              hasInterview={false} hasJob={hasJob} onboardingDone={onboardingDone}
-              boost={boost} onSetup={reopenOnboarding} />
-          )}
+          <section className="overview-next" aria-labelledby="next-step">
+            <div>
+              <small>Your next step</small>
+              <h2 id="next-step">{step.title}</h2>
+              <p>{step.body}</p>
+            </div>
+            {step.href
+              ? <Link href={step.href}>{step.cta} →</Link>
+              : <a href="#job-tracker" onClick={() => openTab(step.tab!)}>{step.cta} ↓</a>}
+          </section>
 
-          <div className="overview-line">
-            <h2>Job search progress</h2>
-            <Link href="/dashboard/profile">View full profile →</Link>
+          <div className="overview-line" id="job-tracker">
+            <h2>Your applications</h2>
+            <Link href="/jobs">See new jobs →</Link>
           </div>
           <dl className="overview-stats">
             {[
-              { label: 'Saved Jobs', value: savedJobs.length },
-              { label: 'Confirmed applications', value: stats.confirmed },
-              { label: 'Unconfirmed', value: stats.unconfirmed },
+              { label: 'Confirmed', value: stats.confirmed },
               { label: 'Interviewed', value: stats.everInterviewed },
               { label: 'Offers', value: stats.everOffered },
               { label: 'Started', value: stats.everStarted },
@@ -239,32 +253,14 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
               <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value}</dd></div>
             ))}
           </dl>
-          <ReadinessPanel {...readiness} overview hideBoost={inChecklist} />
-
-          <section className="overview-tools">
-            <h2>Career tools</h2>
-            <div className="career-tools-grid">
-              {([
-                ['resume', 'Resume Analyser', 'AI feedback for the AU IT job market', '/dashboard/resume-analyser'],
-                ['target', 'Interview Prep', 'Practise with Alex, your AI mentor', `/interview-prep/${ROLE_TO_PREP[onboardingRole ?? ''] ?? 'junior-fullstack'}`],
-                ['chart', 'Australian IT market', 'Job ads, work rights and salaries', '/au-insights'],
-                ['passport', 'Visa Journey Tracker', 'Track your 482 / Skills in Demand visa', '/dashboard/visa-tracker'],
-              ] as const).map(([icon, title, description, href]) => (
-                <Link key={href} href={href} className="career-tool-card">
-                  <EIcon name={icon} size={26} />
-                  <span><strong>{title}</strong><small>{description}</small></span>
-                </Link>
-              ))}
-            </div>
-          </section>
 
           <div className="dashboard-tabs" role="group" aria-label="Job tracker">
             {([
-              ['saved', 'Saved', savedJobs.length],
               ['applications', 'Applications', applications.length],
+              ['saved', 'Saved', savedJobs.length],
               ['alerts', 'Saved searches', alerts.length],
             ] as const).map(([tab, label, count]) => (
-              <button key={tab} aria-pressed={activeTab === tab} onClick={() => setActiveTab(tab)}>
+              <button key={tab} aria-pressed={activeTab === tab} onClick={() => openTab(tab)}>
                 {label} ({count})
               </button>
             ))}
@@ -277,7 +273,7 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
           )}
 
           {activeTab === 'saved' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', paddingBottom: '4rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
               {savedJobs.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '2.5rem 1.5rem', background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '16px' }}>
                   <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}><EIcon name="heart" size={36} /></div>
@@ -302,7 +298,7 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
                     Browse all jobs →
                   </Link>
                 </div>
-              ) : savedJobs.map(job => (
+              ) : (showAll ? savedJobs : savedJobs.slice(0, PREVIEW)).map(job => (
                 <div key={job.id} className="job-track-card">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
                     <div>
@@ -342,7 +338,7 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
           )}
 
           {activeTab === 'alerts' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', paddingBottom: '4rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
               {alerts.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '2.5rem 1.5rem', background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '16px' }}>
                   <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}><EIcon name="bell" size={36} /></div>
@@ -393,10 +389,10 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
           )}
 
           {activeTab === 'applications' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem', paddingBottom: '4rem' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.8rem' }}>
               {stats.unconfirmed > 0 && (
                 <p className="job-legacy-note">
-                  Rows saved before confirmation was required are marked unconfirmed. Confirm only if you submitted the application. Interview is kept after a later offer or rejection, and is never inferred from a later stage.
+                  {stats.unconfirmed} unconfirmed. Rows saved before confirmation was required are marked unconfirmed. Confirm only if you submitted the application. Interview is kept after a later offer or rejection, and is never inferred from a later stage.
                 </p>
               )}
               {applications.length === 0 ? (
@@ -410,7 +406,7 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
                     Find jobs to apply →
                   </Link>
                 </div>
-              ) : applications.map(app => (
+              ) : (showAll ? applications : applications.slice(0, PREVIEW)).map(app => (
                 <article key={app.id} className="job-track-card">
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '1rem', flexWrap: 'wrap' }}>
                     <div>
@@ -487,6 +483,38 @@ function Overview({ user, reopenOnboarding }: { user: User; reopenOnboarding: ()
               ))}
             </div>
           )}
+
+          {!showAll && shown > PREVIEW && (
+            <button type="button" className="job-util-btn overview-more" onClick={() => setShowAll(true)}>
+              Show all {shown}
+            </button>
+          )}
+
+          {showChecklist && (
+            <GettingStartedChecklist hasResume={hasResume} hasSkills={hasSkills}
+              hasInterview={false} hasJob={hasJob} onboardingDone={onboardingDone}
+              boost={boost} onSetup={reopenOnboarding} />
+          )}
+
+          <section className="overview-tools">
+            <h2>Career tools</h2>
+            <div className="career-tools-grid">
+              {([
+                ['resume', 'Resume Analyser', 'AI feedback for the AU IT job market', '/dashboard/resume-analyser'],
+                ['target', 'Interview Prep', 'Practise with Alex, your AI mentor', `/interview-prep/${ROLE_TO_PREP[onboardingRole ?? ''] ?? 'junior-fullstack'}`],
+                ['chart', 'Australian IT market', 'Job ads, work rights and salaries', '/au-insights'],
+                ['passport', 'Visa Journey Tracker', 'Track your 482 / Skills in Demand visa', '/dashboard/visa-tracker'],
+              ] as const).map(([icon, title, description, href]) => (
+                <Link key={href} href={href} className="career-tool-card">
+                  <EIcon name={icon} size={26} />
+                  <span><strong>{title}</strong><small>{description}</small></span>
+                </Link>
+              ))}
+            </div>
+          </section>
+
+          <ReadinessPanel {...readiness} overview hideBoost={inChecklist} />
+
         </>
       )}
     </div>

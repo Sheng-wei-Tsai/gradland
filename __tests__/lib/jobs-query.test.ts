@@ -7,7 +7,7 @@ describe('parseJobsQuery', () => {
   it('defaults to all of Australia, newest first, page 1', () => {
     expect(parse({})).toEqual({
       q: [], location: 'all', remote: false, level: 'any', type: 'any', rights: 'any',
-      postedDays: null, salaryMin: null, sort: 'newest', page: 1,
+      postedDays: null, salaryMin: null, since: null, sort: 'newest', page: 1,
     });
   });
 
