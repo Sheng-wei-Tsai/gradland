@@ -80,7 +80,7 @@ export function checkSalaryCompliance(offer: number, visa: VisaStatus | null | u
       floor:      SSIT_AMOUNT,
       verdict:    'safe',
       floorLabel: `Specialist Skills floor — A$${SSIT_AMOUNT.toLocaleString()}`,
-      rationale:  `Your offer clears the Specialist Skills threshold (SSIT ${SALARY_THRESHOLD_EDITION}) — eligible for the higher SID Specialist stream with faster processing. ${MARKET_RATE_NOTE}`,
+      rationale:  `Your offer clears the Specialist Skills threshold (SSIT ${SALARY_THRESHOLD_EDITION}) — this is only the salary test for the Specialist Skills stream. ${MARKET_RATE_NOTE}`,
     };
   }
 
@@ -90,7 +90,7 @@ export function checkSalaryCompliance(offer: number, visa: VisaStatus | null | u
       floor,
       verdict:    'safe',
       floorLabel: `Core Skills floor — A$${floor.toLocaleString()}`,
-      rationale:  `Your offer clears the Core Skills Income Threshold by A$${buffer.toLocaleString()}. Sponsorship-eligible. ${MARKET_RATE_NOTE}`,
+      rationale:  `Your offer clears the Core Skills Income Threshold by A$${buffer.toLocaleString()}. This is only the salary test for sponsorship. ${MARKET_RATE_NOTE}`,
     };
   }
 

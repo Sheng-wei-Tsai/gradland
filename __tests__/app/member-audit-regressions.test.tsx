@@ -103,13 +103,14 @@ describe('PersonalisedHero signed-in dashboard & Free/Pro state', () => {
     }));
 
     render(<PersonalisedHero user={mockUser} />);
-    await screen.findByText(/Time for a resume refresh\?/i);
+    await screen.findByText(/Find matching jobs/i);
 
     const interviewLink = screen.getByText('Interview prep').closest('a');
     expect(interviewLink).toHaveAttribute('href', '/interview-prep/devops-cloud');
 
-    // Resume is already the primary next action, so it must not duplicate in Today cards
-    expect(screen.queryByText('20d old')).toBeNull();
+    // Finding a job is the primary action, so Today shows the resume reminder and not a second job card
+    expect(screen.getByText('20d old')).toBeVisible();
+    expect(screen.queryByText('New jobs')).toBeNull();
   });
 
   it('maps active interview CTA for data-engineer to /interview-prep/data-engineer', async () => {
@@ -160,6 +161,11 @@ describe('PersonalisedHero signed-in dashboard & Free/Pro state', () => {
       }));
 
     render(<PersonalisedHero user={mockUser} />);
+    // Folded away below applications until someone asks for it
+    const roadmap = (await screen.findByText('Learning roadmap')).closest('details')!;
+    expect(screen.queryByRole('button', { name: /Generate my personalised roadmap/i })).toBeNull();
+    roadmap.open = true;
+    fireEvent(roadmap, new Event('toggle'));
     const genBtn = await screen.findByRole('button', { name: /Generate my personalised roadmap/i });
     fireEvent.click(genBtn);
 

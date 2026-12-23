@@ -108,6 +108,23 @@ describe('GET /api/jobs', () => {
     expect(has('in', 'work_rights', ['unspecified'])).toBe(true);
   });
 
+  it('counts only jobs first seen after `since`, and says which time it used', async () => {
+    const since = new Date(Date.now() - 3 * 86_400_000).toISOString();
+    const body = await (await GET(req({ since }))).json();
+    expect(has('gt', 'first_seen_at', since)).toBe(true);
+    expect(body.since).toBe(since);
+  });
+
+  it('rejects a `since` that is invalid, in the future or too old, so the total is not read as new jobs', async () => {
+    const days = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
+    for (const since of ['yesterday', days(1), days(-91), `${days(-1)}' or 1=1 --`]) {
+      calls = []; fromCount = 0;
+      const body = await (await GET(req({ since }))).json();
+      expect(listCalls().some(([, a]) => a[0] === 'first_seen_at')).toBe(false);
+      expect(body.since).toBeNull();
+    }
+  });
+
   it('ignores invalid filter values instead of passing them to the database', async () => {
     await GET(req({ type: 'drop table', rights: 'x', posted: '999', salary_min: 'abc', location: 'Mars' }));
     expect(listCalls().some(([m]) => m === 'eq')).toBe(false);
