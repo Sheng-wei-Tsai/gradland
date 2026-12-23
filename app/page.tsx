@@ -1,8 +1,12 @@
+import { FEED } from '@/lib/seo';
 import HomepageHero from '@/components/HomepageHero';
 import { createSupabaseService } from '@/lib/auth-server';
 
 // Static page. Revalidate every hour to refresh the member and resume counts.
 export const revalidate = 3600;
+
+// The title, description and share card are the site defaults in app/layout.tsx.
+export const metadata = { alternates: { canonical: '/', types: FEED } };
 
 // Social proof is optional. Keep the public site available during a stats outage.
 async function getHomepageStats() {

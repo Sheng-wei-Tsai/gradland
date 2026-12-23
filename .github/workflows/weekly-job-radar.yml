@@ -1,0 +1,86 @@
+name: Weekly Job Radar
+
+# Counts the past week's job ads and opens a PR with the report. A person reads
+# it and merges: nothing here pushes to main or turns on auto-merge.
+#
+# Cron: Sunday 21:00 UTC (Monday 07:00 in Brisbane), an hour after the 20:00 job
+# collection. No AI model is involved, so no Claude quota is used.
+
+on:
+  schedule:
+    - cron: '0 21 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: weekly-job-radar
+  cancel-in-progress: false
+
+jobs:
+  radar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BOT_APP_ID: ${{ secrets.BOT_APP_ID }}
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: 'npm'
+
+      - run: npm ci
+
+      - name: Write the report
+        env:
+          NEXT_PUBLIC_SUPABASE_URL:  ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: npx tsx scripts/weekly-job-radar.ts
+
+      - name: Validate content
+        run: npm run validate:content
+
+      # A PR opened with GITHUB_TOKEN doesn't start the required check. Use the
+      # bot app when it is configured, as audit-fix.yml does.
+      - name: Mint bot token
+        if: ${{ env.BOT_APP_ID != '' }}
+        id: bot
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ secrets.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+
+      - name: Open PR for review
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token || secrets.GITHUB_TOKEN }}
+        run: |
+          DAY=$(TZ=Australia/Brisbane date +%Y-%m-%d)
+          BRANCH="content/job-radar-${DAY}"
+          git config user.name "gradland-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "$BRANCH"
+          git add content/career-edge/*-weekly-job-radar.md
+          git commit -m "career-edge: weekly job radar ${DAY}"
+          git push -f origin "$BRANCH"
+          cat > "$RUNNER_TEMP/radar-pr-body.md" <<'EOF'
+          Weekly job radar. `scripts/weekly-job-radar.ts` calculated every number from `scraped_jobs`.
+
+          Before merging:
+          - [ ] The total looks normal. A sudden jump or drop usually means a job source was added or broke.
+          - [ ] Two or three links open the right filter on /jobs.
+          - [ ] Merge within the week. The next issue compares with this one, and shows no percentages if it was never merged.
+
+          If the required **Security & Build Check** never starts (PR opened with `GITHUB_TOKEN`), close and reopen this PR to trigger it.
+          EOF
+          if [ -n "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]; then
+            echo "PR for $BRANCH is already open; the push updated it."
+          else
+            gh pr create --base main --head "$BRANCH" \
+              --title "career-edge: weekly job radar ${DAY}" \
+              --body-file "$RUNNER_TEMP/radar-pr-body.md"
+          fi

@@ -1,7 +1,7 @@
-Your job: generate today's blog post for Henry's blog and commit it.
+Your job: write one blog post for Henry's blog and commit it. Posts run twice a week.
 
 Henry is an Australian developer building AI-powered web apps (Next.js, TypeScript, Supabase).
-His readers: developers who want to learn something actionable today.
+His readers: international IT graduates building a portfolio and preparing for interviews in Australia.
 
 ---
 
@@ -41,9 +41,10 @@ curl -s "https://api.github.com/repos/OWNER/REPO/readme" \
 
 ## STEP 3 — Pick the best topic
 
-Choose ONE item for a useful, timely deep-dive post.
-Prefer: novel tools, practical techniques, things developers can use today.
-Avoid: pure announcements, hype without substance.
+Choose ONE item a job seeker can turn into a portfolio project or an interview answer.
+Prefer: tools and techniques that fit a small project they can finish and explain.
+Avoid: pure announcements, hype without substance, AI news with no hands-on use.
+If nothing trending fits, write about a common portfolio or interview problem for junior developers instead.
 
 ---
 
@@ -58,7 +59,7 @@ Henry's voice:
 Structure:
 1. Punchy opening — hook and why this matters NOW
 2. 2–4 sections with `##` headings — explain the thing, real code where relevant
-3. `## What I'd build with this` — 2–3 specific, concrete project ideas
+3. `## What I'd build with this` — 1–2 small portfolio projects, and the interview question each one helps you answer
 4. Short closing with Henry's personal take
 
 ---

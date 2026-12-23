@@ -1,6 +1,7 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { pageMetadata } from '@/lib/seo';
 import { COMPANIES } from '../data';
 
 export function generateStaticParams() {
@@ -11,7 +12,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params;
   const company = COMPANIES.find(c => c.slug === slug);
   if (!company) return {};
-  return { title: `${company.name} — AU Company Guide` };
+  return pageMetadata({
+    title: `${company.name} — AU Company Guide`,
+    description: `Gradland’s guide to ${company.name} in Australia for IT job seekers: roles, interviews and career notes to check before you apply.`,
+    path: `/au-insights/companies/${slug}`,
+  });
 }
 
 function StarRating({ rating, max = 5 }: { rating: number; max?: number }) {

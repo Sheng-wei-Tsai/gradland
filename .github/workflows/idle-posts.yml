@@ -1,8 +1,8 @@
-name: Daily Blog Post
+name: Blog Post
 
-# Fires daily at 16:00 AEST (06:00 UTC) — own quota window, separated from
-# daily-posts.yml (18:30 UTC) so blog post doesn't fight ai-news/visa-news/githot
-# for Claude Pro quota. Also accepts repository_dispatch from
+# Fires Monday and Thursday at 16:00 AEST (06:00 UTC). Whatever triggers it,
+# scripts/idle-posts-due.sh caps output at 2 posts in 7 days, 3 days apart.
+# Topics are limited to portfolio and interview use. Also accepts repository_dispatch from
 # claude-idle-trigger.sh after 60 min idle and manual workflow_dispatch.
 # Uses Claude Code Pro quota — no ANTHROPIC_API_KEY needed.
 #
@@ -12,7 +12,7 @@ name: Daily Blog Post
 
 on:
   schedule:
-    - cron: '0 6 * * *'   # 16:00 AEST — own quota window
+    - cron: '0 6 * * 1,4'   # Monday and Thursday 16:00 AEST
   repository_dispatch:
     types: [idle-posts]
   workflow_dispatch:
@@ -37,16 +37,16 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           fetch-depth: 0
 
-      - name: Quick guard — skip if already posted today
+      - name: Quick guard — skip unless a post is due
         id: guard
         run: |
           TODAY=$(date -u +%Y-%m-%d)
           echo "today=${TODAY}" >> $GITHUB_OUTPUT
-          if ls content/posts/${TODAY}-*.md 2>/dev/null | grep -q .; then
-            echo "skip=true" >> $GITHUB_OUTPUT
-            echo "Post for ${TODAY} already exists — skipping."
-          else
+          if REASON=$(ls content/posts | bash scripts/idle-posts-due.sh); then
             echo "skip=false" >> $GITHUB_OUTPUT
+          else
+            echo "skip=true" >> $GITHUB_OUTPUT
+            echo "Skipping: ${REASON}"
           fi
 
       - name: Set up Node.js
@@ -123,7 +123,7 @@ jobs:
               --base main \
               --head "$BRANCH" \
               --title "$COMMIT_MSG" \
-              --body "Auto-generated daily post. Merges automatically once Security & Build Check passes.")
+              --body "Auto-generated post. Merges automatically once Security & Build Check passes.")
             echo "Created PR: $PR_URL"
             EXISTING_NUM=$(gh pr list --head "$BRANCH" --base main --json number --jq '.[0].number' 2>/dev/null)
           else

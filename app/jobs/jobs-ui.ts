@@ -74,10 +74,16 @@ const RIGHTS_VALUES: JobsRights[] = ['any', 'visa', 'sponsor', 'unspecified'];
 const TYPE_VALUES: JobsType[] = ['any', 'full-time', 'contract', 'part-time', 'internship'];
 const POSTED_VALUES = [1, 3, 7, 14, 30];
 
-/** Restore every saved-search / URL filter, not only keywords and location. */
+const FILTER_PARAMS = ['remote', 'entry', 'level', 'rights', 'type', 'posted', 'salary_min', 'sort'];
+
+/**
+ * Restore every saved-search / URL filter, not only keywords and location.
+ * A link that sets any filter describes the whole search, so the visitor's own
+ * remembered filters don't quietly narrow it. Keyword or city links keep them.
+ */
 export function filtersFromSearchParams(saved: JobFilters, params: URLSearchParams): JobFilters {
   let next = initialJobsFilters(
-    saved,
+    FILTER_PARAMS.some(p => params.has(p)) ? DEFAULT_FILTERS : saved,
     params.get('location'),
     params.get('keywords') ?? params.get('q'),
   );
@@ -112,15 +118,18 @@ export const POSTED_OPTIONS: { value: number | null; label: string }[] = [
   { value: 30,   label: 'Past month' },
 ];
 
-export const QUICK_SEARCHES = [
-  'Graduate', 'Software Engineer', 'Frontend', 'Backend', 'Full Stack', 'Data Engineer',
-  'Data Analyst', 'DevOps', 'Cloud', 'Cyber Security', 'QA', 'IT Support', 'AI / ML',
-];
+/** Five at most: on a phone, every extra row pushes the jobs further down. */
+export const QUICK_SEARCHES = ['Graduate', 'Software Engineer', 'Data', 'Cloud / DevOps', 'Cyber Security'];
+
+/** "Cloud / DevOps" searches for either word. "CI/CD" without spaces searches for both. */
+function searchTerms(q: string): string {
+  return q.trim().replace(/\s+\/\s+/g, '|').replace(/\//g, ' ');
+}
 
 /** Query string for /api/jobs. Only non-default values are sent. */
 export function buildJobsParams(f: JobFilters, page: number, since: string | null = null): URLSearchParams {
   const p = new URLSearchParams();
-  if (f.q.trim())          p.set('q', f.q.trim().replace(/\s*\/\s*/g, ' '));
+  if (f.q.trim())          p.set('q', searchTerms(f.q));
   if (f.location !== 'all') p.set('location', f.location);
   if (f.remote && f.location !== 'remote') p.set('remote', '1');
   if (f.entry)             p.set('level', 'entry');

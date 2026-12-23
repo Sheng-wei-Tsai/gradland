@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildJobsParams, activeFilterCount, postedGroup, postedLabel, updatedLabel,
-  DEFAULT_FILTERS, initialJobsFilters, resolveLocationParam,
+  DEFAULT_FILTERS, QUICK_SEARCHES, filtersFromSearchParams, initialJobsFilters, resolveLocationParam,
 } from '@/app/jobs/jobs-ui';
 
 describe('buildJobsParams', () => {
@@ -20,9 +20,9 @@ describe('buildJobsParams', () => {
     });
   });
 
-  it('turns "AI / ML" into separate terms and omits remote=1 for the remote location', () => {
+  it('searches "AI / ML" as either term and omits remote=1 for the remote location', () => {
     const p = buildJobsParams({ ...DEFAULT_FILTERS, q: 'AI / ML', location: 'remote', remote: true }, 1);
-    expect(p.get('q')).toBe('AI ML');
+    expect(p.get('q')).toBe('AI|ML');
     expect(p.get('remote')).toBeNull();
   });
 
@@ -78,5 +78,26 @@ describe('initialJobsFilters & resolveLocationParam', () => {
     const next = initialJobsFilters(saved, 'NSW', null);
     expect(next.q).toBe('react');
     expect(next.location).toBe('NSW');
+  });
+});
+
+describe('quick searches', () => {
+  it('offers five at most', () => expect(QUICK_SEARCHES.length).toBeLessThanOrEqual(5));
+
+  it('reads a spaced slash as either word, and an unspaced one as both', () => {
+    expect(buildJobsParams({ ...DEFAULT_FILTERS, q: 'Cloud / DevOps' }, 1).get('q')).toBe('Cloud|DevOps');
+    expect(buildJobsParams({ ...DEFAULT_FILTERS, q: 'CI/CD' }, 1).get('q')).toBe('CI CD');
+  });
+});
+
+describe('links into /jobs', () => {
+  const saved = { ...DEFAULT_FILTERS, q: 'java', entry: true };
+  it('ignores remembered filters when the link sets its own', () => {
+    expect(filtersFromSearchParams(saved, new URLSearchParams('rights=sponsor&posted=7')))
+      .toEqual({ ...DEFAULT_FILTERS, rights: 'sponsor', posted: 7 });
+  });
+  it('keeps them for a plain visit or a city link', () => {
+    expect(filtersFromSearchParams(saved, new URLSearchParams())).toEqual(saved);
+    expect(filtersFromSearchParams(saved, new URLSearchParams('location=QLD'))).toEqual({ ...saved, location: 'QLD' });
   });
 });

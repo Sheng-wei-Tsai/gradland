@@ -7,7 +7,7 @@
  * calls happen per request: results are fast, consistent, sortable by
  * posting date, and paginate with an exact total.
  *
- * Query: q, location (all | remote | NSW…NT | city), remote=1, level=entry,
+ * Query: q (every word must match; "a|b" matches either), location (all | remote | NSW…NT | city), remote=1, level=entry,
  * type, rights (visa | sponsor | unspecified), posted (days), salary_min, sort (newest |
  * salary), since (ISO time; jobs first seen after it), page.
  */
@@ -62,8 +62,8 @@ export async function GET(req: NextRequest) {
     .gt('expires_at', nowIso);
 
   for (const word of query.q) {
-    const t = likeTerm(word);
-    if (t) builder = builder.or(`title.ilike.%${t}%,company.ilike.%${t}%`);
+    const either = word.split('|').map(likeTerm).filter(Boolean);
+    if (either.length) builder = builder.or(either.map(t => `title.ilike.%${t}%,company.ilike.%${t}%`).join(','));
   }
 
   if (query.location === 'remote') builder = builder.eq('is_remote', true);

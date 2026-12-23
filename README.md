@@ -36,8 +36,8 @@ Gradland is **not** a blog with tools bolted on. The primary product is a suite 
 | Content | Description |
 |---------|-------------|
 | **Blog** | Technical writing, MDX, reading progress bar, tag filters |
-| **AI Digest** | Daily Claude-curated AI research summaries, auto-published |
-| **GitHub Hot** | Daily trending repo analysis, auto-published |
+| **AI Digest** | Weekly Claude-curated AI research summaries, auto-published |
+| **GitHub Hot** | Weekly trending repo analysis, auto-published |
 | **Visa News** | AU immigration updates, auto-curated |
 | **AU Insights** | 10-tab market intelligence hub for the AU IT job market |
 
@@ -68,7 +68,7 @@ Full design system & engineering tradeoffs documented in [`docs/ENGINEERING_CASE
 | Framework | **Next.js 16.2** | App Router, Turbopack, TypeScript strict |
 | Auth & DB | **Supabase** | PostgreSQL + Row-Level Security + GitHub OAuth |
 | AI — interactive | **Anthropic Claude Sonnet 4.6** | Interview prep, resume analysis (with 12-fixture eval CI gate), company briefs |
-| AI — automation | **Claude Haiku 4.5** | Daily digest, githot, visa news pipelines |
+| AI — automation | **Claude Haiku 4.5** | Weekly digest and githot, daily visa news |
 | AI — streaming & diagrams | **OpenAI GPT-4.1 / GPT-4.1-mini** | Streaming cover letters, Mermaid diagrams, interview mentor & career roadmaps |
 | AI — video analysis | **Google Gemini 2.5 Flash** | Technical YouTube lesson analysis (`/api/learn/analyse`) |
 | Diagrams | **Mermaid.js** | SVG flowchart rendering from GPT-generated code |
@@ -143,7 +143,7 @@ npm run dev          # Next.js dev server (Turbopack)
 npm run build        # Production build
 npm run check        # npm audit + next build (pre-push gate)
 
-# Content pipelines (run daily via GitHub Actions)
+# Content pipelines (run by GitHub Actions: visa news daily, the rest weekly)
 npm run digest       # Fetch AI research → Claude filter + summarise → publish post
 npm run githot       # Fetch trending GitHub repos → Claude analyse → publish post
 
@@ -227,9 +227,9 @@ components/
 
 scripts/
   scrape-au-jobs.ts           Jora + ACS RSS + Indeed scraper → Supabase cache
-  fetch-ai-news.ts            Daily AI digest pipeline
+  fetch-ai-news.ts            Weekly AI news pipeline
   fetch-visa-news.ts          Daily visa news pipeline
-  run-githot.ts               Daily GitHub Hot pipeline
+  run-githot.ts               Weekly GitHub Hot pipeline
 
 supabase/
   001–018_*.sql               Append-only migrations

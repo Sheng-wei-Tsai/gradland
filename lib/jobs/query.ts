@@ -13,7 +13,7 @@ export type JobsType      = 'any' | 'full-time' | 'contract' | 'part-time' | 'in
 export type JobsLocation  = 'all' | 'remote' | AuState;
 
 export interface JobsQuery {
-  q:         string[];      // up to 6 keyword terms, each matched against title or company
+  q:         string[];      // up to 6 keyword terms, each matched against title or company; "a|b" matches either
   location:  JobsLocation;
   remote:    boolean;       // include remote roles alongside a state filter
   level:     JobsLevel;
@@ -47,8 +47,8 @@ export function parseJobsQuery(sp: URLSearchParams): JobsQuery {
     .slice(0, 100)
     .toLowerCase()
     .split(/\s+/)
-    .map(w => w.replace(/[^a-z0-9+#.\-]/g, ''))
-    .filter(w => w.length >= 2)
+    .map(w => w.split('|').map(t => t.replace(/[^a-z0-9+#.\-]/g, '')).filter(t => t.length >= 2).slice(0, 4).join('|'))
+    .filter(Boolean)
     .slice(0, 6);
 
   const rawLoc = (sp.get('location') ?? 'all').trim();
