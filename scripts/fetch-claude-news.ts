@@ -1,5 +1,5 @@
 /**
- * Daily Claude / Anthropic news fetcher for the /posts/claude-code surface.
+ * Weekly Claude / Anthropic news fetcher for the /posts/claude-code surface.
  *
  * Pulls from three sources:
  *   1. anthropic.com/news       (HTML scrape — same approach as fetch-ai-news.ts)
@@ -9,7 +9,7 @@
  * Writes News-shape markdown to content/claude-code/YYYY-MM-DD-<slug>.md.
  * No XP / terminal / quiz frontmatter — that lives under /learn/claude-skills.
  *
- * Cron: 22:00 UTC via .github/workflows/daily-claude-news.yml.
+ * Cron: Friday 22:00 UTC via .github/workflows/daily-claude-news.yml.
  */
 import dotenv from 'dotenv';
 import { existsSync } from 'fs';
@@ -20,12 +20,15 @@ import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';
 import { commitAndPublish } from './lib/git-publish';
+import { WEEK_DAYS } from './lib/weekly';
 import Parser from 'rss-parser';
 import { claudeJSON, ClaudeQuotaError } from './llm-claude';
 
 const OUT_DIR        = path.join(process.cwd(), 'content', 'claude-code');
 const DOCS_SEEN_PATH = path.join(process.cwd(), 'data', 'claude-docs-seen.json');
-const LOOKBACK_DAYS  = Number(process.argv.find(a => a.startsWith('--days='))?.split('=')[1] ?? 3);
+const LOOKBACK_DAYS  = Number(process.argv.find(a => a.startsWith('--days='))?.split('=')[1] ?? WEEK_DAYS);
+/** One run a week, so keep it to the most recent couple of items. */
+const MAX_PER_RUN    = 2;
 const DRY_RUN        = process.argv.includes('--dry-run');
 
 const parser = new Parser({ timeout: 20000 });
@@ -85,7 +88,7 @@ async function scrapeAnthropicNews(cutoff: Date): Promise<NewsItem[]> {
       if (!seen.has(m[1]) && m[1] !== '/news') { seen.add(m[1]); slugs.push(m[1]); }
     }
     const items: NewsItem[] = [];
-    for (const p of slugs.slice(0, 10)) {
+    for (const p of slugs.slice(0, 20)) {
       try {
         const articleUrl = `https://www.anthropic.com${p}`;
         const aRes = await fetch(articleUrl, {
@@ -311,11 +314,13 @@ async function main() {
     fetchAnthropicRss(cutoff),
     diffClaudeDocs(),
   ]);
-  const items = [...a, ...b, ...c];
+  // Announcements first (newest first), then new docs pages.
+  const items = [...[...a, ...b].sort((x, y) => Date.parse(y.isoDate) - Date.parse(x.isoDate)), ...c];
   console.log(`\nTotal candidate items: ${items.length}`);
 
   let written = 0;
   for (const item of items) {
+    if (written >= MAX_PER_RUN) break;
     const filename = `${item.slug}.md`;
     const filepath = path.join(OUT_DIR, filename);
     if (existsSync(filepath)) { console.log(`  skip (exists): ${filename}`); continue; }

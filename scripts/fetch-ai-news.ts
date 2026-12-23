@@ -9,6 +9,7 @@ import fs from 'fs';
 import path from 'path';
 import { execSync } from 'child_process';
 import { commitAndPublish } from './lib/git-publish';
+import { WEEK_DAYS, pickAcrossGroups } from './lib/weekly';
 
 
 const parser  = new Parser({ timeout: 20000 });
@@ -16,7 +17,7 @@ const parser  = new Parser({ timeout: 20000 });
 // ── Config ────────────────────────────────────────────────────────
 const MAX_PER_RUN   = 5;
 const daysArg = process.argv.indexOf('--days');
-const LOOKBACK_DAYS = daysArg >= 0 ? parseInt(process.argv[daysArg + 1], 10) : 1;
+const LOOKBACK_DAYS = daysArg >= 0 ? parseInt(process.argv[daysArg + 1], 10) : WEEK_DAYS;
 const OUT_DIR = path.join(process.cwd(), 'content', 'ai-news');
 
 const RSS_FEEDS: { company: 'anthropic' | 'openai' | 'google'; id: string; url: string }[] = [
@@ -128,9 +129,9 @@ async function scrapeAnthropic(cutoff: Date): Promise<FeedItem[]> {
       }
     }
 
-    // Fetch each article page (up to 8) to get title, date, og:description
+    // Fetch each article page (up to 20, a busy week) to get title, date, og:description
     const items: FeedItem[] = [];
-    for (const articlePath of slugs.slice(0, 8)) {
+    for (const articlePath of slugs.slice(0, 20)) {
       try {
         const articleUrl = `https://www.anthropic.com${articlePath}`;
         const aRes = await fetch(articleUrl, {
@@ -364,14 +365,12 @@ async function main() {
   console.log(`\n${newItems.length} new item${newItems.length !== 1 ? 's' : ''} (${allItems.length - newItems.length} already exist)\n`);
 
   if (newItems.length === 0) {
-    console.log('Nothing new today — exiting.');
+    console.log('Nothing new this week — exiting.');
     process.exit(0);
   }
 
-  // 3. Process newest items up to MAX_PER_RUN
-  const toProcess = newItems
-    .sort((a, b) => new Date(b.isoDate).getTime() - new Date(a.isoDate).getTime())
-    .slice(0, MAX_PER_RUN);
+  // 3. Pick this week's items: newest first, taking turns between companies
+  const toProcess = pickAcrossGroups(newItems, MAX_PER_RUN, i => i.company, i => i.isoDate);
 
   console.log(`Enriching ${toProcess.length} item${toProcess.length !== 1 ? 's' : ''} with Claude...\n`);
 

@@ -21,6 +21,8 @@ const mdxOptions = {
 };
 
 const PILLAR_META: Record<string, { label: string; color: string; bg: string; border: string }> = {
+  'job-applications':     { label: 'Resumes and Applications', color: 'var(--jade)',     bg: 'var(--tint)',           border: 'var(--jade)' },
+  'job-market':           { label: 'Job Market',            color: 'var(--jade)',          bg: 'var(--tint)',           border: 'var(--jade)' },
   'ai-screening':         { label: 'AI Screening Defence',  color: 'var(--vermilion)',     bg: 'rgba(192,40,28,0.08)',  border: 'rgba(192,40,28,0.25)' },
   'fluency-without-debt': { label: 'AI Fluency',            color: 'var(--jade)',          bg: 'rgba(30,122,82,0.08)',  border: 'rgba(30,122,82,0.25)' },
   'eval-driven-projects': { label: 'Eval-Driven Projects',  color: 'var(--gold)',          bg: 'rgba(200,138,20,0.08)', border: 'rgba(200,138,20,0.25)' },

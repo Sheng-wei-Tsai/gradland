@@ -1,5 +1,6 @@
 import Parser from 'rss-parser';
 import axios from 'axios';
+import { WEEK_DAYS, isWithinDays, isoWeek } from './lib/weekly';
 
 const parser = new Parser();
 
@@ -53,24 +54,28 @@ const ESSAY_FEEDS = [
 
 // ── Hugging Face Daily Papers ───────────────────────────────────
 // Community-upvoted papers — trending = worth reading
-async function fetchHFPapers(): Promise<FeedItem[]> {
-  try {
-    const { data } = await axios.get('https://huggingface.co/api/daily_papers', {
-      params: { limit: 8 },
-      timeout: 10000,
-    });
+interface HFPaper {
+  paper: { title: string; id: string; summary: string; submittedOnDailyAt: string; upvotes: number };
+}
 
-    return (data as Array<{
-      paper: { title: string; id: string; summary: string; publishedAt: string };
-      upvotes: number;
-    }>)
-      .filter(d => d.upvotes >= 10)   // only papers with real community interest
+async function fetchHFPapers(now: Date): Promise<FeedItem[]> {
+  try {
+    // The past 7 days touch two ISO weeks unless today is Sunday.
+    const weeks = [...new Set([isoWeek(new Date(now.getTime() - (WEEK_DAYS - 1) * 86_400_000)), isoWeek(now)])];
+    const pages = await Promise.all(weeks.map(week =>
+      axios.get<HFPaper[]>('https://huggingface.co/api/daily_papers', { params: { week, limit: 100 }, timeout: 15000 })));
+
+    return pages.flatMap(p => p.data)
+      .filter(d => d.paper.upvotes >= 10)   // only papers with real community interest
+      .filter(d => isWithinDays(d.paper.submittedOnDailyAt, WEEK_DAYS, now))
+      .sort((a, b) => b.paper.upvotes - a.paper.upvotes)
+      .slice(0, 8)
       .map(d => ({
         source:    'Hugging Face Papers',
         title:     d.paper.title,
         link:      `https://huggingface.co/papers/${d.paper.id}`,
         summary:   d.paper.summary,
-        published: d.paper.publishedAt,
+        published: d.paper.submittedOnDailyAt,
       }));
   } catch (err) {
     console.warn('⚠️  Could not fetch HF daily papers:', (err as Error).message);
@@ -96,7 +101,7 @@ async function fetchPapersWithCode(): Promise<FeedItem[]> {
         title:     p.title,
         link:      p.url_abs,
         summary:   p.abstract ?? '',
-        published: p.published ?? new Date().toISOString(),
+        published: p.published ?? '',
       }));
   } catch (err) {
     console.warn('⚠️  Could not fetch Papers With Code:', (err as Error).message);
@@ -105,16 +110,19 @@ async function fetchPapersWithCode(): Promise<FeedItem[]> {
 }
 
 // ── RSS feed fetcher ─────────────────────────────────────────────
-async function fetchRSS(name: string, url: string, max = 4): Promise<FeedItem[]> {
+async function fetchRSS(name: string, url: string, now: Date, max = 6): Promise<FeedItem[]> {
   try {
     const feed = await parser.parseURL(url);
-    return feed.items.slice(0, max).map(item => ({
-      source:    name,
-      title:     item.title ?? 'Untitled',
-      link:      item.link ?? '',
-      summary:   item.contentSnippet ?? item.content ?? '',
-      published: item.pubDate ?? item.isoDate ?? new Date().toISOString(),
-    }));
+    return feed.items
+      .map(item => ({
+        source:    name,
+        title:     item.title ?? 'Untitled',
+        link:      item.link ?? '',
+        summary:   item.contentSnippet ?? item.content ?? '',
+        published: item.isoDate ?? item.pubDate ?? '',
+      }))
+      .filter(item => isWithinDays(item.published, WEEK_DAYS, now))
+      .slice(0, max);
   } catch (err) {
     console.warn(`⚠️  Could not fetch ${name}:`, (err as Error).message);
     return [];
@@ -123,12 +131,13 @@ async function fetchRSS(name: string, url: string, max = 4): Promise<FeedItem[]>
 
 // ── Hacker News — top trending stories (Algolia API) ────────────
 // High points + high comments = the tech community is genuinely discussing it.
-async function fetchHackerNews(): Promise<FeedItem[]> {
+async function fetchHackerNews(now: Date): Promise<FeedItem[]> {
   try {
+    const weekAgo = Math.floor(now.getTime() / 1000) - WEEK_DAYS * 86_400;
     const { data } = await axios.get('https://hn.algolia.com/api/v1/search', {
       params: {
         tags:           'story',
-        numericFilters: 'points>150,num_comments>30',
+        numericFilters: `points>150,num_comments>30,created_at_i>${weekAgo}`,
         hitsPerPage:    10,
       },
       timeout: 10000,
@@ -157,17 +166,19 @@ async function fetchHackerNews(): Promise<FeedItem[]> {
 }
 
 // ── Main export ──────────────────────────────────────────────────
-export async function fetchAll(): Promise<FeedItem[]> {
+/** Everything the sources published in the past 7 days. */
+export async function fetchAll(now = new Date()): Promise<FeedItem[]> {
   console.log('🔍 Fetching high-quality AI sources...\n');
 
   const [rssResults, hfPapers, pwcPapers, hnStories] = await Promise.all([
-    Promise.all(ESSAY_FEEDS.map(f => fetchRSS(f.name, f.url))),
-    fetchHFPapers(),
+    Promise.all(ESSAY_FEEDS.map(f => fetchRSS(f.name, f.url, now))),
+    fetchHFPapers(now),
     fetchPapersWithCode(),
-    fetchHackerNews(),
+    fetchHackerNews(now),
   ]);
 
-  const all = [...rssResults.flat(), ...hfPapers, ...pwcPapers, ...hnStories];
+  const all = [...rssResults.flat(), ...hfPapers, ...pwcPapers, ...hnStories]
+    .filter(item => isWithinDays(item.published, WEEK_DAYS, now));
   console.log(`✅ Fetched ${all.length} items from ${ESSAY_FEEDS.length + 3} sources`);
   return all;
 }

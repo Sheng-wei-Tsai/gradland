@@ -52,7 +52,7 @@ export default function ClaudeSkillsHubPage() {
           textAlign: 'center',
           color: 'var(--text-muted)',
         }}>
-          The skill tree is being seeded. Check back soon — the daily generator publishes a new node here every day.
+          The skill tree is being seeded. Check back soon — a new node is added each week.
         </div>
       ) : (
         <SkillTree lessons={lessons} />
