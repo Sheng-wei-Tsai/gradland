@@ -2,17 +2,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import GapAnalysisPanel from '@/components/GapAnalysisPanel';
-import SponsorBadge from '@/components/SponsorBadge';
 import EIcon from '@/components/icons/EIcon';
 import { sanitizeSalaryDisplay } from '@/lib/jobs/classify';
+import { networkHrefForJob } from '@/lib/jobs/applications';
 import type { JobListing } from '@/lib/jobs/query';
-import { WORK_RIGHTS_BADGE, SENIORITY_LABEL, postedLabel } from '../jobs-ui';
+import { WORK_RIGHTS_BADGE, SENIORITY_LABEL, postedLabel, workRightsCheckHint } from '../jobs-ui';
 
 export interface JobActions {
   isSaved:      boolean;
   isLoggedIn:   boolean;
   onSaveToggle: (job: JobListing) => void;
-  onApply:      (job: JobListing) => void;
+  onOpenApply:  (job: JobListing) => void;
 }
 
 const TONE_CLASS: Record<'good' | 'bad' | 'neutral', string> = {
@@ -35,6 +35,7 @@ export function JobBadges({ job }: { job: JobListing }) {
   const rights = WORK_RIGHTS_BADGE[job.work_rights];
   const level = job.seniority ? SENIORITY_LABEL[job.seniority] : undefined;
   const salary = sanitizeSalaryDisplay(job.salary, job.salary_min, job.salary_max);
+  const showHistory = job.sponsor_confirmed && job.work_rights !== 'sponsorship';
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
       {level && <span className="tag tag-positive">{level}</span>}
@@ -45,7 +46,11 @@ export function JobBadges({ job }: { job: JobListing }) {
         </span>
       )}
       {rights && <span className={TONE_CLASS[rights.tone]} title={rights.title}>{rights.label}</span>}
-      {job.work_rights !== 'sponsorship' && <SponsorBadge signal={job.sponsor_confirmed} />}
+      {showHistory && (
+        <span className="tag" title="This employer appears on a known-sponsor list. That is a historical signal, not a statement in this ad. Confirm with the employer.">
+          Employer sponsored before
+        </span>
+      )}
     </div>
   );
 }
@@ -96,7 +101,7 @@ function ActionRow({ job, actions, compact, children }: {
         href={job.url}
         target="_blank"
         rel="noopener noreferrer"
-        onClick={() => actions.onApply(job)}
+        onClick={() => actions.onOpenApply(job)}
         className="job-apply-link"
         style={compact ? { flex: 2 } : undefined}
       >
@@ -114,8 +119,23 @@ function ActionRow({ job, actions, compact, children }: {
       <Link href={coverLetterHref(job)} className="job-btn-cover">
         <EIcon name="pencil-letter" size={13} />Cover letter
       </Link>
+      <Link href={networkHrefForJob(job.id)} className="job-btn-cover">
+        Ask about this role
+      </Link>
       {children}
     </>
+  );
+}
+
+function WorkRightsNote({ job }: { job: JobListing }) {
+  const hint = workRightsCheckHint(job.work_rights);
+  if (!hint) return null;
+  const excerpt = job.description.replace(/\s+/g, ' ').trim().slice(0, 180);
+  return (
+    <p className="job-rights-note">
+      {hint}
+      {excerpt ? <> Original listing: “{excerpt}{job.description.length > 180 ? '…' : ''}”</> : null}
+    </p>
   );
 }
 
@@ -159,6 +179,8 @@ export function JobCard({ job, actions, onOpenDetail }: {
         </div>
       )}
 
+      <WorkRightsNote job={job} />
+
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '0.5rem', marginTop: '0.5rem' }}>
         <ActionRow job={job} actions={actions}>
           <GapAnalysisPanel
@@ -199,6 +221,7 @@ export function JobDetailModal({ job, actions, onClose }: { job: JobListing; act
         <h2 className="job-detail-modal-title">{job.title}</h2>
         <p style={{ fontSize: '0.95rem', color: 'var(--text-secondary)', marginBottom: '0.75rem' }}>{job.company} · {locationText(job)}</p>
         <div style={{ marginBottom: '1rem' }}><JobBadges job={job} /></div>
+        <WorkRightsNote job={job} />
         <div style={{ marginBottom: '1rem' }}>
           <GapAnalysisPanel jobId={job.id} jobTitle={job.title} company={job.company} description={job.description} isLoggedIn={actions.isLoggedIn} />
         </div>

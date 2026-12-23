@@ -112,7 +112,7 @@ export function ReadinessPanel({ data, loading, failed, retry, overview, hideBoo
   return (
     <div className={overview ? "overview-score" : undefined} style={cardStyle}>
       <h2 style={overview ? { marginBottom: '1.2rem' } : { fontFamily: "'Lora', serif", fontSize: '1rem', fontWeight: 600, color: 'var(--brown-dark)', marginBottom: '1.2rem' }}>
-        Job Readiness Score
+        Practice progress
       </h2>
 
       {/* Top row: ring + band label */}
@@ -121,7 +121,7 @@ export function ReadinessPanel({ data, loading, failed, retry, overview, hideBoo
         <div>
           <div style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--brown-dark)', fontFamily: "'Lora', serif", lineHeight: 1 }}>{score}</div>
           <div style={{ fontSize: '0.85rem', fontWeight: 700, color: bandColor, marginTop: '0.2rem' }}>{band}</div>
-          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.1rem' }}>out of 100</div>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.1rem' }}>practice score out of 100 — not a hiring prediction</div>
         </div>
       </div>
 
@@ -147,14 +147,14 @@ export function ReadinessPanel({ data, loading, failed, retry, overview, hideBoo
       {/* Boost suggestion */}
       {!hideBoost && <div style={{ gridColumn: '1 / -1', marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--parchment)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', flexWrap: 'wrap' }}>
         <span style={{ fontSize: '0.83rem', color: 'var(--text-muted)' }}>
-          {!overview && '💡 '}Boost your score:
+          {!overview && '💡 '}Next practice step:
         </span>
         <Link href={boostAction.href} style={{
           padding: '0.35rem 0.9rem', borderRadius: '99px',
           background: overview ? 'var(--ink)' : 'var(--terracotta)', color: overview ? 'var(--cream)' : 'white',
           fontSize: '0.82rem', fontWeight: 600, textDecoration: 'none',
         }}>
-          {boostAction.label} <span style={{ opacity: 0.8 }}>{boostAction.gain}</span>
+          {boostAction.label}
         </Link>
       </div>}
     </div>

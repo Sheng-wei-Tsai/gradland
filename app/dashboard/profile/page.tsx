@@ -26,6 +26,11 @@ type NetworkProfile = {
   hired_company: string | null;
   hired_skills:  string[];
   hired_message: string | null;
+  show_visa?: boolean;
+  help_intent?: string;
+  willing_answer?: boolean;
+  willing_review_work?: boolean;
+  willing_help_job?: boolean;
 };
 
 const VISA_OPTIONS = [
@@ -65,6 +70,11 @@ export default function ProfilePage() {
   const [nHiredCompany, setNHiredCompany] = useState('');
   const [nHiredSkills,  setNHiredSkills]  = useState('');
   const [nHiredMessage, setNHiredMessage] = useState('');
+  const [nShowVisa, setNShowVisa] = useState(false);
+  const [nHelpIntent, setNHelpIntent] = useState('open');
+  const [nWillingAnswer, setNWillingAnswer] = useState(true);
+  const [nWillingReview, setNWillingReview] = useState(false);
+  const [nWillingHelpJob, setNWillingHelpJob] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -123,6 +133,11 @@ export default function ProfilePage() {
     setNHiredCompany(p.hired_company ?? '');
     setNHiredSkills((p.hired_skills ?? []).join(', '));
     setNHiredMessage(p.hired_message ?? '');
+    setNShowVisa(p.show_visa === true);
+    setNHelpIntent(p.help_intent ?? 'open');
+    setNWillingAnswer(p.willing_answer !== false);
+    setNWillingReview(p.willing_review_work === true);
+    setNWillingHelpJob(p.willing_help_job === true);
   }
 
   async function handleSaveNetwork(e: React.FormEvent) {
@@ -157,6 +172,11 @@ export default function ProfilePage() {
           hired_company: nIsHired ? nHiredCompany.trim().slice(0, 100) || null : null,
           hired_skills:  nIsHired ? hired_skills : [],
           hired_message: nIsHired ? nHiredMessage.trim().slice(0, 280) || null : null,
+          show_visa: nShowVisa,
+          help_intent: nHelpIntent,
+          willing_answer: nWillingAnswer,
+          willing_review_work: nWillingReview,
+          willing_help_job: nWillingHelpJob,
         }),
       });
       if (!res.ok) throw new Error('save failed');
@@ -180,6 +200,7 @@ export default function ProfilePage() {
       setShowNetworkForm(false);
       setNRole(''); setNVisa('485'); setNSkills(''); setNCity('Sydney');
       setNIsHired(false); setNHiredCompany(''); setNHiredSkills(''); setNHiredMessage('');
+      setNShowVisa(false); setNHelpIntent('open'); setNWillingAnswer(true); setNWillingReview(false); setNWillingHelpJob(false);
     } catch {
       setNetworkError('Could not leave the network. Please try again.');
     } finally {
@@ -266,7 +287,7 @@ export default function ProfilePage() {
           )}
         </div>
         <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: '0 0 1rem' }}>
-          Share your role, visa, skills, and city anonymously so other seekers can find you — no name, no email.
+          Share your role, skills, and city anonymously so other seekers can find you — no name, no email. Visa type stays hidden unless you opt in.
         </p>
 
         {networkLoading ? (
@@ -288,7 +309,7 @@ export default function ProfilePage() {
           <>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.45rem 1.5rem', marginBottom: '0.9rem' }}>
               <NetworkChip label="Role"   value={networkProfile.role_title} />
-              <NetworkChip label="Visa"   value={networkProfile.visa_type.toUpperCase()} />
+              <NetworkChip label="Visa"   value={networkProfile.show_visa ? networkProfile.visa_type.toUpperCase() : 'Hidden'} />
               <NetworkChip label="City"   value={networkProfile.city} />
               <NetworkChip
                 label="Skills"
@@ -381,6 +402,36 @@ export default function ProfilePage() {
               </div>
             </div>
 
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
+              <input type="checkbox" checked={nShowVisa} onChange={e => setNShowVisa(e.target.checked)} />
+              <span style={{ fontSize: '0.88rem' }}>Show my visa type on the network</span>
+            </label>
+
+            <div>
+              <label htmlFor="np-help" style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: '0.3rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Help intent
+              </label>
+              <select id="np-help" className="search-select" value={nHelpIntent} onChange={e => setNHelpIntent(e.target.value)} style={{ width: '100%' }}>
+                <option value="open">Open to a conversation</option>
+                <option value="ask_role">Happy to answer role questions</option>
+                <option value="practice">Happy to practise interviews</option>
+                <option value="portfolio">Happy to look at a project</option>
+                <option value="offer_help">Offering career help</option>
+              </select>
+            </div>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <input type="checkbox" checked={nWillingAnswer} onChange={e => setNWillingAnswer(e.target.checked)} />
+              <span>Willing to answer a question</span>
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <input type="checkbox" checked={nWillingReview} onChange={e => setNWillingReview(e.target.checked)} />
+              <span>Willing to look at a project</span>
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <input type="checkbox" checked={nWillingHelpJob} onChange={e => setNWillingHelpJob(e.target.checked)} />
+              <span>May help with a specific advertised role</span>
+            </label>
+
             <div>
               <label htmlFor="np-skills" style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: '0.3rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Skills <span style={{ textTransform: 'none', fontStyle: 'italic' }}>(comma-separated)</span>
@@ -414,11 +465,11 @@ export default function ProfilePage() {
                   style={{ width: 16, height: 16, cursor: 'pointer', accentColor: 'var(--gold)' }}
                 />
                 <span style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                  I got hired — post a referral card
+                  I got hired — offer career help
                 </span>
               </label>
               <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0.4rem 0 0 1.6rem' }}>
-                Help others by appearing on the Referral Board. Your employer and message are shown; your identity stays anonymous.
+                Appear as someone who may answer a question or look at a project. A shared skill is not a referral. Your identity stays anonymous.
               </p>
 
               {nIsHired && (

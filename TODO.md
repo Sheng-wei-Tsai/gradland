@@ -9,6 +9,8 @@
 
 ---
 
+- [ ] Trust & Reliability Hardening · Make Australian IT job search measurable and safe. Correct the 2026-12-21 job outcomes audit, redesign networking, hiring journeys and private tracking. Files in app/{api,jobs,network,dashboard,interview-prep,au-insights}, components, lib, supabase and __tests__.
+
 - [x] Keep sign-in and cover letter controls clear of overlays and recover from failed study requests. Files include app/layout.tsx, app/globals.css, login, cover-letter and YouTube study pages.
 - [x] Restore IBM video, study guide, quiz and progress error recovery so learners can retry after outages. Files: app/learn/ibm/page.tsx and __tests__/app/ibm.test.tsx.
 

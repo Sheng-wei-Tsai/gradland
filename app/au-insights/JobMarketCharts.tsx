@@ -536,22 +536,31 @@ export default function JobMarketCharts() {
           ICT Vacancy Index vs All Occupations
         </h3>
         <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '1rem', marginTop: 0 }}>
-          ICT demand surged 90% above pre-COVID baseline by mid-2022, then fell sharply as the tech correction hit.
-          Early 2025 shows a tentative uptick — driven by AI-related hiring.
+          A vacancy index is useful only when the base year, occupation group and observation dates match the published table.
+          The previous chart mixed a January 2019 note with a January 2020 series and filled 2024–2025 with estimates, so those rows are not shown.
         </p>
-        <Label>Quarterly Vacancy Index (Base: Q1 2020 = 100)</Label>
-        <IVILineChart />
-        <div style={{ marginTop: '1.5rem' }}>
-          <Label>ICT Vacancy Index by State — Latest Quarter (est.)</Label>
-          <IVIStateChart />
-        </div>
+        {IVI_QUARTERLY.length > 0 ? (
+          <>
+            <Label>Quarterly Vacancy Index</Label>
+            <IVILineChart />
+          </>
+        ) : (
+          <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+            No recomputable in-window vacancy series is stored here. Check the current Jobs and Skills Australia Internet Vacancy Index tables before quoting a trend.
+          </p>
+        )}
+        {IVI_BY_STATE.length > 0 && (
+          <div style={{ marginTop: '1.5rem' }}>
+            <Label>ICT Vacancy Index by State</Label>
+            <IVIStateChart />
+          </div>
+        )}
         <Citation>
           Source:{' '}
           <a href="https://www.jobsandskills.gov.au/data/internet-vacancy-index" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--terracotta)' }}>
             Jobs & Skills Australia — Internet Vacancy Index
           </a>
-          {' '}(formerly ABS IVI). Quarterly snapshots re-indexed to Q1 2020 = 100.
-          Figures for 2024–2025 consistent with JSA-reported −18.2% YoY decline; marked as estimated.
+          . Reviewed 21 December 2026. Vacancy counts are not hiring outcomes.
         </Citation>
       </section>
 
@@ -585,22 +594,27 @@ export default function JobMarketCharts() {
           Graduate Employment Outcomes
         </h3>
         <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '1rem', marginTop: 0 }}>
-          IT grad employment recovered strongly post-COVID, peaking at 79% in 2023, but eased slightly in 2024
-          as tech hiring slowed. Median starting salary grew from $62k (2018) to $73k (2024).
+          QILT’s 2025 international Graduate Outcomes Survey reports Computing and information systems full-time employment
+          about 4–6 months after graduation. Replies were collected from November 2024 to May 2025. The denominator is graduates available for full-time work.
+          Full-time work includes jobs outside IT.
         </p>
-        <Label>IT Graduate Full-Time Employment Rate (4 months post-graduation)</Label>
-        <GradEmploymentChart />
+        {GRAD_EMPLOYMENT.length > 0 && (
+          <>
+            <Label>IT Graduate Full-Time Employment Rate</Label>
+            <GradEmploymentChart />
+          </>
+        )}
         <div style={{ marginTop: '1.5rem' }}>
-          <Label>Full-Time Employment Rate by Field of Study (2024)</Label>
+          <Label>Computing full-time employment — QILT 2025 international report</Label>
           <GradFieldChart />
         </div>
         <Citation>
           Source:{' '}
-          <a href="https://www.qilt.edu.au/surveys/graduate-outcomes-survey-(gos)" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--terracotta)' }}>
-            QILT Graduate Outcomes Survey 2024 — National Report
+          <a href="https://qilt.edu.au/docs/default-source/default-document-library/2025-gos-international-report.pdf" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--terracotta)' }}>
+            QILT 2025 GOS international report, figure 20
           </a>
-          {' '}(qilt.edu.au). Field: Computing & Information Systems.
-          Employment rate = full-time employed 4 months after graduation.
+          . Bachelor: 42.2% international and 65.3% domestic. Coursework postgraduate: 44.4% international and 81.5% domestic.
+          These rates are not a Gradland success benchmark.
         </Citation>
       </section>
 

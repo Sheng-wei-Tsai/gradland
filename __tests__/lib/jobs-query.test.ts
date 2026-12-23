@@ -30,6 +30,7 @@ describe('parseJobsQuery', () => {
       .toMatchObject({ postedDays: 7, salaryMin: 90000, sort: 'salary', type: 'contract', rights: 'visa', level: 'entry' });
     expect(parse({ posted: '5', salary_min: '5', sort: 'x', type: 'x', rights: 'x', level: 'x' }))
       .toMatchObject({ postedDays: null, salaryMin: null, sort: 'newest', type: 'any', rights: 'any', level: 'any' });
+    expect(parse({ rights: 'unspecified' }).rights).toBe('unspecified');
   });
 
   it('clamps the page', () => {

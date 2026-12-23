@@ -83,6 +83,7 @@ export default function PrivacyPage() {
       <p>We collect only what we need to deliver the service:</p>
       <ul>
         <li><strong>Account data</strong> — email address, display name, avatar, and OAuth identifier (provided by GitHub or Google when you sign in).</li>
+        <li><strong>Job search and community</strong> — Your application history and role fit stay in your account. Joining the directory publishes your role, city, skills and selected help options. Visa visibility is optional. A hiring story is public only when you choose to publish it. Anyone can read the role, city, channel and text, so leave out identifying details. You can edit or remove your story in Career help.</li>
         <li><strong>Profile inputs</strong> — career stage, target role, visa type, location preferences, skills, and study notes you choose to enter.</li>
         <li><strong>Generated content</strong> — resumes you upload (PDF; read to produce your analysis and not stored — we keep only the scores), cover letters, gap-analysis results, interview answers, and quiz responses.</li>
         <li><strong>Usage telemetry</strong> — page views, anonymised device/country derived from your IP address (truncated, never stored in raw form), and AI-call counts for fair-use enforcement.</li>

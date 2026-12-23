@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   isITTitle, detectState, isAustralianLocation, remoteOpenToAustralia, isRemoteText,
-  classifyWorkRights, detectSeniority, detectEmploymentType,
+  classifyWorkRights, detectSeniority, detectEmploymentType, OPEN_TO_VISA_HOLDERS,
   parsePostedDate, parseSalary, formatSalaryRange, sanitizeSalaryDisplay, stripHtml, clusterKey,
 } from '@/lib/jobs/classify';
 
@@ -82,6 +82,11 @@ describe('classifyWorkRights', () => {
   it('returns unspecified when the ad is silent', () => {
     expect(classifyWorkRights('Build great APIs with TypeScript.')).toBe('unspecified');
     expect(classifyWorkRights(null, undefined)).toBe('unspecified');
+  });
+
+  it('does not treat unspecified ads as open to visa holders', () => {
+    expect(OPEN_TO_VISA_HOLDERS).toEqual(['sponsorship', 'work_rights']);
+    expect(OPEN_TO_VISA_HOLDERS).not.toContain('unspecified');
   });
 });
 

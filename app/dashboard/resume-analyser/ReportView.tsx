@@ -109,7 +109,7 @@ function Hero({ data }: { data: AnalyseResponse }) {
         )}
       </div>
       <p style={{ ...sub, margin: '1rem 0 0' }}>
-        Measured by {r.criteria.length} published rules ({passed} passed) — not an AI opinion. The same resume always gets the same score, and every point below shows what was measured, the target, why it matters and how to fix it. <span style={{ whiteSpace: 'nowrap' }}>Rubric {r.version}</span>.
+        Measured by {r.criteria.length} published rules ({passed} passed) — not an AI opinion. The same resume and rubric version get the same score. Changing the target role, rubric version or market sample can change the score. Every point below shows what was measured, the target, why it matters and how to fix it. This is practice feedback, not a hiring prediction. <span style={{ whiteSpace: 'nowrap' }}>Rubric {r.version}</span>.
       </p>
       {r.cap && (
         <div role="note" style={{ marginTop: '1rem', borderLeft: '3px solid var(--vermilion)', padding: '0.6rem 0.9rem', background: 'color-mix(in srgb, var(--vermilion) 6%, transparent)', borderRadius: 6, fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.55 }}>
@@ -150,7 +150,7 @@ function Breakdown({ r }: { r: ResumeReport }) {
   return (
     <section style={card} aria-labelledby="breakdown-heading">
       <h2 id="breakdown-heading" style={h2}>Where the points come from</h2>
-      <p style={sub}>Five categories, 100 points in total. Weights reflect how much each area affects getting shortlisted.</p>
+      <p style={sub}>Five categories, 100 points in total. The weights are fixed scoring rules for this rubric. They are not a measured effect on shortlisting.</p>
       <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
         {r.categories.map(c => (
           <div key={c.id}>

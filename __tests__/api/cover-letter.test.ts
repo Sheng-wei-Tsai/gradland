@@ -146,32 +146,27 @@ describe('POST /api/cover-letter', () => {
       expect(body.error).toBeTruthy();
     });
 
-    it('returns cached text from KV without calling OpenAI', async () => {
-      const cachedLetter = 'A'.repeat(200);
-      mockKvGet.mockResolvedValueOnce(cachedLetter);
+    it('does not reuse a shared cached letter even when KV has text', async () => {
+      mockKvGet.mockResolvedValueOnce('A'.repeat(200));
+      mockCreate.mockResolvedValueOnce(makeStreamChunks(['Fresh letter for this candidate.']));
       const res = await POST(makePost(validBody));
       expect(res.status).toBe(200);
-      expect(res.headers.get('content-type')).toContain('text/plain');
-      expect(await res.text()).toBe(cachedLetter);
-      expect(mockCreate).not.toHaveBeenCalled();
+      expect(await res.text()).toBe('Fresh letter for this candidate.');
+      expect(mockCreate).toHaveBeenCalled();
+      expect(mockKvGet).not.toHaveBeenCalled();
     });
 
-    it('returns cached text from Supabase on KV miss and populates KV', async () => {
-      const cachedLetter = 'B'.repeat(200);
-      mockKvGet.mockResolvedValueOnce(null);
+    it('does not reuse a shared Supabase cache row', async () => {
       mockMaybeSingle.mockResolvedValueOnce({
-        data: { cover_letter_text: cachedLetter },
+        data: { cover_letter_text: 'B'.repeat(200) },
         error: null,
       });
+      mockCreate.mockResolvedValueOnce(makeStreamChunks(['Another fresh letter.']));
       const res = await POST(makePost(validBody));
       expect(res.status).toBe(200);
-      expect(await res.text()).toBe(cachedLetter);
-      expect(mockCreate).not.toHaveBeenCalled();
-      expect(mockKvSet).toHaveBeenCalledWith(
-        expect.stringContaining('cover-letter-fragment:'),
-        cachedLetter,
-        expect.any(Number),
-      );
+      expect(await res.text()).toBe('Another fresh letter.');
+      expect(mockCreate).toHaveBeenCalled();
+      expect(mockKvSet).not.toHaveBeenCalled();
     });
 
     it('streams plain-text content for a valid request', async () => {
@@ -226,30 +221,41 @@ describe('POST /api/cover-letter', () => {
       expect(capturedUserContent).not.toContain('b'.repeat(101));
     });
 
-    it('uses company+jobTitle as the cache key', async () => {
+    it('does not read or write a shared company+role cache key', async () => {
+      mockKvGet.mockClear();
+      mockKvSet.mockClear();
+      mockFrom.mockClear();
       mockCreate.mockResolvedValueOnce(makeStreamChunks(['ok']));
       await POST(makePost(validBody));
-      expect(mockKvGet).toHaveBeenCalledWith(
-        expect.stringMatching(/^cover-letter-fragment:atlassian:software-engineer$/),
-      );
+      expect(mockKvGet).not.toHaveBeenCalled();
+      expect(mockKvSet).not.toHaveBeenCalled();
+      expect(mockFrom).not.toHaveBeenCalled();
     });
 
-    it('logs console.error when cover_letter_fragments_cache upsert errors', async () => {
-      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
-      // Synchronous thenable so the callback runs before res.text() returns
-      mockUpsert.mockImplementationOnce(() => ({
-        then: (cb: (r: { error: { message: string } }) => void) =>
-          cb({ error: { message: 'Schema mismatch' } }),
-      }));
-      // Must produce >100 chars to satisfy the `if (fullText.length > 100)` gate at line 145
-      mockCreate.mockResolvedValueOnce(makeStreamChunks(['A'.repeat(101)]));
-      const res = await POST(makePost(validBody));
-      await res.text();
-      expect(errorSpy).toHaveBeenCalledWith(
-        '[cover-letter] cache upsert failed:',
-        'Schema mismatch',
-      );
-      errorSpy.mockRestore();
+    it('regenerates when the same user changes background or job description', async () => {
+      mockCreate.mockClear();
+      mockCreate
+        .mockResolvedValueOnce(makeStreamChunks(['Letter for React background.']))
+        .mockResolvedValueOnce(makeStreamChunks(['Letter for Python background.']));
+      const first = await POST(makePost(validBody));
+      const second = await POST(makePost({ ...validBody, background: 'Python data pipelines.' }));
+      expect(await first.text()).toBe('Letter for React background.');
+      expect(await second.text()).toBe('Letter for Python background.');
+      expect(mockCreate).toHaveBeenCalledTimes(2);
+    });
+
+    it('keeps letters isolated across two authenticated users', async () => {
+      mockCreate.mockClear();
+      mockRequireSubscription
+        .mockResolvedValueOnce({ user: { id: 'user-a' } })
+        .mockResolvedValueOnce({ user: { id: 'user-b' } });
+      mockCreate
+        .mockResolvedValueOnce(makeStreamChunks(['User A private letter.']))
+        .mockResolvedValueOnce(makeStreamChunks(['User B private letter.']));
+      const a = await POST(makePost({ ...validBody, background: 'User A built a billing API.' }));
+      const b = await POST(makePost({ ...validBody, background: 'User B built a mobile app.' }));
+      expect(await a.text()).toBe('User A private letter.');
+      expect(await b.text()).toBe('User B private letter.');
     });
 
     it('returns 502 when OpenAI streaming throws — recordUsage not called', async () => {

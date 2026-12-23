@@ -62,12 +62,16 @@ export default function JobFilters({ filters, onChange, busy }: {
           Graduate &amp; junior
         </Toggle>
         <Toggle on={filters.rights === 'visa'} onClick={() => set({ rights: filters.rights === 'visa' ? 'any' : 'visa' })}
-          title="Hide roles restricted to citizens / PR or needing a security clearance — for 500 / 485 / 482 visa holders">
-          Open to visa holders
+          title="Only ads that state sponsorship or existing work rights. Ads that do not mention work rights stay in the default list.">
+          Ad states work rights
         </Toggle>
         <Toggle on={filters.rights === 'sponsor'} onClick={() => set({ rights: filters.rights === 'sponsor' ? 'any' : 'sponsor' })}
-          title="Likely sponsors: ads that offer sponsorship, or known sponsors whose ad does not rule it out. Confirm with the employer before applying.">
-          Sponsorship
+          title="Only ads that say visa sponsorship is available. Employer history is shown separately on the card.">
+          Ad states sponsorship
+        </Toggle>
+        <Toggle on={filters.rights === 'unspecified'} onClick={() => set({ rights: filters.rights === 'unspecified' ? 'any' : 'unspecified' })}
+          title="Ads that do not mention work rights. Read the original listing and confirm with the employer.">
+          Work rights not stated
         </Toggle>
         {filters.location !== 'remote' && (
           <Toggle on={filters.remote} onClick={() => set({ remote: !filters.remote })} title="Include remote roles open to people in Australia">

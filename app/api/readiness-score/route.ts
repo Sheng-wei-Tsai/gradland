@@ -6,11 +6,11 @@ const sb = createSupabaseService();
 
 // Score bands
 const BANDS = [
-  { min: 85, label: 'Job Ready',           color: 'var(--jade)' },
-  { min: 70, label: 'Strong Candidate',    color: 'var(--jade)' },
-  { min: 55, label: 'Getting There',       color: 'var(--gold)' },
-  { min: 40, label: 'Building Foundation', color: 'var(--gold)' },
-  { min:  0, label: 'Early Stage',         color: 'var(--vermilion)' },
+  { min: 85, label: 'Most practice areas started', color: 'var(--jade)' },
+  { min: 70, label: 'Steady practice progress',    color: 'var(--jade)' },
+  { min: 55, label: 'Some practice recorded',      color: 'var(--gold)' },
+  { min: 40, label: 'Early practice progress',     color: 'var(--gold)' },
+  { min:  0, label: 'Little practice recorded',    color: 'var(--vermilion)' },
 ];
 
 function getBand(score: number) {
@@ -112,10 +112,10 @@ function boostAction(components: Record<string, { score: number; detail: string 
   const VALID_PATH_ROLES = new Set(['frontend', 'fullstack', 'backend', 'data-engineer', 'devops']);
   const path = role && VALID_PATH_ROLES.has(role) ? `junior-${role}` : 'junior-fullstack';
   const map: Record<string, { label: string; href: string; gain: string }> = {
-    resume:    { label: 'Analyse your resume',          href: '/dashboard/resume-analyser', gain: '+8 pts' },
-    skills:    { label: 'Complete next skill topic',    href: `/learn/${path}`,             gain: '+6 pts' },
-    interview: { label: 'Practice an interview session', href: '/interview-prep',            gain: '+10 pts' },
-    quiz:      { label: 'Take a YouTube learning quiz', href: '/learn/youtube',             gain: '+5 pts' },
+    resume:    { label: 'Review your resume against the published rules', href: '/dashboard/resume-analyser', gain: 'practice' },
+    skills:    { label: 'Continue the next skill topic',                  href: `/learn/${path}`,             gain: 'practice' },
+    interview: { label: 'Practise one interview question',                href: '/interview-prep',            gain: 'practice' },
+    quiz:      { label: 'Take a learning quiz',                           href: '/learn/youtube',             gain: 'practice' },
   };
   return map[lowest] ?? map.resume;
 }
