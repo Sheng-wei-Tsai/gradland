@@ -2,29 +2,15 @@
  * Greenhouse public job board API — no auth, built for employer career sites.
  *   GET https://boards-api.greenhouse.io/v1/boards/{token}/jobs?content=true
  *
- * Employer tokens live in data/au-greenhouse-slugs.json. Many of these
+ * Employer tokens: ./au-boards.ts + data/au-greenhouse-slugs.json. Many of these
  * companies hire globally, so only Australian or remote-in-AU roles are kept.
  */
 
-import { existsSync, readFileSync } from 'fs';
-import { isAULocation, isITJob, prettySlug, sleep, type RawSourceJob } from './types';
+import { fetchBoardJSON, HttpError, isAULocation, isITJob, noteSource, prettySlug, sleep, type RawSourceJob } from './types';
+import { isValidSlug, loadBoards } from './au-boards';
 import { decodeEntities, isRemoteText, remoteOpenToAustralia } from '../../lib/jobs/classify';
 
-const FALLBACK = ['canva', 'cultureamp', 'octopusdeploy', 'immutable', 'eucalyptus', 'safetyculture', 'buildkite', 'employmenthero'];
-
-/** Board slugs are plain identifiers — reject anything that could change the request URL. */
-export function isValidSlug(slug: unknown): slug is string {
-  return typeof slug === 'string' && /^[a-z0-9][a-z0-9_-]{0,79}$/i.test(slug);
-}
-
-function loadSlugs(): string[] {
-  const p = 'data/au-greenhouse-slugs.json';
-  if (!existsSync(p)) return FALLBACK;
-  try {
-    const d = JSON.parse(readFileSync(p, 'utf8'));
-    return Array.isArray(d) ? d.filter(isValidSlug) : FALLBACK;
-  } catch { return FALLBACK; }
-}
+export { isValidSlug };
 
 interface GreenhouseJob {
   id: number;
@@ -37,14 +23,15 @@ interface GreenhouseJob {
   content?: string;
 }
 
-export async function fetchGreenhouseBoard(slug: string): Promise<RawSourceJob[]> {
+export async function fetchGreenhouseBoard(slug: string, company: string | null = null): Promise<RawSourceJob[]> {
   if (!isValidSlug(slug)) return [];
-  const res = await fetch(`https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(slug)}/jobs?content=true`, {
-    signal: AbortSignal.timeout(15000),
-  });
-  if (res.status === 404) return [];
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json() as { jobs?: GreenhouseJob[] };
+  let data: { jobs?: GreenhouseJob[] };
+  try {
+    data = await fetchBoardJSON(`https://boards-api.greenhouse.io/v1/boards/${encodeURIComponent(slug)}/jobs?content=true`);
+  } catch (e) {
+    if (e instanceof HttpError && e.status === 404) return [];
+    throw e;
+  }
   const out: RawSourceJob[] = [];
   for (const j of data.jobs ?? []) {
     const loc = j.location?.name ?? '';
@@ -55,7 +42,7 @@ export async function fetchGreenhouseBoard(slug: string): Promise<RawSourceJob[]
       source:      'greenhouse',
       externalId:  `${slug}:${j.id}`,
       title:       j.title,
-      company:     j.company_name || prettySlug(slug),
+      company:     company || j.company_name || prettySlug(slug),
       location:    loc || 'Australia',
       url:         j.absolute_url,
       description: j.content ? decodeEntities(j.content) : '',
@@ -69,13 +56,13 @@ export async function fetchGreenhouseBoard(slug: string): Promise<RawSourceJob[]
 
 export async function scrapeGreenhouse(): Promise<RawSourceJob[]> {
   const all: RawSourceJob[] = [];
-  for (const slug of loadSlugs()) {
+  for (const { slug, company } of loadBoards('greenhouse')) {
     try {
-      const jobs = await fetchGreenhouseBoard(slug);
+      const jobs = await fetchGreenhouseBoard(slug, company);
       if (jobs.length) console.log(`  Greenhouse ${slug}: ${jobs.length}`);
       all.push(...jobs);
     } catch (e) {
-      console.warn(`  Greenhouse ${slug}: ${(e as Error).message}`);
+      noteSource('greenhouse', `${slug}: ${(e as Error).message}`);
     }
     await sleep(300);
   }

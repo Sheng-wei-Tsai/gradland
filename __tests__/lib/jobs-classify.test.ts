@@ -90,6 +90,62 @@ describe('classifyWorkRights', () => {
   });
 });
 
+// Sentences copied from Australian ads on public employer boards, 2026-12-24.
+describe('classifyWorkRights — wording from full employer ads', () => {
+  it.each([
+    "Visa sponsorship: We do sponsor visas! However, we aren't able to successfully sponsor visas for every role and every candidate. But if we make you an offer, we will make every reasonable effort to get you a visa.",
+    'We offer visa sponsorship and relocation support.',
+    'We can consider 482 visa sponsorship for exceptional candidates.',
+    "Don't have work rights yet?\nWe’re open to sponsoring visas for the right person.",
+    'Benefits:\nVisa sponsorship and relocation assistance',
+  ])('sponsorship: %s', text => expect(classifyWorkRights(text)).toBe('sponsorship'));
+
+  it.each([
+    'Please note that you will require current working rights to be considered for the role.',
+    'Unfortunately, we are not in a position to offer visa sponsorship at this time.',
+    'This remote position requires you to be located in Western Australia with unrestricted rights to work.',
+    'Successful candidates must have full-time Australian working rights on an ongoing basis.',
+    'For this role, only those candidates with the eligible right to work will be considered.',
+    'Full working rights for Australia.',
+    'You must be legally entitled to work in Australia.',
+    "We don't provide visa sponsorship for this role.",
+    'Open to Australian citizens, permanent residents or those with a valid working visa.',
+    'We usually sponsor visas. For this role you must have full working rights in Australia.',
+  ])('work_rights: %s', text => expect(classifyWorkRights(text)).toBe('work_rights'));
+
+  it.each([
+    'Ability to obtain and maintain an Australian Government Security Clearance',
+    'Based in Canberra, with a current Security Clearance (NV1 or NV2)',
+    'Active Security Clearance',
+    'NV1 clearance is required; NV2 is desirable.',
+  ])('clearance: %s', text => expect(classifyWorkRights(text)).toBe('clearance'));
+
+  it.each([
+    'Must be an Australian citizen or permanent resident with full working rights.',
+    'You must be an Australian citizen and have full working rights.',
+  ])('citizen_pr: %s', text => expect(classifyWorkRights(text)).toBe('citizen_pr'));
+
+  it.each([
+    'We do not discriminate on the basis of race, national origin, citizenship or visa status.',
+    "You're able to obtain DSD security clearance (desired)",
+    'You are the person an executive sponsor calls when a programme is not on track.',
+    'Company-sponsored volunteering days to give back.',
+    'We sponsor local tech events and can offer sponsorship for conferences.',
+    'Do you require visa sponsorship?',
+    'Applicants must have the right to work in the United Kingdom.',
+    'We are unable to sponsor visas in the United States.',
+    'Candidates requiring visa sponsorship will be asked about it at interview.',
+  ])('unspecified: %s', text => expect(classifyWorkRights(text)).toBe('unspecified'));
+});
+
+describe('stripHtml entities', () => {
+  it('decodes numeric and typographic entities without letting markup through', () => {
+    expect(stripHtml('<p>We&rsquo;re hiring&#xa0;in&#160;Sydney &ndash; don&#8217;t wait</p>')).toBe('We’re hiring in Sydney – don’t wait');
+    expect(stripHtml('&#60;script&#62;x&#x3c;/script&#x3e;')).not.toMatch(/[<>]/);
+    expect(stripHtml('&#99999999;')).toBe('&#99999999;');
+  });
+});
+
 describe('detectSeniority / detectEmploymentType', () => {
   it.each([
     ['2027 Graduate Software Engineer', 'graduate'], ['Software Engineering Intern', 'intern'],

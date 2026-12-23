@@ -46,6 +46,18 @@ describe('normaliseJob', () => {
     expect(normaliseJob({ ...RAW, created: 'garbage' }, NOW)?.created).toBeNull();
   });
 
+  it('drops postings over a year old instead of treating them as undated', () => {
+    for (const created of ['2024-03-09T20:44:49.775Z', Date.parse('2024-03-09'), '2025-07-30']) {
+      expect(normaliseJob({ ...RAW, created }, NOW)).toBeNull();
+    }
+    expect(normaliseJob({ ...RAW, created: 0 }, NOW)?.created).toBeNull();
+  });
+
+  it("drops an employer's own test ads", () => {
+    expect(normaliseJob({ ...RAW, title: '[Testing Only - DO NOT APPLY] Software Engineer' }, NOW)).toBeNull();
+    expect(normaliseJob({ ...RAW, title: 'Test Automation Engineer' }, NOW)).not.toBeNull();
+  });
+
   it('parses salary text and prefers explicit numbers', () => {
     expect(normaliseJob({ ...RAW, salary: '$90,000 - $110,000' }, NOW)).toMatchObject({ salary_min: 90_000, salary_max: 110_000, salary: '$90k – $110k' });
     expect(normaliseJob({ ...RAW, salary_min: 100_000, salary_max: null }, NOW)?.salary).toBe('From $100k');
@@ -81,6 +93,15 @@ describe('mergeDuplicates', () => {
     expect(row.created).toBe('2026-12-04T00:00:00.000Z');          // earliest date
     expect(row.salary_min).toBe(95_000);                           // gap filled from Adzuna
     expect(row.url).toBe(RAW.url);                                 // apply link from the employer
+  });
+
+  it('replaces an aggregator snippet with the full ad and trusts its work-rights line', () => {
+    const snippet = normaliseJob({ ...RAW, source: 'adzuna', description: `Visa sponsorship available. ${'x'.repeat(470)}` }, NOW)!;
+    const full = normaliseJob({ ...RAW, source: 'jsearch', description: `${'x '.repeat(500)}\nMust be an Australian citizen.` }, NOW)!;
+    const [row] = mergeDuplicates([snippet, full]);
+    expect(row.primary_source).toBe('adzuna');
+    expect(row.description).toBe(full.description);
+    expect(row).toMatchObject({ work_rights: 'citizen_pr', sponsor_signal: false });
   });
 
   it('keeps the same title in different states as separate jobs', () => {

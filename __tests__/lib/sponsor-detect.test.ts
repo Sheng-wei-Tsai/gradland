@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { detectSponsorSignal, resolveSponsorSignal } from '@/lib/sponsor-detect';
+import { deniesSponsorship, detectSponsorSignal, resolveSponsorSignal } from '@/lib/sponsor-detect';
 
 describe('detectSponsorSignal', () => {
   it('returns false for null', () => {
@@ -83,6 +83,24 @@ describe('detectSponsorSignal — real-world denials', () => {
 
   it('still detects an offer of sponsorship alongside unrelated negatives', () => {
     expect(detectSponsorSignal('Visa sponsorship is available. No recruiters please.')).toBe(true);
+  });
+});
+
+describe('sponsor signals in full ads', () => {
+  const partial = "Visa sponsorship: We do sponsor visas! However, we aren't able to successfully sponsor visas for every role and every candidate.";
+
+  it('reads "not for every role" as a qualified offer, not a denial', () => {
+    expect(deniesSponsorship(partial)).toBe(false);
+    expect(detectSponsorSignal(partial)).toBe(true);
+  });
+
+  it('still reads "not for any role" as a denial', () => {
+    expect(deniesSponsorship("We aren't able to sponsor visas for this role.")).toBe(true);
+  });
+
+  it('ignores executive sponsors and company-sponsored perks', () => {
+    expect(deniesSponsorship('Do not wait for the executive sponsor to ask.')).toBe(false);
+    expect(detectSponsorSignal('Company-sponsored events.')).toBe(false);
   });
 });
 
