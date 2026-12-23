@@ -1,0 +1,56 @@
+---
+title: "/compact — Squeeze the context window"
+date: "2026-12-20"
+excerpt: "You'll learn how to compress conversations and memories into a minimal footprint, keeping your session responsive and cache-efficient without losing critical information. Smaller context windows mean faster responses, lower token costs, and more room for the actual work—essential when you're iterating quickly on complex tasks."
+tags: ["Claude Code", "AI Workflow", "slash-commands"]
+topics: ["/compact", "slash-commands"]
+coverEmoji: "🌳"
+category: "slash-commands"
+short_label: "/compact"
+tier: 2
+position:
+  x: 320
+  y: 320
+prerequisites:
+  - clear-fresh-context
+docs_url: "https://code.claude.com/docs/en/slash-commands"
+xp_reward: 30
+video_ids:
+  - ntDIxaeo3Wg
+  - eMZmDH3T2bY
+auto_generated: true
+ai_enriched: true
+terminal_scenario:
+  prompt: 'Try the command for: /compact — Squeeze the context window'
+  hint: 'Need a nudge? The command starts with the symbol shown in the title.'
+  match: 'exact'
+  expectedInput: '/compact'
+  successOutput: '✓ Recognised: /compact
+Good. Review the gotchas above before you use this in a real session.'
+quiz: [{"q":"What is the primary purpose of the /compact command in Claude Code?","options":["A) To delete old messages and permanently shrink the conversation history","B) To summarize and compress prior context into a condensed summary before hitting the token limit","C) To optimize file I/O and make file operations faster","D) To reduce the number of tool calls available in the session"],"answer":1,"explanation":"The /compact command creates a summary of the conversation history to preserve context while freeing tokens, allowing the conversation to continue. It doesn't delete messages or affect tool availability."},{"q":"When does Claude Code automatically trigger /compact?","options":["A) Every time you use a tool that modifies files","B) When the conversation approaches the context window limit","C) After every 10 user messages, regardless of token usage","D) Only when you explicitly press a keyboard shortcut"],"answer":1,"explanation":"Claude Code automatically invokes /compact as the conversation approaches the token limit to preserve context and allow work to continue without manual intervention."},{"q":"After /compact runs automatically, what can you expect about your conversation flow?","options":["A) You must manually restart the conversation; the session ends","B) The compressed summary replaces earlier context, but you retain full conversation history and can continue working seamlessly","C) All file edits are reverted to their original state before the compact","D) Tool calls are disabled until you manually re-enable them"],"answer":1,"explanation":"When /compact runs, it summarizes prior context to free tokens while preserving the substance of your work. The session continues normally—you don't need to restart, and all file changes remain intact."}]
+---
+## What it does
+
+`/compact` summarizes all prior turns in your conversation—everything before the current message—into a condensed recap. The transcript compresses: noisy back-and-forth, intermediate steps, and verbose explorations collapse into a tighter summary that occupies far fewer tokens. Claude Code keeps the essential context (what problem you were solving, what you've tried, current state of files) and discards the narrative clutter.
+
+You run it once; the conversation automatically continues with the new compact form. Future turns see the summary, not the original 50 messages.
+
+## When to use it
+
+Use `/compact` when you notice your conversation getting long and you want breathing room before tackling new work. A typical signal: you've been iterating on the same feature for a while (debugging, testing, refinements), and your context meter is creeping up. Rather than wait for the system to auto-compact later and discard your preferred context, you trigger it now on your terms.
+
+It's also useful when you're about to start something completely different—a new feature or unrelated bug—and want to clear the mental clutter of the old work. Compact first, then brief the new task with a fresh head.
+
+Don't use it in the middle of active debugging or exploration. Wait until you've reached a natural checkpoint: code is passing tests, a feature is merged, or you've moved on to a separate concern.
+
+## Try it yourself
+
+Start a conversation about a coding task and iterate for a bit—add a feature, hit a snag, refine the approach. After 10–15 exchanges, type `/compact` as a standalone command. Watch your token meter drop noticeably, and notice how the next response references the work you've done without repeating all the intermediate steps. Try spinning off a new task afterward to see how much faster the setup goes.
+
+## Gotchas
+
+Compact is aggressive—it **will** drop details you might have wanted to keep, especially from early turns. If you've got a subtle constraint or decision rationale buried five messages back, it may not make the cut. Before you compact, skim back through the conversation and repeat any context that's genuinely critical for the next phase of work in your current message.
+
+Compact happens *once*—it's not reversible. If you realize halfway through the next conversation that you needed something from the compressed section, you can't get it back. Plan accordingly: if you're unsure whether you'll need earlier context again soon, hang on to the full transcript a bit longer.
+
+One more thing: compact doesn't touch your git history, file state, or any work you've written to disk. It only shrinks what Claude sees. All your actual changes are safe.
