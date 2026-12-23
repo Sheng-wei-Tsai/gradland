@@ -74,7 +74,7 @@
     "insights_careerEdge": "職涯優勢",
     "insights_careerEdge_desc": "給澳洲科技求職者的職涯文章",
     "insights_allPosts": "專欄",
-    "insights_allPosts_desc": "全部文章，含 AI 與開發新聞",
+    "insights_allPosts_desc": "職涯與簽證文章優先",
     "insights_grads": "畢業生計畫",
     "insights_grads_desc": "雇主連結與過往開放月份",
     "insights_visaNews": "簽證新聞",
@@ -91,6 +91,8 @@
   "cta": {
     "startForFree": "免費開始 →",
     "browseJobs": "瀏覽職缺",
+    "browseAuJobs": "瀏覽澳洲 IT 職缺",
+    "saveProgress": "免費註冊，儲存求職進度",
     "browseAllJobs": "所有文章 →",
     "upgradeToPro": "升級至 Pro",
     "tryAgain": "重試",

@@ -6,13 +6,14 @@ import { Post } from '@/lib/posts';
 const PAGE_SIZE = 8;
 
 // ── Topic clusters ───────────────────────────────────────────────────────────
-// Six curated topic chips replace the wall of 40+ flat tags. Each cluster
+// Curated topic chips replace the wall of 40+ flat tags. Career and visa topics
+// come first, and a chip only shows when the list has posts for it. Each cluster
 // owns its member tags; selecting a cluster filters posts that carry ANY
 // tag in the cluster. Tags not in a cluster surface inside "All tags".
 //
 // The brush-stroke icon mark on each chip is purely visual — kept as inline
 // SVG so it inherits currentColor and theme automatically.
-type TopicId = 'ai' | 'lang' | 'models' | 'infra' | 'knowledge' | 'craft';
+type TopicId = 'visa' | 'interviews' | 'portfolio' | 'ai' | 'lang' | 'models' | 'infra' | 'knowledge' | 'craft';
 
 interface Topic {
   id: TopicId;
@@ -24,6 +25,21 @@ interface Topic {
 }
 
 const TOPICS: Topic[] = [
+  {
+    id: 'visa', label: 'Visas and PR',
+    mark: 'M5 4 h14 v16 h-14 z M9 9 h6 M9 14 h6',
+    tags: ['Visa', 'PR Pathway', 'Visa Pathway', 'CSOL', 'ACS Assessment', 'Skills Assessment', 'State Nomination', 'Direct Entry', '186 Visa', '190 Visa'],
+  },
+  {
+    id: 'interviews', label: 'Interviews and screening',
+    mark: 'M4 5 h16 v11 h-9 l-4 4 v-4 h-3 z',
+    tags: ['Interview Prep', 'Interview Defence', 'Technical Interview', 'Technical Interviews', 'AI Screening', 'System Design'],
+  },
+  {
+    id: 'portfolio', label: 'Skills and portfolio',
+    mark: 'M4 8 h16 v11 h-16 z M9 8 v-3 h6 v3',
+    tags: ['Portfolio', 'Side Projects', 'Eval-Driven Projects', 'AI Fluency', 'Fluency Without Debt', 'Code Review', 'Junior Developer', 'Tools Deep-Dive'],
+  },
   {
     id: 'ai', label: 'AI Coding',
     mark: 'M2 12 q4 -8 10 -2 t10 0',
@@ -286,9 +302,9 @@ export default function BlogList({ posts, tags }: { posts: Post[]; tags: string[
           )}
         </div>
 
-        {/* ── Topic clusters — 6 chips replace the wall of tags ─────────────── */}
+        {/* ── Topic clusters replace the wall of tags ─────────────── */}
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
-          {TOPICS.map(topic => {
+          {TOPICS.filter(topic => topicCounts.get(topic.id)).map(topic => {
             const count = topicCounts.get(topic.id) ?? 0;
             const active = activeTopic === topic.id;
             return (
@@ -315,7 +331,7 @@ export default function BlogList({ posts, tags }: { posts: Post[]; tags: string[
           })}
 
           {/* All tags disclosure — power users keep their long-tail access */}
-          <button
+          {tags.length > 0 && <button
             onClick={() => setAllTagsOpen(o => !o)}
             aria-expanded={allTagsOpen}
             style={{
@@ -329,7 +345,7 @@ export default function BlogList({ posts, tags }: { posts: Post[]; tags: string[
             }}
           >
             {allTagsOpen ? 'Hide tags' : `All tags (${tags.length})`}
-          </button>
+          </button>}
         </div>
 
         {/* ── Active filter as a removable chip ─────────────────────────────── */}

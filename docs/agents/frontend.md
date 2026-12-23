@@ -164,11 +164,11 @@ Do NOT silently swallow fetch errors — show a graceful degraded state instead 
 The homepage must answer **"what is this and why should I stay?"** within 5 seconds for a new visitor.
 
 Rules for homepage changes:
-1. **Single primary CTA** for logged-out users — "Start for free →" linking to `/login`
+1. **Single primary CTA** for logged-out users — "Browse AU IT jobs →" linking to `/jobs`. Value comes before the sign-in wall; signing up is the secondary link (founder decision D4, 2026-12-23)
 2. Career tools come before personal blog content for logged-out users
 3. Social proof (user counts, tool stats) must appear above the fold or immediately below the hero
-4. Logged-in users see `PersonalisedHero` — personalised greeting, readiness score, checklist
-5. `PostHeatmap` and "Recent writing" are for returning logged-in visitors, not the hook for new users
+4. Logged-in users see `PersonalisedHero` — next job-search action, then application counts. Practice scores, checklists and the learning roadmap come after applications
+5. `/posts` opens on career and visa articles. AI and developer news stays in the later tabs
 
 ---
 

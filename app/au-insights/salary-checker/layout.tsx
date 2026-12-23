@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'AU Tech Salary Checker — Gradland',
-  description: 'Is your job offer fair? Compare it with a published Australian tech salary guide and visa salary thresholds and get a negotiation script — free.',
+  description: 'Check an Australian IT job offer against the official 482 (Skills in Demand) salary thresholds, then compare it with our rough salary guide.',
 };
 
 export default function SalaryCheckerLayout({ children }: { children: React.ReactNode }) {

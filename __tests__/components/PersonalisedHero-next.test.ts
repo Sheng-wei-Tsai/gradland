@@ -33,6 +33,13 @@ describe('getNextAction', () => {
     expect(next.title).toBe('Confirm submitted applications');
   });
 
+  it('puts applications before profile setup, and finding jobs before study', () => {
+    const busy = { ...base, onboardingCompleted: false, unconfirmedApplicationCount: 1 };
+    expect(getNextAction(busy)).toMatchObject({ title: 'Confirm submitted applications', href: '/dashboard?tab=applications' });
+    expect(getNextAction({ ...base, onboardingCompleted: false }).title).toBe('Complete your profile');
+    expect(getNextAction({ ...base, resumeStaleDays: 40, reviewDue: { skillId: 'css', pathId: 'frontend' } }).title).toBe('Find matching jobs');
+  });
+
   it('lets the user correct a blocker that is not theirs', () => {
     const next = getNextAction({ ...base, interviewCount: 1, unconfirmedApplicationCount: 1 }, 'Interview lined up — prep with Alex');
     expect(next.title).toBe('Confirm submitted applications');

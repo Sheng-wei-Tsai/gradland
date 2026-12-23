@@ -178,7 +178,7 @@ export default function SalaryChecker() {
           </div>
           <div>
             <label htmlFor="salary-visa" style={{ fontSize: '0.8rem', fontWeight: 600, color: 'var(--brown-dark)', display: 'block', marginBottom: '0.35rem' }}>
-              Your visa status <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>(unlocks visa-pathway compliance check)</span>
+              Your visa status <span style={{ fontWeight: 400, color: 'var(--text-muted)' }}>(checks the visa salary threshold)</span>
             </label>
             <select id="salary-visa" value={visa} onChange={e => setVisa(e.target.value as VisaStatus | '')} style={inputStyle}>
               {VISA_OPTIONS.map(o => (
@@ -196,14 +196,14 @@ export default function SalaryChecker() {
         const bg     = v === 'safe' ? 'rgba(30,122,82,0.06)' : v === 'risky' ? 'rgba(200,138,20,0.07)' : 'rgba(192,40,28,0.06)';
         const border = v === 'safe' ? 'rgba(30,122,82,0.3)'  : v === 'risky' ? 'rgba(200,138,20,0.3)'  : 'rgba(192,40,28,0.25)';
         const heading =
-          v === 'safe'  ? '🟢 Visa-pathway safe' :
-          v === 'risky' ? '🟡 Visa-pathway risky' :
-                          '🔴 Below visa floor — sponsorship blocked';
+          v === 'safe'  ? 'Meets the visa salary threshold' :
+          v === 'risky' ? 'Just below the visa salary threshold' :
+                          'Below the visa salary threshold';
         return (
           <div style={{ border: `2px solid ${border}`, borderRadius: '12px', overflow: 'hidden' }}>
             <div style={{ background: bg, padding: '1rem 1.2rem', borderBottom: `1px solid ${border}` }}>
               <div style={{ fontSize: '0.68rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.1em', marginBottom: '0.25rem' }}>
-                Visa Pathway Compliance · {VISA_LABELS[visa as VisaStatus]}
+                Visa salary threshold · {VISA_LABELS[visa as VisaStatus]}
               </div>
               <div style={{ fontSize: '1.05rem', fontWeight: 700, color: colour, marginBottom: '0.15rem' }}>
                 {heading}
@@ -215,7 +215,7 @@ export default function SalaryChecker() {
             <div style={{ padding: '1rem 1.2rem', fontSize: '0.85rem', color: 'var(--brown-dark)', lineHeight: 1.6 }}>
               {visaCheck.rationale}
               <p style={{ fontSize: '0.68rem', color: 'var(--text-muted)', margin: '0.7rem 0 0', lineHeight: 1.55 }}>
-                Source: Department of Home Affairs — {SALARY_THRESHOLD_EDITION}. Threshold indexed each 1 July.
+                Source: Department of Home Affairs — {SALARY_THRESHOLD_EDITION}. Threshold indexed each 1 July. This checks salary only. Your occupation, skills and employer must qualify too.
               </p>
             </div>
           </div>
@@ -243,8 +243,8 @@ export default function SalaryChecker() {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               {[
                 { label: 'Your offer', value: `$${result.offer.toLocaleString()}`, bold: true, color: result.verdictColor },
-                { label: 'Guide figure for this level', value: `$${result.median.toLocaleString()}`, bold: false, color: 'var(--brown-dark)' },
-                { label: 'Guide range', value: `$${result.rangeMin.toLocaleString()} – $${result.rangeMax.toLocaleString()}`, bold: false, color: 'var(--text-muted)' },
+                { label: 'Our rough figure for this level', value: `$${result.median.toLocaleString()}`, bold: false, color: 'var(--brown-dark)' },
+                { label: 'Our rough range', value: `$${result.rangeMin.toLocaleString()} – $${result.rangeMax.toLocaleString()}`, bold: false, color: 'var(--text-muted)' },
               ].map(row => (
                 <div key={row.label} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{row.label}</span>
@@ -255,14 +255,14 @@ export default function SalaryChecker() {
 
             {result.offer < result.rangeMin && (
               <p style={{ margin: 0, color: 'var(--text-secondary)' }}>
-                Your offer is ${(result.rangeMin - result.offer).toLocaleString('en-AU', { maximumFractionDigits: 2 })} below the guide’s range.
+                Your offer is ${(result.rangeMin - result.offer).toLocaleString('en-AU', { maximumFractionDigits: 2 })} below our rough range.
               </p>
             )}
 
             {/* Bar */}
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.3rem' }}>
-                <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Position in the guide&apos;s range</span>
+                <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Position in our rough range</span>
                 <span style={{ fontSize: '0.72rem', fontWeight: 700, color: result.verdictColor }}>{result.rangePosition}%</span>
               </div>
               <div style={{ height: 10, background: 'var(--parchment)', borderRadius: 99, overflow: 'hidden' }}>
@@ -288,7 +288,7 @@ export default function SalaryChecker() {
                   ${result.counterLow.toLocaleString()} – ${result.counterHigh.toLocaleString()}
                 </div>
                 <div style={{ fontSize: '0.72rem', color: 'var(--brown-mid)', marginTop: '0.1rem' }}>
-                  Target ${result.counterTarget.toLocaleString()} — {result.counterReason === 'visa-floor' ? 'the lowest round figure that clears the visa salary threshold' : '5% above the guide figure'}
+                  Target ${result.counterTarget.toLocaleString()} — {result.counterReason === 'visa-floor' ? 'the lowest round figure that clears the visa salary threshold' : '5% above our rough figure'}
                 </div>
               </div>
             )}
@@ -319,7 +319,7 @@ export default function SalaryChecker() {
             </div>
 
             <p style={{ fontSize: '0.68rem', color: 'var(--text-muted)', margin: 0, lineHeight: 1.55 }}>
-              This is a rough 2025 guide, not a verified survey. Add two or three current ads that show pay for the same role before you send the message.
+              These are rough 2025 figures, not a published survey. Add two or three current ads that show pay for the same role before you send the message.
             </p>
           </div>
         </div>

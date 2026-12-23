@@ -9,7 +9,7 @@
  *
  * Query: q, location (all | remote | NSW…NT | city), remote=1, level=entry,
  * type, rights (visa | sponsor | unspecified), posted (days), salary_min, sort (newest |
- * salary), page.
+ * salary), since (ISO time; jobs first seen after it), page.
  */
 
 import { NextRequest, NextResponse } from 'next/server';
@@ -46,11 +46,13 @@ interface Row extends Omit<JobListing, 'sources' | 'primary_source'> {
 }
 
 export async function GET(req: NextRequest) {
-  if (await checkRateLimit('jobs:' + getIp(req), 3600, 240)) {
+  const query = parseJobsQuery(req.nextUrl.searchParams);
+  // /jobs asks "how many are new?" beside every search. Its own bucket keeps
+  // that from halving the searches a visitor gets.
+  if (await checkRateLimit((query.since ? 'jobs-new:' : 'jobs:') + getIp(req), 3600, 240)) {
     return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   }
 
-  const query = parseJobsQuery(req.nextUrl.searchParams);
   const sb = await createSupabaseServer();
   const nowIso = new Date().toISOString();
 
@@ -79,6 +81,7 @@ export async function GET(req: NextRequest) {
   if (query.postedDays) {
     builder = builder.gte('posted_at', new Date(Date.now() - query.postedDays * 86_400_000).toISOString());
   }
+  if (query.since) builder = builder.gt('first_seen_at', query.since);
   if (query.salaryMin) builder = builder.or(`salary_min.gte.${query.salaryMin},salary_max.gte.${query.salaryMin}`);
 
   builder = query.sort === 'salary'
@@ -128,6 +131,7 @@ export async function GET(req: NextRequest) {
     pageSize:    PAGE_SIZE,
     hasMore:     from + jobs.length < total,
     lastUpdated: (latest.data as { last_seen_at?: string } | null)?.last_seen_at ?? null,
+    since:       query.since,
   };
 
   return NextResponse.json(body, {

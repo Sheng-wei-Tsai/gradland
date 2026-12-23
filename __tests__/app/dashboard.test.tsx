@@ -46,18 +46,22 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-it('leads with the next step, combines the resume prompts and draws only the track at zero', async () => {
+it('leads with the next step and applications, combines the resume prompts and draws only the track at zero', async () => {
   dashboardData(false);
   render(<DashboardPage />);
   expect(screen.getByRole('status')).toHaveTextContent('Loading dashboard');
   const ring = await screen.findByLabelText('Readiness score: 0');
   expect(ring.querySelectorAll('circle')).toHaveLength(1);
-  expect(screen.getAllByRole('heading', { level: 2 })[0]).toHaveTextContent('Get started');
+  expect(screen.getAllByRole('heading', { level: 2 }).map(h => h.textContent)).toEqual([
+    'Prepare for your interview at Atlassian', 'Your applications', 'Get started', 'Career tools', 'Practice progress',
+  ]);
+  expect(screen.getByRole('button', { name: 'Applications (1)' })).toHaveAttribute('aria-pressed', 'true');
   expect(screen.getByText(/1\/5 complete/)).toBeVisible();
   expect(screen.getAllByText('Analyse your resume')).toHaveLength(1);
   expect(screen.getByText(/Readiness \+8 pts/).closest('a')).toHaveAttribute('href', '/dashboard/resume-analyser');
   fireEvent.click(screen.getByRole('button', { name: 'Edit preferences' }));
   expect(reopenOnboarding).toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Saved (0)' }));
   expect(screen.getByText('DevOps Engineer · Melbourne').closest('a')).toHaveAttribute('href', '/jobs?keywords=devops+engineer');
 });
 
@@ -66,7 +70,8 @@ it('leads with results after completion and keeps the score suggestion and role 
   render(<DashboardPage />);
   await screen.findByText(/Practice progress/);
   expect(screen.queryByText('Get started')).toBeNull();
-  expect(screen.getAllByRole('heading', { level: 2 })[0]).toHaveTextContent('Job search progress');
+  expect(screen.getByRole('link', { name: /Practise now/ })).toHaveAttribute('href', '/interview-prep/junior-backend');
+  expect(screen.getByRole('link', { name: /See new jobs/ })).toHaveAttribute('href', '/jobs');
   expect(screen.getByText('Interview Prep').closest('a')).toHaveAttribute('href', '/interview-prep/junior-backend');
   const tab = screen.getByRole('button', { name: 'Applications (1)' });
   fireEvent.click(tab);
@@ -82,7 +87,7 @@ it('allows retry after a query failure without reporting empty counts', async ()
   dashboardData(false, true);
   render(<DashboardPage />);
   await screen.findByRole('alert');
-  expect(screen.queryByText('Saved Jobs')).toBeNull();
+  expect(screen.queryByText('Your applications')).toBeNull();
   dashboardData(false);
   fireEvent.click(screen.getByText('Try again'));
   expect(await screen.findByText('Get started')).toBeVisible();
@@ -123,7 +128,8 @@ it('disables tracking for already-tracked saved jobs, maps frontend interview pr
   }));
 
   render(<DashboardPage />);
-  const trackedBtn = await screen.findByRole('button', { name: 'Confirmed ✓' });
+  fireEvent.click(await screen.findByRole('button', { name: 'Saved (1)' }));
+  const trackedBtn = screen.getByRole('button', { name: 'Confirmed ✓' });
   expect(trackedBtn).toBeDisabled();
 
   fireEvent.click(screen.getByRole('button', { name: 'Applications (1)' }));
