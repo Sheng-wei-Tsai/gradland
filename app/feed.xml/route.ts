@@ -57,7 +57,7 @@ export async function GET() {
   <channel>
     <title>Gradland — Career tools for international IT grads in Australia</title>
     <link>${BASE}</link>
-    <description>Resume analyser, AI interview prep, visa tracker, salary checker, learning paths, plus daily AI digests, GitHub trending, and original posts on web development, AI, and tech careers in Australia.</description>
+    <description>Resume analyser, AI interview prep, visa tracker, salary checker, learning paths, plus weekly AI digests, GitHub trending, and original posts on web development, AI, and tech careers in Australia.</description>
     <language>en-AU</language>
     <lastBuildDate>${lastBuildDate}</lastBuildDate>
     <atom:link href="${BASE}/feed.xml" rel="self" type="application/rss+xml"/>

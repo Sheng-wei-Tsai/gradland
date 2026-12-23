@@ -28,7 +28,7 @@ export default function JobFilters({ filters, onChange, busy }: {
   const extraActive = [filters.type !== 'any', filters.posted !== null, filters.salaryMin !== null, filters.sort !== 'newest'].filter(Boolean).length;
 
   return (
-    <div className="search-panel" style={{ marginBottom: '1.25rem' }}>
+    <div className="search-panel">
       <form
         className="search-panel-hero"
         role="search"
@@ -57,7 +57,7 @@ export default function JobFilters({ filters, onChange, busy }: {
         </button>
       </form>
 
-      <div className="search-chip-row" style={{ flexWrap: 'wrap' }}>
+      <div className="search-chip-row">
         <Toggle on={filters.entry} onClick={() => set({ entry: !filters.entry })} title="Internships, graduate programs and junior roles">
           Graduate &amp; junior
         </Toggle>

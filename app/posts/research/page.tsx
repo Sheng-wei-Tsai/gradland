@@ -4,7 +4,7 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'Research Digest — Gradland',
-  description: 'Daily AI research digest — the most important papers and announcements, summarised.',
+  description: 'Weekly AI research digest — the most important papers and announcements, summarised.',
 };
 
 export default function PostsResearchPage() {

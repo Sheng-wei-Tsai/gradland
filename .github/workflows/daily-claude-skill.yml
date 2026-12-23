@@ -1,6 +1,6 @@
-name: Daily Claude Code Skill
+name: Weekly Claude Code Skill
 
-# Generates one interactive Claude Code skill lesson per day:
+# Generates one interactive Claude Code skill lesson per week:
 #   - body (markdown) via Claude Haiku
 #   - 3-question quiz (JSON-in-frontmatter)
 #   - terminal scenario built deterministically from the topic pool
@@ -8,11 +8,11 @@ name: Daily Claude Code Skill
 # Output:     content/claude-skills/YYYY-MM-DD-<slug>.mdx
 # Surface:    /learn/claude-skills/<slug>
 #
-# Cron: 21:30 UTC — own quota window, 1.5h before daily-diagrams (23:00).
+# Cron: Monday 21:30 UTC, weekly.
 
 on:
   schedule:
-    - cron: '30 21 * * *'
+    - cron: '30 21 * * 1'
   workflow_dispatch:
 
 permissions:
@@ -24,7 +24,7 @@ concurrency:
 
 jobs:
   claude-skill:
-    name: Generate Daily Claude Code Tip
+    name: Generate Claude Code Tip
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -52,7 +52,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git remote set-url origin "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
 
-      - name: Generate daily tip
+      - name: Generate tip
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           GH_MODELS_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -63,7 +63,7 @@ jobs:
           EXIT=${PIPESTATUS[0]}
           sed -i 's/\x1b\[[0-9;]*[mGKHFJSTsu]//g' claude-skill.log
           if grep -qiE "hit your ([a-z]+ )?limit|resets.*utc|credit balance is too low|insufficient credits?|quota.*exceeded|billing.*hard limit|usage limit|rate limit|5-hour limit|claude ai usage limit|try again.{0,30}(hour|later)" claude-skill.log; then
-            echo "::warning::Claude quota hit — daily tip will retry in next window"
+            echo "::warning::Claude quota hit — tip will retry in next window"
             exit 0
           elif grep -qi "organization has disabled claude subscription" claude-skill.log; then
             echo "::error::CLAUDE_CODE_OAUTH_TOKEN rejected by Anthropic — re-run 'claude setup-token' locally and update the repo secret."

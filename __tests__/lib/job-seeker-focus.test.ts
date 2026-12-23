@@ -36,6 +36,9 @@ const RETIRED = [
   'components/TomLizardSceneClient.tsx',
   'components/PostHeatmap.tsx',
   'components/petcho/PetchoSection.tsx',
+  ...['physics', 'renderer', 'routes', 'sprite', 'storage', 'types', 'useGameLoop'].map(f => `components/bouldering/${f}.ts`),
+  ...['AudioEngine.ts', 'creatures.ts', 'evolution.ts', 'types.ts', 'usePetcho.ts', 'HabitatScene.tsx', 'HopperSprite.tsx',
+    'HungerBar.tsx', 'PetCreator.tsx', 'UnlockToast.tsx'].map(f => `components/petcho/${f}`),
 ];
 
 const live = ['app', 'components', 'lib'].flatMap(sourceFiles);
@@ -46,7 +49,9 @@ describe('retired components', () => {
   });
 
   it('are not referenced by any live file', () => {
-    const names = RETIRED.map(f => f.split('/').pop()!.replace(/\.tsx?$/, ''));
+    // Files in the two game folders have generic names (types, storage), so match those with their folder.
+    const names = RETIRED.map(f => f.replace(/\.tsx?$/, '').replace(/^.*\/(?!(?:types|storage|routes|physics|renderer|sprite)$)/, ''))
+      .map(f => f.replace(/^components\//, ''));
     const reference = new RegExp(`['"][^'"]*/(?:${names.join('|')})['"]`);
     expect(live.filter(f => reference.test(read(f)))).toEqual([]);
   });

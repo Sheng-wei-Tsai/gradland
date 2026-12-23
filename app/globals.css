@@ -3431,3 +3431,36 @@ article.githot-issue blockquote:has(> ol:only-child) {
 .learn-extras ul { margin: 0; padding: 0; list-style: none; }
 .learn-extras li { padding: .7rem 0; border-top: var(--panel-border); color: var(--text-secondary); line-height: 1.5; }
 .learn-extras a { color: var(--jade); font-weight: 600; margin-right: .4rem; }
+
+/* Result count with "Save this search" beside it, "N added" underneath */
+.jobs-results { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 0.75rem; margin-bottom: 0.75rem; color: var(--text-muted); font-size: 0.88rem; }
+.jobs-results > .jobs-new { grid-area: 2 / 1; }
+.jobs-results > :last-child { grid-area: 1 / 2; }
+.jobs-saved { font-size: 0.82rem; color: var(--jade); }
+.jobs-page .jobs-day { margin: 0.9rem 0 0.6rem; color: var(--text-muted); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
+
+/* Jobs on a phone: "added since your last visit" and the first job belong on the
+   first screen, so the filters above them stay short and scroll sideways. */
+@media (max-width: 640px) {
+  .jobs-page .section-intro { padding: 0.6rem 0 0.7rem; }
+  .jobs-page .section-intro h1 { width: auto; min-height: 0; font-size: 1.65rem; }
+  .jobs-page .section-intro p { font-size: 0.9rem; line-height: 1.45; margin-top: 0.2rem; }
+  .jobs-page .section-intro .postcard, .jobs-lead { display: none; }
+
+  .jobs-page .search-panel { flex-flow: row wrap; align-items: center; padding: 0.65rem !important; margin-bottom: 0.5rem; }
+  .jobs-page .search-panel-hero, .jobs-page .search-chip-row { flex: 0 0 100%; min-width: 0; }
+  .jobs-page .search-panel-hero { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .jobs-page .search-panel-hero > .search-select { grid-area: 2 / 1 / auto / -1; }
+  .jobs-page .search-input-hero { padding: 0.55rem 0.2rem 0.55rem 2.3rem; }
+  .jobs-page .search-go-btn { padding-inline: 0.8rem; }
+  .jobs-page .search-go-btn > :first-child { display: none !important; }
+  .jobs-page .search-chip-row { flex-wrap: nowrap; overflow-x: auto; }
+  .jobs-page .search-chip { flex-shrink: 0; }
+  .jobs-page .job-more-filters[open] { flex: 0 0 100%; }
+  .jobs-page .job-quick { flex: 1 1 0; min-width: 0; padding-block: 0; }
+
+  .jobs-results { margin-bottom: 0.4rem; }
+  .jobs-results > .jobs-new { grid-column: 1 / -1; flex-wrap: nowrap; justify-content: space-between; line-height: 1.35; }
+  .jobs-new button { flex-shrink: 0; }
+  .jobs-page .jobs-day { margin-top: 0.3rem; }
+}

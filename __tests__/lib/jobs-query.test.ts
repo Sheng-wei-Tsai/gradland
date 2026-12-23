@@ -17,6 +17,12 @@ describe('parseJobsQuery', () => {
     expect(parse({ keywords: 'python' }).q).toEqual(['python']);       // legacy param
   });
 
+  it('keeps alternatives together and cleans each one', () => {
+    expect(parse({ q: 'Cloud|DevOps engineer' }).q).toEqual(['cloud|devops', 'engineer']);
+    expect(parse({ q: '| a|b (x)|sre,1' }).q).toEqual(['sre1']);
+    expect(parse({ q: 'aa|bb|cc|dd|ee' }).q).toEqual(['aa|bb|cc|dd']);
+  });
+
   it('maps locations', () => {
     expect(parse({ location: 'nsw' }).location).toBe('NSW');
     expect(parse({ location: 'Melbourne' }).location).toBe('VIC');
