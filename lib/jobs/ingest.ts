@@ -82,6 +82,24 @@ function precedence(source: string): number {
 }
 
 /**
+ * parsePostedDate returns null for dates over a year old, which would let a
+ * 2024 ad through as merely "undated". Check the raw date first.
+ */
+function isStalePosting(created: RawJob['created'], now: Date): boolean {
+  if (created == null || created === '') return false;
+  const n = typeof created === 'number' ? created : /^\d{10,13}$/.test(created.trim()) ? Number(created) : null;
+  const ms = n !== null ? (n < 1e12 ? n * 1000 : n) : Date.parse(created as string);
+  // Before 2000 is a placeholder (epoch 0), not a posting date.
+  return Number.isFinite(ms) && ms > Date.UTC(2000, 0, 1) && now.getTime() - ms > MAX_POSTING_AGE_DAYS * DAY;
+}
+
+/** An employer's own test entry on a live board. */
+const TEST_AD_RE = /\b(?:do not apply|testing only|test (?:job|posting|ad))\b/i;
+
+/** Aggregator snippets stop around 500 characters. */
+const SNIPPET_CHARS = 600;
+
+/**
  * Normalise one raw listing. Returns null when it isn't an IT role, isn't
  * in Australia (or remote-open-to-Australia), has no apply URL, or is older
  * than MAX_POSTING_AGE_DAYS.
@@ -91,12 +109,13 @@ export function normaliseJob(raw: RawJob, now = new Date()): JobRow | null {
   const company = stripHtml(raw.company).replace(/\s+/g, ' ').trim() || 'Unknown';
   const location = (raw.location ?? '').replace(/\s+/g, ' ').trim();
   if (!title || !raw.url || !/^https?:\/\//i.test(raw.url)) return null;
-  if (!isITTitle(title)) return null;
+  if (!isITTitle(title) || TEST_AD_RE.test(title)) return null;
 
   const remote = raw.remote === true || isRemoteText(location);
   const inAU   = isAustralianLocation(location);
   if (!inAU && !(remote && remoteOpenToAustralia(location))) return null;
 
+  if (isStalePosting(raw.created, now)) return null;
   const created = parsePostedDate(raw.created ?? null, now);
   if (created && now.getTime() - Date.parse(created) > MAX_POSTING_AGE_DAYS * DAY) return null;
 
@@ -162,8 +181,13 @@ export function mergeDuplicates(rows: JobRow[]): JobRow[] {
     if (existing.salary_min == null && row.salary_min != null) {
       existing.salary_min = row.salary_min; existing.salary_max = row.salary_max; existing.salary = row.salary;
     }
-    if (existing.description.length < 200 && row.description.length > existing.description.length) {
+    if (existing.description.length <= SNIPPET_CHARS && row.description.length > existing.description.length) {
+      // A snippet can miss (or cut short) the work-rights line: judge the longer text instead.
       existing.description = row.description;
+      if (row.work_rights !== 'unspecified') {
+        existing.work_rights = row.work_rights;
+        existing.sponsor_signal = row.sponsor_signal;
+      }
     }
     if (existing.work_rights === 'unspecified' && row.work_rights !== 'unspecified') {
       existing.work_rights = row.work_rights;

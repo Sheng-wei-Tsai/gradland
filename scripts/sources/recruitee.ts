@@ -9,7 +9,7 @@
  */
 
 import { existsSync, readFileSync } from 'fs';
-import { fetchJSON, isAULocation, isITJob, sleep, type RawSourceJob } from './types';
+import { australianLocation, fetchJSON, isITJob, sleep, type RawSourceJob } from './types';
 
 interface RecruiteeSlug { slug: string; company: string; }
 
@@ -24,6 +24,8 @@ interface RecruiteeOffer {
   department?:  string;
   employment_type_code?: string;
   remote?:      boolean;
+  description?: string | null;
+  requirements?: string | null;
   url?:         string;
   careers_url?: string;
   careers_apply_url?: string;
@@ -57,7 +59,8 @@ async function fetchBoard(s: RecruiteeSlug): Promise<RawSourceJob[]> {
     for (const o of offers) {
       if (!o.title || !isITJob(o.title)) continue;
       const loc = joinLocation(o);
-      if (!isAULocation(loc) && !o.remote) continue;
+      const location = australianLocation([loc], o.remote === true);
+      if (!location) continue;
       const externalId = String(o.id ?? o.slug ?? o.title);
       const url = o.careers_apply_url ?? o.careers_url ?? o.url
                   ?? `https://${s.slug}.recruitee.com/o/${o.slug ?? ''}`;
@@ -66,8 +69,9 @@ async function fetchBoard(s: RecruiteeSlug): Promise<RawSourceJob[]> {
         externalId,
         title:      o.title,
         company:    s.company,
-        location:   isAULocation(loc) ? loc : (o.remote ? 'Remote (AU)' : 'Australia'),
+        location,
         url,
+        description: [o.description, o.requirements].filter(Boolean).join('<br><br>'),
         created:    o.published_at ?? o.created_at ?? null,
       });
     }

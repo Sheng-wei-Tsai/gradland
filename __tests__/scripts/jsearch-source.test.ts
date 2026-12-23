@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { scrapeJSearch } from '../../scripts/sources/jsearch';
+import { queriesFor, scrapeJSearch } from '../../scripts/sources/jsearch';
+import { takeSourceNotes } from '../../scripts/sources/types';
 
 const hit = (id: string, country: string) => ({ job_id: id, job_title: 'Software Engineer', employer_name: 'Acme', job_country: country, job_apply_link: `https://x.test/${id}` });
 
@@ -50,5 +51,21 @@ describe('scrapeJSearch', () => {
 
     f.mockRejectedValue(new Error('timeout'));
     await expect(Promise.all([scrapeJSearch(), vi.runAllTimersAsync()])).rejects.toThrow('timeout');
+  });
+
+  it('makes no request on the quota-saving run and records why', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.stubEnv('JSEARCH_QUERIES', '0');
+    const f = respond({});
+    expect(await run()).toEqual([]);
+    expect(f).not.toHaveBeenCalled();
+    expect(takeSourceNotes('jsearch')).toEqual([expect.stringContaining('JSEARCH_QUERIES=0')]);
+  });
+
+  it('works through every query, including visa sponsorship, over successive days', () => {
+    const days = Array.from({ length: 7 }, (_, d) => queriesFor(3, new Date(Date.UTC(2026, 11, 1 + d))));
+    expect(days.every(q => new Set(q).size === 3)).toBe(true);
+    expect(new Set(days.flat()).size).toBe(7);
+    expect(days.flat().some(q => /visa sponsorship/.test(q))).toBe(true);
   });
 });

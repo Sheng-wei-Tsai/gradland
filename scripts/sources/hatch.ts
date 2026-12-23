@@ -6,7 +6,7 @@
  */
 
 import { load as cheerioLoad } from 'cheerio';
-import { fetchJSON, isAULocation, isITJob, type RawSourceJob } from './types';
+import { fetchJSON, isAULocation, isITJob, noteSource, type RawSourceJob } from './types';
 
 const API_URL  = 'https://app.hatch.team/api/jobs?function=Engineering&location=Australia';
 const HTML_URL = 'https://app.hatch.team/jobs?function=Engineering';
@@ -53,7 +53,7 @@ async function tryHtml(): Promise<RawSourceJob[]> {
     signal:  AbortSignal.timeout(15000),
     headers: { 'User-Agent': 'Mozilla/5.0 (compatible; GradlandAU/1.0)' },
   });
-  if (!res.ok) return [];
+  if (!res.ok) { noteSource('hatch', `page HTTP ${res.status}`); return []; }
   const html = await res.text();
   // Try to pull a JSON island that Hatch may inline.
   const match = html.match(/<script[^>]+id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/);
@@ -67,7 +67,8 @@ async function tryHtml(): Promise<RawSourceJob[]> {
       return jobs.map(normalizeJob).filter((j): j is RawSourceJob => j !== null);
     } catch { /* fall through to no-op */ }
   }
-  // Last resort: nothing structured to extract; surface zero.
+  // Last resort: nothing structured to extract; surface zero and say so.
+  noteSource('hatch', 'API and page returned no job data');
   cheerioLoad(html); // keep import used to avoid pruning
   return [];
 }

@@ -4,11 +4,14 @@
  * Needs ADZUNA_APP_ID + ADZUNA_APP_KEY (free). Display terms: keep
  * redirect_url as the apply link and credit "Jobs by Adzuna" on the page.
  *
+ * The API only returns a snippet (about 500 characters) of each ad, so work-rights
+ * wording further down is never seen; full text comes from the employer boards.
+ *
  * Pulls the IT category, newest first, last 14 days. ADZUNA_MAX_PAGES caps
  * calls per run (default 15 × 50 results) to stay inside the free quota.
  */
 
-import { fetchJSON, sleep, type RawSourceJob } from './types';
+import { fetchJSON, noteSource, sleep, type RawSourceJob } from './types';
 import { stripHtml } from '../../lib/jobs/classify';
 
 interface AdzunaHit {
@@ -31,7 +34,7 @@ const strip = (s: string | undefined) => stripHtml(s);
 export async function scrapeAdzuna(): Promise<RawSourceJob[]> {
   const appId = process.env.ADZUNA_APP_ID, appKey = process.env.ADZUNA_APP_KEY;
   if (!appId || !appKey) {
-    console.warn('  Adzuna: ADZUNA_APP_ID / ADZUNA_APP_KEY not set — skipping');
+    noteSource('adzuna', 'ADZUNA_APP_ID / ADZUNA_APP_KEY not set — skipped');
     return [];
   }
   const maxPages = Math.max(1, Math.min(40, Number(process.env.ADZUNA_MAX_PAGES) || 15));

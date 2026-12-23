@@ -12,7 +12,7 @@
  */
 
 import { existsSync, readFileSync } from 'fs';
-import { fetchJSON, isAULocation, isITJob, sleep, type RawSourceJob } from './types';
+import { australianLocation, fetchJSON, isITJob, sleep, type RawSourceJob } from './types';
 
 interface BreezySlug { slug: string; company: string; }
 
@@ -58,7 +58,8 @@ async function fetchBoard(s: BreezySlug): Promise<RawSourceJob[]> {
       if (!j.name || !isITJob(j.name)) continue;
       const loc    = jobLocation(j);
       const remote = j.location?.is_remote === true;
-      if (!isAULocation(loc) && !remote) continue;
+      const location = australianLocation([loc], remote);
+      if (!location) continue;
       const externalId = j.id ?? j.friendly_id ?? j.name;
       const url = j.url ?? `https://${s.slug}.breezy.hr/p/${j.friendly_id ?? j.id ?? ''}`;
       out.push({
@@ -66,7 +67,7 @@ async function fetchBoard(s: BreezySlug): Promise<RawSourceJob[]> {
         externalId,
         title:      j.name,
         company:    s.company,
-        location:   isAULocation(loc) ? loc : (remote ? 'Remote (AU)' : 'Australia'),
+        location,
         url,
         created:    j.published_date ?? null,
       });
