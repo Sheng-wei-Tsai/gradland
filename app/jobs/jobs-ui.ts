@@ -118,7 +118,7 @@ export const QUICK_SEARCHES = [
 ];
 
 /** Query string for /api/jobs. Only non-default values are sent. */
-export function buildJobsParams(f: JobFilters, page: number): URLSearchParams {
+export function buildJobsParams(f: JobFilters, page: number, since: string | null = null): URLSearchParams {
   const p = new URLSearchParams();
   if (f.q.trim())          p.set('q', f.q.trim().replace(/\s*\/\s*/g, ' '));
   if (f.location !== 'all') p.set('location', f.location);
@@ -129,6 +129,7 @@ export function buildJobsParams(f: JobFilters, page: number): URLSearchParams {
   if (f.posted)            p.set('posted', String(f.posted));
   if (f.salaryMin)         p.set('salary_min', String(f.salaryMin));
   if (f.sort !== 'newest') p.set('sort', f.sort);
+  if (since)               p.set('since', since);
   if (page > 1)            p.set('page', String(page));
   return p;
 }

@@ -2731,6 +2731,7 @@ body::before { display: none; }
   [data-theme="dark"] .coast-links a:first-child:hover { color: var(--coast-ink); }
 }
 .coast-links a:first-child:active { transform: scale(.97); }
+.coast-links a:last-child { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .3em; }
 .coast-links span, .home-more span, .sample-switch span { font-size: 1.28em; line-height: 1; }
 .home-stats {
   list-style: none; margin: 0; display: flex; gap: .6rem 2.6rem; align-items: center;
@@ -2762,7 +2763,8 @@ body::before { display: none; }
 .home-sample h3 { margin: 1rem 0 .5rem; font-size: 1.4rem; }
 .home-sample p { margin: .2rem 0 0; line-height: 1.5; color: var(--text-secondary); }
 .home-sample > div { background: var(--cream); padding: 1rem 1.25rem; border-radius: 1rem; margin-block: 1.25rem; font-size: .96rem; }
-.home-sample a, .coast-links a:last-child:hover { text-decoration: underline; text-underline-offset: .25em; }
+.home-sample a { text-decoration: underline; text-underline-offset: .25em; }
+.coast-links a:last-child:hover { color: var(--jade); }
 .home-more { display: grid; grid-template-columns: repeat(3, 1fr); gap: .75rem; border-block: var(--panel-border); padding-block: 1rem; }
 @media (max-width: 640px) {
   .coast-hero { display: flex; flex-direction: column-reverse; }
@@ -2904,6 +2906,7 @@ article.prose table { display: block; overflow-x: auto; }
 .overview-heading { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.25rem; }
 .overview-heading img { flex: none; }
 .overview-heading p { color: var(--text-secondary); margin-top: .35rem; }
+.overview-heading a { font-size: .9rem; }
 .overview-heading .postcard { margin-left: auto; width: 25%; }
 .overview-line {
   display: flex;
@@ -2946,6 +2949,30 @@ article.prose table { display: block; overflow-x: auto; }
 .checklist-step.next strong { font: 600 1.12rem var(--font-lora), serif; }
 .checklist-step.next span:last-child { background: var(--ink); color: var(--cream); padding: .7rem .9rem; border-radius: 2rem; }
 .checklist-step.done, .checklist-step.done strong { color: var(--text-muted); }
+.overview-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  margin-bottom: 2rem;
+  border-radius: 1rem;
+  background: var(--tint);
+}
+.overview-next p { margin: .35rem 0 0; color: var(--text-secondary); font-size: .92rem; line-height: 1.5; }
+.dashboard-overview .overview-next h2 { margin-top: .15rem; font-size: 1.35rem; overflow-wrap: anywhere; }
+.dashboard-overview .overview-next a {
+  flex: none;
+  background: var(--ink);
+  color: var(--cream);
+  padding: .5rem 1.15rem;
+  border-radius: 2rem;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.dashboard-overview .overview-next a:active { transform: scale(.97); }
+#job-tracker { scroll-margin-top: 6rem; }
+.dashboard-overview .overview-more { display: flex; width: 100%; margin-top: .8rem; border: 1px solid var(--parchment); }
+.dashboard-overview .checklist-wrapper { margin-top: 2.5rem; }
 .overview-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -2979,7 +3006,9 @@ article.prose table { display: block; overflow-x: auto; }
   .dashboard-overview { padding: 1.25rem 1rem; }
   .overview-heading { gap: .6rem; margin-bottom: .75rem; }
   .overview-heading .postcard { width: 21%; }
+  .overview-next { flex-direction: column; align-items: stretch; margin-bottom: 1.5rem; }
   .overview-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .overview-stats div { padding: .7rem; }
   .overview-score { display: block; }
   .dashboard-tabs button { font-size: clamp(.75rem, 3.4vw, .88rem); padding: 0 .25rem; }
   .dashboard-overview .checklist-step { gap: .5rem; padding: .8rem 0; }
@@ -3088,6 +3117,13 @@ article.githot-issue blockquote:has(> ol:only-child) {
   }
 }
 
+/* "N added since your last visit" under the result count */
+.jobs-new { display: flex; flex-wrap: wrap; align-items: center; column-gap: .6rem; min-height: 44px; margin: 0; color: var(--text-secondary); }
+.jobs-new button {
+  min-height: 44px; padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--jade); font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: .25em;
+}
+
 /* Job outcomes: confirmed applications, work-rights notes, saved-search tracker */
 .job-rights-note,
 .job-legacy-note,
@@ -3150,6 +3186,22 @@ article.githot-issue blockquote:has(> ol:only-child) {
   gap: 0.5rem;
   align-items: center;
 }
+/* Signed-in home: applications first, roadmap folded away */
+.hero-applications {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem;
+  padding: .9rem 0; margin-bottom: 1.25rem; border-block: var(--panel-border);
+}
+.hero-applications dl { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; margin: 0; }
+.hero-applications dl div { display: flex; flex-direction: column-reverse; }
+.hero-applications dt { font-size: .8rem; color: var(--text-secondary); }
+.hero-applications dd { margin: 0; font: 600 1.45rem/1.2 var(--font-lora), serif; color: var(--ink); }
+.hero-applications a { display: inline-flex; align-items: center; min-height: 44px; color: var(--jade); font-weight: 600; font-size: .9rem; text-decoration: none; }
+.hero-applications a:hover { text-decoration: underline; text-underline-offset: .2em; }
+.hero-roadmap { margin-top: 1.5rem; }
+.hero-roadmap summary { display: flex; align-items: center; min-height: 44px; cursor: pointer; color: var(--text-secondary); font-weight: 600; font-size: .88rem; }
+.hero-roadmap summary::before { content: "+"; margin-right: .5rem; color: var(--jade); }
+.hero-roadmap[open] summary::before { content: "−"; }
+
 .hero-skip-blocker {
   background: none;
   border: none;
@@ -3323,6 +3375,12 @@ article.githot-issue blockquote:has(> ol:only-child) {
 }
 
 /* ── Australian market pages ── */
+.salary-thresholds { max-width: 600px; margin-bottom: 1.5rem; padding: 1.2rem; border-radius: 1rem; background: var(--tint); }
+.salary-thresholds h3 { margin: 0 0 .8rem; font-size: 1.05rem; line-height: 1.35; }
+.salary-thresholds dl { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin: 0 0 .8rem; }
+.salary-thresholds dt { font-size: .84rem; color: var(--text-secondary); }
+.salary-thresholds dd { margin: .15rem 0 0; font: 600 1.5rem var(--font-lora), serif; color: var(--ink); }
+.salary-thresholds p { margin: .4rem 0 0; font-size: .86rem; line-height: 1.55; color: var(--text-secondary); }
 .insights-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 2rem; }
 .insights-tabs a {
   display: inline-flex; align-items: center; min-height: 44px; padding: 0 1rem; border-radius: 1.5rem;

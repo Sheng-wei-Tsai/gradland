@@ -2,8 +2,9 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
+/* Career and visa reading comes first. AI and developer news stays one tap away. */
 const TABS = [
-  { href: '/posts',            label: 'All' },
+  { href: '/posts',            label: 'Career and visas' },
   { href: '/posts/career-edge', label: 'Career edge' },
   { href: '/posts/visa-news',  label: 'Visa news' },
   { href: '/posts/blog',       label: 'Blog'  },
@@ -11,6 +12,7 @@ const TABS = [
   { href: '/posts/research',   label: 'Research' },
   { href: '/posts/githot',     label: 'GitHub trending' },
   { href: '/posts/ai-news',    label: 'AI news' },
+  { href: '/posts/all',        label: 'Everything' },
 ];
 
 export default function PostsTabs({ counts }: { counts: Record<string, number> }) {

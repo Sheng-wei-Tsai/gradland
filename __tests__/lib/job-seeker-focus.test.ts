@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { join } from 'node:path';
 import sitemap from '@/app/sitemap';
+import { resolveInsightsTab } from '@/lib/au-insights-tabs';
 import { assessOffer } from '@/app/au-insights/salary-checker/assess';
 
 const ROOT = process.cwd();
@@ -15,7 +16,7 @@ function sourceFiles(dir: string): string[] {
   });
 }
 
-/** Files that failed the December 2026 audit. Kept for the founder's decision, but nothing may show them. */
+/** Failed the December 2026 audit, or had no page using them. Deleted on the founder's decision (D1, D6). */
 const RETIRED = [
   'app/au-insights/CompanyTiers.tsx',
   'app/au-insights/ITEcosystem.tsx',
@@ -27,24 +28,32 @@ const RETIRED = [
   'app/au-insights/CompanyCompare.tsx',
   'app/au-insights/VisaNews.tsx',
   'app/au-insights/DigitalPulseCard.tsx',
+  'app/au-insights/data/digital-pulse.ts',
+  'components/BlogHub.tsx',
+  'components/BoulderingGame.tsx',
+  'components/BoulderingSection.tsx',
+  'components/TomLizardScene.tsx',
+  'components/TomLizardSceneClient.tsx',
+  'components/PostHeatmap.tsx',
+  'components/petcho/PetchoSection.tsx',
 ];
 
-function importsOf(rel: string): string[] {
-  const specs = [...read(rel).matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map(m => m[1]);
-  return specs.flatMap(spec => {
-    if (!spec.startsWith('.') && !spec.startsWith('@/')) return [];
-    const base = spec.startsWith('@/') ? join(ROOT, spec.slice(2)) : resolve(ROOT, dirname(rel), spec);
-    return [`${base}.tsx`, `${base}.ts`].filter(existsSync).map(p => p.slice(ROOT.length + 1));
+const live = ['app', 'components', 'lib'].flatMap(sourceFiles);
+
+describe('retired components', () => {
+  it('stay deleted', () => {
+    expect(RETIRED.filter(f => existsSync(join(ROOT, f)))).toEqual([]);
   });
-}
 
-const files = ['app', 'components', 'lib'].flatMap(sourceFiles);
-const live = files.filter(f => !RETIRED.includes(f));
+  it('are not referenced by any live file', () => {
+    const names = RETIRED.map(f => f.split('/').pop()!.replace(/\.tsx?$/, ''));
+    const reference = new RegExp(`['"][^'"]*/(?:${names.join('|')})['"]`);
+    expect(live.filter(f => reference.test(read(f)))).toEqual([]);
+  });
 
-describe('retired market tabs', () => {
-  it('are not imported by any live file', () => {
-    const importers = live.filter(f => importsOf(f).some(dep => RETIRED.includes(dep)));
-    expect(importers).toEqual([]);
+  it('keep their old ?tab= links working', () => {
+    for (const tab of ['tiers', 'ecosystem', 'guide', 'skillmap', 'compare']) expect(resolveInsightsTab(tab)).toBe('market');
+    for (const tab of ['sponsorship', 'visa-news']) expect(resolveInsightsTab(tab)).toBe('visa');
   });
 });
 
@@ -53,6 +62,8 @@ describe('claims the audit could not support', () => {
     ['the pre-July-2026 482 charge', /3,115/],
     ['the wrong salary guide credit', /Think (?:&|&amp;|and) Grow/],
     ['11% super', /\b11% (?:employer|\(2024\))|superannuation \(11%\)/i],
+    ['rough salary bands as a published guide', /published (?:Australian )?(?:tech )?salary guide/i],
+    ['a salary check as proof of visa eligibility', /Sponsorship-eligible|Visa-pathway safe|faster processing/],
     ['a sponsor volume ranking', /482 (?:visa )?sponsorship volume|by 482 volume/i],
   ])('no live file repeats %s', (_what, re) => {
     expect(live.filter(f => re.test(read(f)))).toEqual([]);

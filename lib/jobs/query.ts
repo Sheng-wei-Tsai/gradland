@@ -21,16 +21,26 @@ export interface JobsQuery {
   rights:    JobsRights;
   postedDays: number | null;
   salaryMin: number | null;
+  /** Only jobs Gradland first saw after this time (ISO). */
+  since:     string | null;
   sort:      JobsSort;
   page:      number;
 }
 
 export const PAGE_SIZE = 25;
 export const MAX_PAGE  = 40;
+export const SINCE_MAX_DAYS = 90;
 export const POSTED_OPTIONS = [1, 3, 7, 14, 30] as const;
 
 const TYPES: JobsType[]   = ['any', 'full-time', 'contract', 'part-time', 'internship'];
 const RIGHTS: JobsRights[] = ['any', 'visa', 'sponsor', 'unspecified'];
+
+function parseSince(raw: string | null, now = Date.now()): string | null {
+  if (!raw || raw.length > 30) return null;
+  const t = Date.parse(raw);
+  if (Number.isNaN(t) || t > now || now - t > SINCE_MAX_DAYS * 86_400_000) return null;
+  return new Date(t).toISOString();
+}
 
 export function parseJobsQuery(sp: URLSearchParams): JobsQuery {
   const q = (sp.get('q') ?? sp.get('keywords') ?? '')
@@ -62,6 +72,7 @@ export function parseJobsQuery(sp: URLSearchParams): JobsQuery {
     rights:     (RIGHTS as string[]).includes(sp.get('rights') ?? '') ? sp.get('rights') as JobsRights : 'any',
     postedDays: (POSTED_OPTIONS as readonly number[]).includes(posted) ? posted : null,
     salaryMin:  Number.isFinite(salary) && salary >= 20_000 && salary <= 1_000_000 ? Math.round(salary) : null,
+    since:      parseSince(sp.get('since')),
     sort:       sp.get('sort') === 'salary' ? 'salary' : 'newest',
     page:       Number.isInteger(page) && page >= 1 ? Math.min(page, MAX_PAGE) : 1,
   };
@@ -98,4 +109,6 @@ export interface JobsResponse {
   pageSize:    number;
   hasMore:     boolean;
   lastUpdated: string | null;
+  /** The `since` filter that was applied. Null when absent or rejected, so `total` is never mistaken for a count of new jobs. */
+  since:       string | null;
 }

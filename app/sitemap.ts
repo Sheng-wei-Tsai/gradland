@@ -19,6 +19,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: BASE_URL,                      lastModified: now, priority: 1.0 },
     { url: `${BASE_URL}/about`,           lastModified: now, priority: 0.9 },
     { url: `${BASE_URL}/posts`,           lastModified: now, priority: 0.9 },
+    { url: `${BASE_URL}/posts/all`,       lastModified: now, priority: 0.6 },
     { url: `${BASE_URL}/posts/blog`,      lastModified: now, priority: 0.8 },
     { url: `${BASE_URL}/posts/research`,  lastModified: now, priority: 0.7 },
     { url: `${BASE_URL}/posts/githot`,    lastModified: now, priority: 0.7 },

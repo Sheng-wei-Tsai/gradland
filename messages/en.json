@@ -74,7 +74,7 @@
     "insights_careerEdge": "Career edge",
     "insights_careerEdge_desc": "Career articles for AU tech job seekers",
     "insights_allPosts": "The journal",
-    "insights_allPosts_desc": "Every article, including AI and dev news",
+    "insights_allPosts_desc": "Career and visa articles first",
     "insights_grads": "Graduate programs",
     "insights_grads_desc": "Employer links and past opening months",
     "insights_visaNews": "Visa news",
@@ -91,6 +91,8 @@
   "cta": {
     "startForFree": "Start for free →",
     "browseJobs": "Browse Jobs",
+    "browseAuJobs": "Browse AU IT jobs",
+    "saveProgress": "Sign up free to save your progress",
     "browseAllJobs": "All posts →",
     "upgradeToPro": "Upgrade to Pro",
     "tryAgain": "Try again",
