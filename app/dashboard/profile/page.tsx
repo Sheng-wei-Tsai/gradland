@@ -239,7 +239,16 @@ export default function ProfilePage() {
 
         <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--parchment)', display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
           <Stat label="Member since" value={memberSince || '—'} />
-          <Stat label="Auth provider" value={user.app_metadata?.provider === 'google' ? 'Google' : 'Email'} />
+          <Stat
+            label="Auth provider"
+            value={
+              user.app_metadata?.provider === 'github'
+                ? 'GitHub'
+                : user.app_metadata?.provider === 'google'
+                  ? 'Google'
+                  : 'Email'
+            }
+          />
         </div>
       </div>
 
