@@ -32,23 +32,23 @@ export interface NavSection {
 }
 
 /* ── Tools mega-menu ─────────────────────────────────────────────────── */
-/* Job-to-be-done labels (verbs), not taxonomy nouns (Resume Analyser) */
+/* Job-to-be-done labels (verbs), not taxonomy nouns (Resume Analyser).
+   /jobs is a direct tab in Header, so it is not repeated here. Keep each list
+   short: a link earns its place by helping someone find a suitable role or
+   understand the Australian market. Everything else is reached from the
+   landing page of its section. */
 
 export const TOOLS_LAND: NavItem[] = [
   { href: '/dashboard/resume-analyser', tKey: 'tools_resume',      tDesc: 'tools_resume_desc',      icon: 'resume'        },
-  { href: '/cover-letter',   tKey: 'tools_coverLetter', tDesc: 'tools_coverLetter_desc', icon: 'pencil-letter' },
-  { href: '/interview-prep', tKey: 'tools_interview',   tDesc: 'tools_interview_desc',   icon: 'target'        },
-  { href: '/network',        tKey: 'tools_network',     tDesc: 'tools_network_desc',     icon: 'wave'          },
-  { href: '/jobs',           tKey: 'tools_jobs',        tDesc: 'tools_jobs_desc',        icon: 'briefcase'     },
-  { href: '/learn',          tKey: 'tools_learn',       tDesc: 'tools_learn_desc',       icon: 'books'         },
-  { href: '/learn/claude-skills', tKey: 'tools_claudeSkills', tDesc: 'tools_claudeSkills_desc', icon: 'sparkles', isNew: true },
+  { href: '/cover-letter',              tKey: 'tools_coverLetter', tDesc: 'tools_coverLetter_desc', icon: 'pencil-letter' },
+  { href: '/interview-prep',            tKey: 'tools_interview',   tDesc: 'tools_interview_desc',   icon: 'target'        },
+  { href: '/learn',                     tKey: 'tools_learn',       tDesc: 'tools_learn_desc',       icon: 'books'         },
+  { href: '/network',                   tKey: 'tools_network',     tDesc: 'tools_network_desc',     icon: 'wave'          },
 ];
 
 export const TOOLS_TRACK: NavItem[] = [
-  { href: '/dashboard',                tKey: 'tools_dashboard', tDesc: 'tools_dashboard_desc', icon: 'chart'    },
-  { href: '/dashboard/visa-tracker',   tKey: 'tools_visa',      tDesc: 'tools_visa_desc',      icon: 'passport' },
-  { href: '/au-insights?tab=salary',   tKey: 'tools_salary',    tDesc: 'tools_salary_desc',    icon: 'coin'     },
-  { href: '/au-insights?tab=skillmap', tKey: 'tools_skills',    tDesc: 'tools_skills_desc',    icon: 'map'      },
+  { href: '/dashboard',              tKey: 'tools_dashboard', tDesc: 'tools_dashboard_desc', icon: 'chart'    },
+  { href: '/dashboard/visa-tracker', tKey: 'tools_visa',      tDesc: 'tools_visa_desc',      icon: 'passport' },
 ];
 
 export const TOOLS_MENU: { land: NavSection; track: NavSection } = {
@@ -56,29 +56,25 @@ export const TOOLS_MENU: { land: NavSection; track: NavSection } = {
   track: { tKey: 'tools_stayOnTrack',  items: TOOLS_TRACK },
 };
 
-/* ── Insights mega-menu ──────────────────────────────────────────────── */
-
-export const INSIGHTS_CONTENT: NavItem[] = [
-  { href: '/posts/career-edge', tKey: 'insights_careerEdge', tDesc: 'insights_careerEdge_desc', icon: 'target',    isDaily: true },
-  { href: '/posts/claude-code', tKey: 'insights_claudeCode', tDesc: 'insights_claudeCode_desc', icon: 'newspaper', isDaily: true },
-  { href: '/posts/blog',        tKey: 'insights_blog',       tDesc: 'insights_blog_desc',       icon: 'brush'    },
-  { href: '/posts/ai-news',     tKey: 'insights_aiNews',     tDesc: 'insights_aiNews_desc',     icon: 'newspaper' },
-  { href: '/digest',            tKey: 'insights_digest',     tDesc: 'insights_digest_desc',     icon: 'newspaper' },
-  { href: '/posts/githot',      tKey: 'insights_githot',     tDesc: 'insights_githot_desc',     icon: 'fire'      },
-  { href: '/posts',             tKey: 'insights_allPosts',   tDesc: 'insights_allPosts_desc',   icon: 'books'    },
-];
+/* ── AU market mega-menu ─────────────────────────────────────────────── */
+/* Tab ids must exist in lib/au-insights-tabs.ts (nav.test.ts checks). */
 
 export const INSIGHTS_MARKET: NavItem[] = [
-  { href: '/au-insights',                  tKey: 'insights_companyTiers', tDesc: 'insights_companyTiers_desc', icon: 'trophy'   },
-  { href: '/au-insights?tab=sponsorship',  tKey: 'insights_visaSponsors', tDesc: 'insights_visaSponsors_desc', icon: 'passport' },
-  { href: '/au-insights?tab=gradprograms', tKey: 'insights_grads',        tDesc: 'insights_grads_desc',        icon: 'cap'      },
-  { href: '/posts/visa-news',              tKey: 'insights_visaNews',     tDesc: 'insights_visaNews_desc',     icon: 'plane'    },
-  { href: '/au-insights?tab=ecosystem',    tKey: 'insights_ecosystem',    tDesc: 'insights_ecosystem_desc',    icon: 'chart'    },
+  { href: '/au-insights',                  tKey: 'insights_market_reality', tDesc: 'insights_market_reality_desc', icon: 'chart'    },
+  { href: '/au-insights?tab=visa',         tKey: 'insights_workRights',     tDesc: 'insights_workRights_desc',     icon: 'passport' },
+  { href: '/au-insights?tab=salary',       tKey: 'insights_salary',         tDesc: 'insights_salary_desc',         icon: 'coin'     },
+  { href: '/au-insights?tab=gradprograms', tKey: 'insights_grads',          tDesc: 'insights_grads_desc',          icon: 'cap'      },
 ];
 
-export const INSIGHTS_MENU: { content: NavSection; market: NavSection } = {
-  content: { tKey: 'insights_content', items: INSIGHTS_CONTENT },
+export const INSIGHTS_CONTENT: NavItem[] = [
+  { href: '/posts/career-edge', tKey: 'insights_careerEdge', tDesc: 'insights_careerEdge_desc', icon: 'target' },
+  { href: '/posts/visa-news',   tKey: 'insights_visaNews',   tDesc: 'insights_visaNews_desc',   icon: 'plane'  },
+  { href: '/posts',             tKey: 'insights_allPosts',   tDesc: 'insights_allPosts_desc',   icon: 'books'  },
+];
+
+export const INSIGHTS_MENU: { market: NavSection; content: NavSection } = {
   market:  { tKey: 'insights_market',  items: INSIGHTS_MARKET  },
+  content: { tKey: 'insights_content', items: INSIGHTS_CONTENT },
 };
 
 /* ── Account / signed-in popover ─────────────────────────────────────── */
@@ -93,4 +89,4 @@ export const ACCOUNT_LINKS: NavItem[] = [
 /* ── Helpers ─────────────────────────────────────────────────────────── */
 
 export const ALL_TOOLS_HREFS    = [...TOOLS_LAND, ...TOOLS_TRACK].map(i => i.href);
-export const ALL_INSIGHTS_HREFS = [...INSIGHTS_CONTENT, ...INSIGHTS_MARKET].map(i => i.href);
+export const ALL_INSIGHTS_HREFS = [...INSIGHTS_MARKET, ...INSIGHTS_CONTENT].map(i => i.href);

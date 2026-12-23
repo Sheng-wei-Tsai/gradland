@@ -24,15 +24,25 @@ describe('Coastal interface', () => {
   });
 
   it('keeps a real route for each example without presenting missing statistics as zero', () => {
-    render(<PublicHero memberCount={0} contentCount={60} resumeCount={0} />);
+    render(<PublicHero memberCount={0} resumeCount={0} />);
     expect(screen.queryByText(/resumes analysed/)).toBeNull();
-    expect(screen.getByRole('link', { name: /Open Resume/ })).toHaveAttribute('href', '/dashboard/resume-analyser');
-    fireEvent.click(screen.getByRole('button', { name: /Job search/ }));
+    // Job search is the example people see first.
     expect(screen.getByRole('link', { name: /Open Job/ })).toHaveAttribute('href', '/jobs');
     fireEvent.change(screen.getByLabelText('Job location'), { target: { value: 'QLD' } });
     expect(screen.getByRole('link', { name: /Open Job/ })).toHaveAttribute('href', '/jobs?location=QLD');
+    fireEvent.click(screen.getByRole('button', { name: /Resume analyser/ }));
+    expect(screen.getByRole('link', { name: /Open Resume/ })).toHaveAttribute('href', '/dashboard/resume-analyser');
+    expect(screen.getByText(/Built a booking app/)).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: /Interview prep/ }));
     expect(screen.getByRole('link', { name: /Open Interview/ })).toHaveAttribute('href', '/interview-prep');
+  });
+
+  it('leads to the market and work rights pages, not to the journal', () => {
+    render(<PublicHero memberCount={0} resumeCount={0} />);
+    const hrefs = screen.getAllByRole('link').map(a => a.getAttribute('href'));
+    expect(hrefs).toContain('/au-insights');
+    expect(hrefs).toContain('/au-insights?tab=visa');
+    expect(hrefs).not.toContain('/posts');
   });
 
   it('respects saved filters unless a supported location was chosen', () => {

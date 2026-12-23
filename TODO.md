@@ -1,6 +1,6 @@
 # TODO — Gradland Feature Backlog
 
-**Last updated:** 2026-12-19
+**Last updated:** 2026-12-23
 **Product vision:** The definitive career platform for international IT graduates entering the Australian job market.
 **Single source of truth for:** what is done, what is next, and why.
 
@@ -8,6 +8,9 @@
 > Before building anything, add it here first (AGENTS.md §16). After shipping, mark ✅ Done and date it.
 
 ---
+
+- [x] Job-seeker focus, wave 1 ✅ 2026-12-23 (not committed yet) · Cut the site back to two jobs: find a suitable role, and understand the real AU IT market. Why: 23 menu links and 11 market tabs bury the core path, and several tabs show unsourced or contradictory claims (company tier rankings, invented sponsor volumes, 11% super, old 482 fees). Shorten navigation and footer, keep only evidence-backed market tabs with old `?tab=` links still resolving, correct salary, visa and graduate program copy, and move AI/dev news behind career content. Nothing is hard deleted; items needing a founder decision are listed in `docs/audits/2026-12-23-job-seeker-focus-plan.md`. Files: `lib/nav.ts`, `components/{Header,Footer,PublicHero,PersonalisedHero,SocialProof,PostsTabs}.tsx`, `messages/`, `app/page.tsx`, `app/au-insights/`, `app/dashboard/visa-tracker/`, `app/learn/`, `app/interview-prep/`, `app/sitemap.ts`, `__tests__/`.
+- [ ] Job-seeker focus, wave 2 · Tickets T1 to T12 with file owners and agents in section C of `docs/audits/2026-12-23-job-seeker-focus-plan.md`. Start with T2 (traceable salary data) and T5 (official 482/485 facts), because those figures affect people's money and visas.
 
 - [ ] Trust & Reliability Hardening · Make Australian IT job search measurable and safe. Correct the 2026-12-21 job outcomes audit, redesign networking, hiring journeys and private tracking. Files in app/{api,jobs,network,dashboard,interview-prep,au-insights}, components, lib, supabase and __tests__.
 

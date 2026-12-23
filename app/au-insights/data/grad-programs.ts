@@ -1,23 +1,12 @@
 /**
- * AU IT Graduate Program data — 2026 intake cycle
+ * AU IT graduate programs.
  *
- * Application windows sourced from official company careers pages.
- * Update annually each July for tech companies, March for bank programs.
- *
- * Sources:
- * - Atlassian: atlassian.com/company/careers/early-careers
- * - Canva:     lifeatcanva.com/en/graduates
- * - Google:    careers.google.com/students/
- * - Amazon:    amazon.jobs/content/en/teams/university-programs
- * - CBA:       commbank.com.au/about-us/careers/graduate-program.html
- * - Accenture: accenture.com/au-en/careers/local/graduate-program
- * - Deloitte:  deloitte.com/au/en/pages/careers/articles/graduate-program.html
- * - IBM:       ibm.com/au-en/employment/students.html
- * - Optiver:   optiver.com/working-at-optiver/career-opportunities/
- * - TCS:       tcs.com/careers/tcs-nqt
- * - Westpac:   westpac.com.au/about-westpac/careers/graduates/
- * - ANZ:       anz.com.au/about-us/careers/graduates/
- * - NAB:       nab.com.au/about-us/careers/students-graduates
+ * Application windows, requirements, headcounts and salaries are unverified
+ * notes for the 2026 round, entered without a per-row source or check date. The
+ * page shows only the window and the work rights note, both marked as
+ * unconfirmed. Do not present a program as open, or as a visa sponsor, from
+ * this file. On 23 December 2026 six of the thirteen links returned 404 and
+ * were replaced with pages that load.
  */
 
 export type ProgramStatus = 'open' | 'closing-soon' | 'closed' | 'not-yet-open' | 'rolling';
@@ -49,27 +38,17 @@ export interface GradProgram {
   notes: string;
 }
 
-// Helper: compute status from dates relative to today
-export function computeStatus(prog: GradProgram): ProgramStatus {
-  if (prog.applicationWindow.status === 'rolling') return 'rolling';
-  const now = Date.now();
-  const opens = prog.applicationWindow.opensDate ? new Date(prog.applicationWindow.opensDate).getTime() : null;
-  const closes = prog.applicationWindow.closesDate ? new Date(prog.applicationWindow.closesDate).getTime() : null;
-
-  if (closes && now > closes) return 'closed';
-  if (opens && now < opens) return 'not-yet-open';
-  if (closes) {
-    const daysLeft = (closes - now) / 86400000;
-    if (daysLeft <= 14) return 'closing-soon';
-    return 'open';
-  }
-  return prog.applicationWindow.status;
+/** "Estimated March to May 2026" for a recorded window. Never says whether a program is open now. */
+export function lastRound({ applicationWindow: { opensDate, closesDate } }: GradProgram): string {
+  if (!opensDate || !closesDate) return 'No fixed dates in our notes';
+  const month = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString('en-AU', { month: 'long', timeZone: 'UTC' });
+  return `Estimated ${month(opensDate)} to ${month(closesDate)} ${closesDate.slice(0, 4)}`;
 }
 
-export function daysUntilClose(prog: GradProgram): number | null {
-  if (!prog.applicationWindow.closesDate) return null;
-  const diff = new Date(prog.applicationWindow.closesDate).getTime() - Date.now();
-  return Math.ceil(diff / 86400000);
+/** The work rights line from our notes, or a prompt to ask when there is none. */
+export function workRightsNote({ requirements }: GradProgram): string {
+  const rule = requirements.find(r => /citizen|\bPR\b|work (?:rights|authorisation)|visa/i.test(r));
+  return rule ? `${rule}. Confirm with the employer.` : 'Not in our notes. Ask the employer.';
 }
 
 export const GRAD_PROGRAMS: GradProgram[] = [
@@ -80,7 +59,7 @@ export const GRAD_PROGRAMS: GradProgram[] = [
     accentColor: '#0052cc',
     program: {
       name: 'Atlassian Graduate Program',
-      url: 'https://www.atlassian.com/company/careers/early-careers',
+      url: 'https://www.atlassian.com/company/careers/earlycareers',
       roles: ['Software Engineer', 'Product Manager', 'Designer', 'Data Analyst'],
       locations: ['Sydney'],
       intakeMonth: 'February 2027',
@@ -107,7 +86,7 @@ export const GRAD_PROGRAMS: GradProgram[] = [
     accentColor: '#8b3dff',
     program: {
       name: 'Canva Graduate Program',
-      url: 'https://lifeatcanva.com/en/',
+      url: 'https://www.canva.com/careers/',
       roles: ['Software Engineer', 'Data Scientist', 'Frontend Engineer', 'ML Engineer'],
       locations: ['Sydney', 'Melbourne'],
       intakeMonth: 'January 2027',
@@ -134,7 +113,7 @@ export const GRAD_PROGRAMS: GradProgram[] = [
     accentColor: '#4285f4',
     program: {
       name: 'Google University Graduate (New Grad SWE)',
-      url: 'https://careers.google.com/students/',
+      url: 'https://www.google.com/about/careers/applications/students/',
       roles: ['Software Engineer', 'Site Reliability Engineer', 'Product Manager'],
       locations: ['Sydney', 'Melbourne'],
       intakeMonth: 'January or July 2027',
@@ -161,7 +140,7 @@ export const GRAD_PROGRAMS: GradProgram[] = [
     accentColor: '#ff9900',
     program: {
       name: 'Amazon New Grad SDE / AWS Graduate',
-      url: 'https://www.amazon.jobs/content/en/teams/university-programs',
+      url: 'https://www.amazon.jobs/en/teams/internships-for-students',
       roles: ['SDE (Software Development Engineer)', 'Solutions Architect', 'Data Engineer'],
       locations: ['Sydney', 'Melbourne'],
       intakeMonth: 'Rolling (Jan & Jul intakes)',
@@ -188,7 +167,7 @@ export const GRAD_PROGRAMS: GradProgram[] = [
     accentColor: '#ffd200',
     program: {
       name: 'CBA Technology Graduate Program',
-      url: 'https://www.commbank.com.au/about-us/careers/graduate-program.html',
+      url: 'https://www.commbank.com.au/about-us/careers.html',
       roles: ['Software Engineer', 'Cloud Engineer', 'Data Engineer', 'Cyber Security Analyst', 'DevOps Engineer'],
       locations: ['Sydney', 'Melbourne'],
       intakeMonth: 'February 2027',
@@ -215,7 +194,7 @@ export const GRAD_PROGRAMS: GradProgram[] = [
     accentColor: '#a100ff',
     program: {
       name: 'Accenture Technology Associate Program',
-      url: 'https://www.accenture.com/au-en/careers/local/graduate-program',
+      url: 'https://www.accenture.com/au-en/careers/life-at-accenture/entry-level',
       roles: ['Technology Analyst', 'Cloud Engineer', 'Cyber Security Analyst', 'Business Analyst'],
       locations: ['Sydney', 'Melbourne', 'Brisbane', 'Canberra', 'Perth'],
       intakeMonth: 'February 2027',
@@ -242,7 +221,7 @@ export const GRAD_PROGRAMS: GradProgram[] = [
     accentColor: '#86bc25',
     program: {
       name: 'Deloitte Technology Graduate Program',
-      url: 'https://www2.deloitte.com/au/en/pages/careers/articles/graduate-program.html',
+      url: 'https://www.deloitte.com/au/en/careers/students.html',
       roles: ['Technology Consultant', 'Cloud Engineer', 'Cyber Analyst', 'Business Analyst'],
       locations: ['Sydney', 'Melbourne', 'Brisbane', 'Perth', 'Canberra'],
       intakeMonth: 'February 2027',
@@ -269,7 +248,7 @@ export const GRAD_PROGRAMS: GradProgram[] = [
     accentColor: '#0f62fe',
     program: {
       name: 'IBM Early Professional Program',
-      url: 'https://www.ibm.com/au-en/employment/students.html',
+      url: 'https://www.ibm.com/au-en/careers',
       roles: ['Software Engineer', 'Cloud Architect', 'AI Engineer', 'Cyber Security Consultant'],
       locations: ['Sydney', 'Melbourne', 'Canberra'],
       intakeMonth: 'February 2027',
@@ -296,7 +275,7 @@ export const GRAD_PROGRAMS: GradProgram[] = [
     accentColor: '#e31837',
     program: {
       name: 'Optiver Graduate Software Developer',
-      url: 'https://optiver.com/working-at-optiver/career-opportunities/',
+      url: 'https://www.optiver.com/join-us/jobs/',
       roles: ['Graduate Software Developer', 'Graduate Quantitative Researcher', 'Graduate Trader'],
       locations: ['Sydney'],
       intakeMonth: 'February 2027',
@@ -350,7 +329,7 @@ export const GRAD_PROGRAMS: GradProgram[] = [
     accentColor: '#da1710',
     program: {
       name: 'Westpac Technology Graduate Program',
-      url: 'https://www.westpac.com.au/about-westpac/careers/graduates/',
+      url: 'https://www.westpac.com.au/about-westpac/careers/graduate-program/',
       roles: ['Software Engineer', 'Data Engineer', 'Cloud Engineer', 'Security Analyst'],
       locations: ['Sydney', 'Melbourne'],
       intakeMonth: 'February 2027',
@@ -377,7 +356,7 @@ export const GRAD_PROGRAMS: GradProgram[] = [
     accentColor: '#007dba',
     program: {
       name: 'ANZ Technology Graduate Program',
-      url: 'https://www.anz.com.au/about-us/careers/graduates/',
+      url: 'https://www.anz.com.au/about-us/careers/',
       roles: ['Software Engineer', 'DevOps Engineer', 'Data Engineer', 'Agile Coach'],
       locations: ['Melbourne', 'Sydney'],
       intakeMonth: 'February 2027',

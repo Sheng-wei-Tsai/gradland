@@ -4,25 +4,27 @@ import EIcon, { EIconName } from '@/components/icons/EIcon';
 import LogoMark from '@/components/icons/LogoMark';
 
 const COL_TOOLS: { href: string; label: string; icon: EIconName }[] = [
-  { href: '/jobs',                      label: 'Job Search',       icon: 'briefcase'    },
-  { href: '/dashboard/resume-analyser', label: 'Resume Analyser',  icon: 'resume'       },
-  { href: '/interview-prep',            label: 'Interview Prep',   icon: 'target'       },
+  { href: '/jobs',                      label: 'Job search',       icon: 'briefcase'    },
+  { href: '/dashboard/resume-analyser', label: 'Resume analyser',  icon: 'resume'       },
+  { href: '/interview-prep',            label: 'Interview prep',   icon: 'target'       },
+  { href: '/learn',                     label: 'Learning paths',   icon: 'books'        },
   { href: '/network',                   label: 'Career help',      icon: 'wave'         },
-  { href: '/learn',                     label: 'Learning Paths',   icon: 'books'        },
-  { href: '/au-insights',               label: 'AU Insights',      icon: 'map'          },
   { href: '/dashboard',                 label: 'Dashboard',        icon: 'chart'        },
 ];
 
-const COL_CONTENT: { href: string; label: string; icon: EIconName }[] = [
-  { href: '/posts',          label: 'The journal',   icon: 'brush'        },
-  { href: '/posts/research', label: 'AI Digest',   icon: 'robot'        },
-  { href: '/posts/githot',   label: 'GitHub Hot',  icon: 'fire'         },
-  { href: '/visa-news',      label: 'Visa News',   icon: 'passport'     },
-  { href: '/about',          label: 'About',       icon: 'wave'         },
-  { href: '/pricing',        label: 'Pricing',     icon: 'card'         },
+const COL_MARKET: { href: string; label: string; icon: EIconName }[] = [
+  { href: '/au-insights',                  label: 'Market reality',        icon: 'chart'    },
+  { href: '/au-insights?tab=visa',         label: 'Work rights and visas', icon: 'passport' },
+  { href: '/au-insights?tab=salary',       label: 'Check a salary',        icon: 'coin'     },
+  { href: '/au-insights?tab=gradprograms', label: 'Graduate programs',     icon: 'cap'      },
+  { href: '/posts/visa-news',              label: 'Visa news',             icon: 'plane'    },
+  { href: '/scam-alerts',                  label: 'Scam alerts',           icon: 'scale'    },
 ];
 
-const COL_LEGAL: { href: string; label: string; icon: EIconName }[] = [
+const COL_ABOUT: { href: string; label: string; icon: EIconName }[] = [
+  { href: '/about',   label: 'About',   icon: 'wave'          },
+  { href: '/pricing', label: 'Pricing', icon: 'card'          },
+  { href: '/posts',   label: 'Journal', icon: 'brush'         },
   { href: '/contact', label: 'Contact', icon: 'pencil-letter' },
   { href: '/privacy', label: 'Privacy', icon: 'scale'         },
   { href: '/terms',   label: 'Terms',   icon: 'newspaper'     },
@@ -74,7 +76,7 @@ export default function Footer() {
         <div className="footer-link-grid" style={{ marginBottom: '2rem' }}>
           <div>
             <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: '0.8rem' }}>
-              Career Tools
+              Career tools
             </div>
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
               {COL_TOOLS.map(l => (
@@ -90,10 +92,10 @@ export default function Footer() {
 
           <div>
             <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: '0.8rem' }}>
-              Content
+              Australian market
             </div>
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {COL_CONTENT.map(l => (
+              {COL_MARKET.map(l => (
                 <li key={l.href}>
                   <Link href={l.href} className="footer-nav-link">
                     <EIcon name={l.icon} size={14} style={{ marginRight: '0.4em', opacity: 0.75 }} />
@@ -106,10 +108,10 @@ export default function Footer() {
 
           <div>
             <div style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.09em', marginBottom: '0.8rem' }}>
-              Legal
+              Gradland
             </div>
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              {COL_LEGAL.map(l => (
+              {COL_ABOUT.map(l => (
                 <li key={l.href}>
                   <Link href={l.href} className="footer-nav-link">
                     <EIcon name={l.icon} size={14} style={{ marginRight: '0.4em', opacity: 0.75 }} />

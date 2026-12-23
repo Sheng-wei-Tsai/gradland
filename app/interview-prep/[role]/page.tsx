@@ -12,7 +12,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const role = getRoleById(roleId);
   if (!role) return { title: 'Interview Prep' };
   const title = `${role.title} Interview Prep`;
-  const description = `Practice the 10 most common ${role.title} interview questions with AI feedback. ${role.salaryRange} AUD.`;
+  const description = `Practice the 10 most common ${role.title} interview questions with AI feedback.`;
   const url = `${BASE_URL}/interview-prep/${roleId}`;
   return {
     title,

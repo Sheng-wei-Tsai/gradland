@@ -1344,9 +1344,11 @@ I'm very open to discussing the full package — I want to find something that w
             <div>
               <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', padding: '0.9rem 1rem', background: 'rgba(200,138,20,0.07)', border: '1px solid rgba(200,138,20,0.25)', borderRadius: '10px' }}>
                 <div>
-                  <p style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--gold)', marginBottom: '0.3rem' }}>AU salary benchmark for {role.title}</p>
-                  <p style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--brown-dark)', marginBottom: '0.2rem' }}>{role.salaryRange} base</p>
-                  <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>+ {formatSuperRate()} superannuation on top · quoted exclusive of super</p>
+                  <p style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--gold)', marginBottom: '0.3rem' }}>Know your number first</p>
+                  <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.6, margin: 0 }}>
+                    Find two or three current ads for {role.title} roles in your city that show pay. Check whether each figure includes super ({formatSuperRate()}).{' '}
+                    <Link href="/au-insights?tab=salary" style={{ color: 'var(--terracotta)' }}>Compare your offer</Link>
+                  </p>
                 </div>
               </div>
 

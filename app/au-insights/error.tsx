@@ -22,10 +22,10 @@ export default function AuInsightsError({
     <div style={{ maxWidth: '480px', margin: '0 auto', padding: '6rem 1.5rem 4rem', textAlign: 'center' }}>
       <p style={{ fontSize: '3rem', marginBottom: '1rem' }}>⚠️</p>
       <h2 style={{ fontFamily: "'Lora', serif", fontSize: '1.75rem', fontWeight: 700, color: 'var(--brown-dark)', marginBottom: '0.75rem' }}>
-        AU Insights error
+        Australian IT market
       </h2>
       <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', lineHeight: 1.7, marginBottom: '2rem' }}>
-        Something went wrong loading the AU Insights data. Please try again.
+        Something went wrong loading this page. Please try again.
       </p>
       <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
         <button onClick={reset} style={{

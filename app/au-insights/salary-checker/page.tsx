@@ -1,7 +1,7 @@
 'use client';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { formatSuperRate } from '@/lib/au-facts';
+import SalarySourceNote from './SalarySourceNote';
 
 const SalaryChecker = dynamic(() => import('./SalaryChecker'), { ssr: false });
 
@@ -14,7 +14,7 @@ export default function SalaryCheckerPage() {
           textDecoration: 'none', fontWeight: 600,
           display: 'inline-flex', alignItems: 'center', gap: '0.3rem',
         }}>
-          ← AU Insights
+          ← Australian IT market
         </Link>
       </div>
       <div style={{ paddingTop: '1.5rem', paddingBottom: '2rem' }}>
@@ -23,30 +23,17 @@ export default function SalaryCheckerPage() {
           fontSize: 'clamp(1.7rem, 4vw, 2.4rem)', fontWeight: 700,
           color: 'var(--brown-dark)', lineHeight: 1.15, marginBottom: '0.7rem',
         }}>
-          Is This Salary Fair?
+          Check a salary offer
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.7, maxWidth: '52ch', marginBottom: '0.5rem' }}>
-          Compare your job offer with the ranges in a published Australian tech salary guide,
-          check it against visa salary thresholds, and get a negotiation script you can adapt.
+          Compare your job offer with a rough guide, check it against visa salary thresholds,
+          and get a negotiation message you can adapt.
         </p>
       </div>
 
       <SalaryChecker />
 
-      <div style={{
-        marginTop: '3rem', background: 'var(--warm-white)', border: '1px solid var(--parchment)',
-        borderRadius: '8px', padding: '0.9rem 1rem',
-        fontSize: '0.74rem', color: 'var(--text-muted)', lineHeight: 1.6,
-      }}>
-        <strong>Data sources:</strong> Salary ranges from ACS / Think & Grow Australian Tech Salary Guide 2025
-        as reported by ACS Information Age (ia.acs.org.au). These are 2025 figures and one guide&apos;s view of the market:
-        pay varies by employer and city, and the guide does not publish percentiles.
-        All figures are base salary in AUD — superannuation ({formatSuperRate()}) is additional.
-        Verify current rates on{' '}
-        <a href="https://www.seek.com.au/career-advice/salary-insights" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--terracotta)' }}>
-          SEEK Salary Insights
-        </a>{' '}before negotiating.
-      </div>
+      <SalarySourceNote />
     </div>
   );
 }

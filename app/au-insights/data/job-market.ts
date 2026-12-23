@@ -1,32 +1,24 @@
 /**
- * AU IT Job Market data.
+ * AU IT job market data.
  *
  * Evidence window: published and observed from 2024-01-01 onward
- * (docs/audits/2026-12-21-job-outcomes.md). Vacancy-index rows that mixed
- * a January 2019 base note with a January 2020 series, pre-2024 history,
- * and estimated 2024–2025 values are not shown.
+ * (docs/audits/2026-12-21-job-outcomes.md).
  *
- * Sources used here:
- *  [QILT] 2025 GOS international report, figure 20
- *         https://qilt.edu.au/docs/default-source/default-document-library/2025-gos-international-report.pdf
- *         Observed November 2024–May 2025.
- *
- * Salary guide figures below are retained only for the salary checker.
- * They are not hiring-outcome evidence. Recheck ACS / Think & Grow 2025
- * before quoting them as current market rates.
+ * [QILT] 2025 GOS international report, figure 20
+ *        https://qilt.edu.au/docs/default-source/default-document-library/2025-gos-international-report.pdf
+ *        Observed November 2024 to May 2025.
  */
 
-export const IVI_BASE_NOTE =
-  'No recomputable Internet Vacancy Index series is shown. Earlier rows mixed base years and included estimates.';
-
-// Empty on purpose: the previous series was not a consistent, in-window table.
-export const IVI_QUARTERLY: {
-  quarter: string; ict: number; all: number; est: boolean;
-}[] = [];
-
-export const IVI_BY_STATE: { state: string; index: number; change: number }[] = [];
-
-// ── ACS / Think&Grow salary data — salary checker only; not outcome evidence ──
+/**
+ * Rough salary bands, A$ thousands. Salary checker only.
+ *
+ * NOT TRACEABLE as a set. The page these were credited to (ACS Information
+ * Age, 23 July 2025) reports the Hays FY25/26 guide. It supports software
+ * engineers at about A$120k and seniors at about A$160k, and ML at about
+ * A$190k, but gives no junior figures. Checked 23 December 2026. Do not cite a
+ * publisher for these bands until each one is replaced from a guide we can
+ * open (ticket T2 in docs/audits/2026-12-23-job-seeker-focus-plan.md).
+ */
 export const SALARIES_BY_ROLE: {
   role: string; junior: number; mid: number; senior: number; growth: number; category: string;
 }[] = [
@@ -44,27 +36,11 @@ export const SALARIES_BY_ROLE: {
   { role: 'Scrum Master / Agile', junior: 75,  mid: 115, senior: 148, growth: 3.6,  category: 'Delivery' },
 ];
 
-export const SALARY_BY_SECTOR: { sector: string; avg: number; vsNational: number }[] = [
-  { sector: 'Consumer Software', avg: 160, vsNational: +5  },
-  { sector: 'SaaS',              avg: 155, vsNational: 0   },
-  { sector: 'Data & AI',         avg: 157, vsNational: +3  },
-  { sector: 'Deep Tech / FinTech', avg: 145, vsNational: -5 },
-  { sector: 'Government IT',     avg: 118, vsNational: -22 },
-  { sector: 'Consulting',        avg: 105, vsNational: -31 },
-  { sector: 'IT Services / Outsourcing', avg: 88, vsNational: -43 },
-];
-
-export const GENDER_GAP: { role: string; female_pct: number; pay_gap_pct: number }[] = [];
-
-// QILT 2025 GOS international — Computing and information systems full-time rates.
-// Denominator: graduates available for full-time work. Full-time includes other industries.
-export const GRAD_EMPLOYMENT: {
-  year: number; it_rate: number; all_rate: number; it_salary: number; all_salary: number; est: boolean;
-}[] = [];
-
-export const GRAD_BY_FIELD: { field: string; rate: number; salary: number; color: string }[] = [
-  { field: 'Computing bachelor, international', rate: 42.2, salary: 0, color: 'var(--vermilion)' },
-  { field: 'Computing bachelor, domestic',      rate: 65.3, salary: 0, color: 'var(--jade)' },
-  { field: 'Computing coursework masters, international', rate: 44.4, salary: 0, color: 'var(--gold)' },
-  { field: 'Computing coursework masters, domestic',      rate: 81.5, salary: 0, color: 'var(--text-muted)' },
+// QILT 2025 GOS international: computing and information systems full-time rates.
+// Denominator: graduates available for full-time work. Includes jobs outside IT.
+export const GRAD_BY_FIELD: { field: string; rate: number; color: string }[] = [
+  { field: 'Computing bachelor, international', rate: 42.2, color: 'var(--vermilion)' },
+  { field: 'Computing bachelor, domestic',      rate: 65.3, color: 'var(--jade)' },
+  { field: 'Computing coursework masters, international', rate: 44.4, color: 'var(--gold)' },
+  { field: 'Computing coursework masters, domestic',      rate: 81.5, color: 'var(--text-muted)' },
 ];

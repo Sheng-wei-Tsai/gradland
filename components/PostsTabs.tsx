@@ -4,12 +4,13 @@ import { usePathname } from 'next/navigation';
 
 const TABS = [
   { href: '/posts',            label: 'All' },
+  { href: '/posts/career-edge', label: 'Career edge' },
+  { href: '/posts/visa-news',  label: 'Visa news' },
   { href: '/posts/blog',       label: 'Blog'  },
   { href: '/posts/diagram',    label: 'Diagrams' },
   { href: '/posts/research',   label: 'Research' },
-  { href: '/posts/githot',     label: 'Githot' },
-  { href: '/posts/ai-news',    label: 'AI News' },
-  { href: '/posts/visa-news',  label: 'Visa News' },
+  { href: '/posts/githot',     label: 'GitHub trending' },
+  { href: '/posts/ai-news',    label: 'AI news' },
 ];
 
 export default function PostsTabs({ counts }: { counts: Record<string, number> }) {

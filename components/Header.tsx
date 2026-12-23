@@ -248,7 +248,7 @@ export default function Header() {
               )}
             </div>
 
-            {/* Insights — mega-menu */}
+            {/* AU market — mega-menu */}
             <div>
               <button
                 type="button"
@@ -264,8 +264,8 @@ export default function Header() {
                 <div role="menu" className="tp-mega-panel">
                   <div className="tp-mega-accent" />
                   <div className="tp-mega-grid">
-                    <MegaColumn headerLabel={t(INSIGHTS_MENU.content.tKey)} items={INSIGHTS_MENU.content.items} t={t} onItemClick={() => setDesktopMenu(null)} />
                     <MegaColumn headerLabel={t(INSIGHTS_MENU.market.tKey)}  items={INSIGHTS_MENU.market.items}  t={t} onItemClick={() => setDesktopMenu(null)} />
+                    <MegaColumn headerLabel={t(INSIGHTS_MENU.content.tKey)} items={INSIGHTS_MENU.content.items} t={t} onItemClick={() => setDesktopMenu(null)} />
                   </div>
                 </div>
               )}
@@ -377,19 +377,19 @@ export default function Header() {
           </BottomSheet>
         )}
 
-        {/* Bottom sheet — Insights */}
+        {/* Bottom sheet — AU market */}
         {mobileSheet === 'insights' && (
           <BottomSheet title={t('insights')} onClose={() => setMobileSheet(null)}>
             <BottomSheetSection
-              title={t(INSIGHTS_MENU.content.tKey)}
-              items={INSIGHTS_MENU.content.items}
+              title={t(INSIGHTS_MENU.market.tKey)}
+              items={INSIGHTS_MENU.market.items}
               t={t}
               isActive={isActive}
               onItemClick={() => setMobileSheet(null)}
             />
             <BottomSheetSection
-              title={t(INSIGHTS_MENU.market.tKey)}
-              items={INSIGHTS_MENU.market.items}
+              title={t(INSIGHTS_MENU.content.tKey)}
+              items={INSIGHTS_MENU.content.items}
               t={t}
               isActive={isActive}
               onItemClick={() => setMobileSheet(null)}
@@ -435,7 +435,7 @@ export default function Header() {
           <MobileTabLink href="/" active={isActive('/')}                    label={t('home')}       icon="rocket"      />
           <MobileTabButton active={toolsActive}    open={mobileSheet === 'tools'}    onClick={() => setMobileSheet(s => s === 'tools'    ? null : 'tools')}    label={t('tools')}    icon="target"   />
           <MobileTabLink   href="/jobs"            active={isActive('/jobs')}                                       label={t('tools_jobs') === 'Find AU jobs' ? 'Jobs' : t('tools_jobs')}  icon="briefcase" />
-          <MobileTabButton active={insightsActive} open={mobileSheet === 'insights'} onClick={() => setMobileSheet(s => s === 'insights' ? null : 'insights')} label={t('insights')} icon="newspaper" />
+          <MobileTabButton active={insightsActive} open={mobileSheet === 'insights'} onClick={() => setMobileSheet(s => s === 'insights' ? null : 'insights')} label={t('insights')} icon="chart" />
           {user
             ? <MobileTabButton active={mobileSheet === 'account'} open={mobileSheet === 'account'} onClick={() => setMobileSheet(s => s === 'account' ? null : 'account')} label={t('me')} icon="person" />
             : <MobileTabButton active={mobileSheet === 'account'} open={mobileSheet === 'account'} onClick={() => setMobileSheet(s => s === 'account' ? null : 'account')} label={t('signIn')} icon="person" />

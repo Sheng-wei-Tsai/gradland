@@ -52,3 +52,21 @@ export const SCAMWATCH_2024_JOBS = {
   limitation:
     'Report counts cannot estimate how common scams are on any one platform, or how many losses a warning prevents.',
 } as const;
+
+/** Read on 23 December 2026 through ACS's news site; the JSA tables themselves refused automated access. */
+export const TECH_JOB_ADS_2026 = {
+  sourceLabel: 'ACS Information Age, 19 November 2026, reporting the Jobs and Skills Australia Internet Vacancy Index',
+  sourceUrl: 'https://ia.acs.org.au/article/2026/australian-tech-job-ads-hit-new-historic-low.html',
+  observed: 'October 2026',
+  onlineAds: 5_743,
+  limitation:
+    'The index counts ads on SEEK, CareerOne and Workforce Australia. It leaves out roles advertised only on employer websites or filled through people. It includes every experience level.',
+} as const;
+
+export const TECH_WORKFORCE_2025 = {
+  sourceLabel: 'ACS Information Age, 11 August 2026, reporting Australia\u2019s Digital Pulse 2026',
+  sourceUrl: 'https://ia.acs.org.au/article/2026/australia-s-tech-workforce-shrinks-for-first-time.html',
+  observed: '2025',
+  workers: 967_000,
+  changePercent: -0.3,
+} as const;
