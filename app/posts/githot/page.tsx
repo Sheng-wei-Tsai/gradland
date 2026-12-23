@@ -3,7 +3,7 @@ import BlogList from '@/components/BlogList';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'GitHub Hot — Gradland',
+  title: 'GitHub Hot',
   description: "New GitHub repos gaining stars fastest, filtered for the languages AU tech employers hire for.",
 };
 

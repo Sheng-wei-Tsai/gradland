@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseService } from '@/lib/auth-server';
 import { checkRateLimit } from '@/lib/rate-limit-db';
 import { assertSameOrigin } from '@/lib/safety';
+import { campaignTag } from './campaign';
 
 const sb = createSupabaseService();
 
@@ -29,7 +30,7 @@ export async function POST(req: NextRequest) {
     }
 
     const body = await req.json();
-    const { path, referrer, device, sessionId } = body;
+    const { path, referrer, device, sessionId, utmSource, utmCampaign } = body;
 
     // Validate required fields + sessionId format
     if (!path || !sessionId || !SESSION_RE.test(sessionId)) {
@@ -61,7 +62,7 @@ export async function POST(req: NextRequest) {
     const { error: upsertError } = await sb.from('page_views').upsert(
       {
         path:       cleanPath,
-        referrer:   cleanReferrer,
+        referrer:   campaignTag(utmSource, utmCampaign) ?? cleanReferrer,
         country,
         city,
         device:     ['mobile', 'tablet', 'desktop'].includes(device) ? device : 'desktop',

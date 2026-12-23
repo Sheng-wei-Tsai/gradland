@@ -4,7 +4,7 @@ import PostCard from '@/components/PostCard';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'AI Digest — Gradland',
+  title: 'AI Digest',
   description: 'Weekly summaries of AI research breakthroughs, model releases, and industry trends — curated for Australian IT professionals.',
 };
 

@@ -62,7 +62,35 @@ done
 
 ## 3. 連結
 
-站上目前**不記錄** `utm_source`，加了也看不到結果。請看後台的 referrer，而且只計入同意 cookie 的人。同一天只在一個平台發文，比較容易看出差別。
+每個平台用自己的連結，後台才分得出來源。結果在 `/admin/analytics` 的 **Campaign links**（最近 30 天）。這項功能部署後才會開始記錄。
+
+| 平台 | 加在網址後面 |
+|---|---|
+| r/cscareerquestionsOCE | `?utm_source=reddit&utm_campaign=oce-jan` |
+| r/AusVisa | `?utm_source=reddit&utm_campaign=ausvisa-jan` |
+| LinkedIn 英文 | `?utm_source=linkedin&utm_campaign=en-jan` |
+| LinkedIn 中文 | `?utm_source=linkedin&utm_campaign=zh-jan` |
+| 小紅書 | `?utm_source=xiaohongshu&utm_campaign=jan` |
+| 大學社團 | `?utm_source=club&utm_campaign=學校英文縮寫`，例如 `qut` |
+
+**寫法**
+- 只用小寫英文、數字、`-`、`_`、`.`。中文會被去掉，`utm_source` 全是中文就不會記錄。
+- 網址已經有 `?` 時，後面改用 `&`，例如 `/jobs?entry=1&utm_source=linkedin&utm_campaign=en-jan`。
+- 不要放姓名、email 或任何個人資料。
+- 第 4 節範本裡的網址沒有加，發文前請自己換上。Reddit 讀者看得到網址參數，若版規不允許追蹤連結，就用原網址，改看 Traffic sources 的 referrer。
+
+**怎麼看數字**
+
+| 欄位 | 意思 |
+|---|---|
+| Visits | 從這個連結進來的人次（一個瀏覽器分頁算一次） |
+| Opened jobs | 其中有打開 `/jobs` 的 |
+| Opened sign-in | 其中有打開登入頁的 |
+| Opened dashboard | 其中有打開會員頁的。舊會員也算在內，所以**不等於新註冊** |
+
+- 只計入按下「Accept all」且沒開 Do Not Track 的人，實際人數會更多。
+- 滿 30 人次才會顯示百分比。各平台的人同意 cookie 的比例可能不同，差距小就不要下結論。
+- 收藏和投遞目前沒有連到來源，後台只能看全站總數。
 
 | 用途 | 頁面 |
 |---|---|
@@ -217,7 +245,7 @@ done
 
 ## 7. 怎麼判斷有沒有用
 
-看有多少人打開 `/jobs` 後收藏或記錄投遞，不看讚數。每個平台少於 30 人時只看人數，不算比例。
+先看第 3 節的 Campaign links：各平台有多少人打開 `/jobs`、登入頁和會員頁。再看全站的收藏與投遞總數，不看讚數。每個平台少於 30 人時只看人數，不算比例。
 
 | 訊號 | 下一步 |
 |---|---|

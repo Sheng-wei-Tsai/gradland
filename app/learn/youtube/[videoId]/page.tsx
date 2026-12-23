@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
   const title       = data?.video_title ?? 'YouTube Study Guide';
   const channel     = data?.channel_title ? ` · ${data.channel_title}` : '';
-  const pageTitle   = `${title} — Study Guide | Gradland`;
+  const pageTitle   = `${title} — Study Guide`;
   const description = `AI study guide for "${title}"${channel}. Key concepts, flashcards, quiz, and audio summary for Australian IT professionals.`;
   const url         = `${BASE_URL}/learn/youtube/${videoId}`;
 

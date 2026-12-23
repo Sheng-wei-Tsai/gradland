@@ -4,10 +4,12 @@ import { NextRequest } from 'next/server';
 // ── Auth mock ──────────────────────────────────────────────────────────────────
 const mockRequireAdmin = vi.fn();
 const mockRpc          = vi.fn();
+const mockRange        = vi.fn();
+const query = { select: () => query, like: () => query, gte: () => query, order: () => query, range: mockRange };
 
 vi.mock('@/lib/auth-server', () => ({
   requireAdmin:          mockRequireAdmin,
-  createSupabaseService: vi.fn().mockReturnValue({ rpc: mockRpc }),
+  createSupabaseService: vi.fn().mockReturnValue({ rpc: mockRpc, from: () => query }),
 }));
 
 // ── Subscription mock (ai-insights) ───────────────────────────────────────────
@@ -46,6 +48,7 @@ describe('GET /api/analytics/summary', () => {
   beforeEach(() => {
     mockRequireAdmin.mockReset();
     mockRpc.mockReset();
+    mockRange.mockReset().mockResolvedValue({ data: [], error: null });
   });
 
   it('returns 403 when caller is not an admin', async () => {
@@ -64,14 +67,30 @@ describe('GET /api/analytics/summary', () => {
       topPages: [{ label: '/jobs', count: 3 }], referrers: [{ label: 'Direct', count: 2 }],
       countries: [{ label: 'AU', count: 2 }], devices: [{ label: 'mobile', count: 2 }],
     } });
+    mockRange.mockResolvedValue({ error: null, data: [{ referrer: 'utm:reddit/launch', path: '/jobs', session_id: 'a' }] });
     const res = await summaryGET();
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
       overview: { totalViews: 3, uniqueSessions: 2, topDay: { date: '2026-05-02', views: 2 } },
       daily: [{ date: '2026-05-01', views: 1 }, { date: '2026-05-02', views: 2 }],
+      campaigns: { rows: [{ label: 'reddit · launch', visits: 1, jobs: 1, signIn: 0, dashboard: 0 }], truncated: false },
       topPages: [{ path: '/jobs', count: 3 }], referrers: [{ source: 'Direct', count: 2 }],
       countries: [{ country: 'AU', count: 2 }], devices: { mobile: 2, tablet: 0, desktop: 0 },
     });
+  });
+
+  it('reads past the 1000-row limit, and still answers when the campaign query fails', async () => {
+    mockRequireAdmin.mockResolvedValue(ADMIN_USER);
+    mockRpc.mockResolvedValue({ error: null, data: { visits: { sessions: 0, views: 0 }, daily: [], topPages: [], referrers: [], countries: [], devices: [] } });
+    const page = (n: number, from: number) => ({ error: null, data: Array.from({ length: n }, (_, i) => ({ referrer: 'utm:x', path: '/', session_id: `${from + i}` })) });
+    mockRange.mockResolvedValueOnce(page(1000, 0)).mockResolvedValueOnce(page(5, 1000));
+    expect((await (await summaryGET()).json()).campaigns).toMatchObject({ rows: [{ label: 'x', visits: 1005 }], truncated: false });
+
+    vi.spyOn(console, 'error').mockImplementationOnce(() => {});
+    mockRange.mockResolvedValue({ data: null, error: { message: 'boom' } });
+    const res = await summaryGET();
+    expect(res.status).toBe(200);
+    expect((await res.json()).campaigns).toBeNull();
   });
 
   it('returns 500 instead of zeros when the query fails', async () => {
