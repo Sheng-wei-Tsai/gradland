@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import EIcon, { EIconName } from '@/components/icons/EIcon';
+import CookiePreferencesButton from '@/components/CookiePreferencesButton';
 import LogoMark from '@/components/icons/LogoMark';
 
 const COL_TOOLS: { href: string; label: string; icon: EIconName }[] = [
@@ -119,6 +120,12 @@ export default function Footer() {
                   </Link>
                 </li>
               ))}
+              <li>
+                <CookiePreferencesButton className="footer-nav-link">
+                  <EIcon name="tag" size={14} style={{ marginRight: '0.4em', opacity: 0.75 }} />
+                  Cookie preferences
+                </CookiePreferencesButton>
+              </li>
             </ul>
           </div>
         </div>

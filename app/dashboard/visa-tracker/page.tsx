@@ -4,10 +4,11 @@ import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
+import { CHARGE_482, CSIT, SKILLS_ASSESSMENT_482, aud, audLabel, financialYearLabel, longDate } from '@/lib/au-facts';
 import type { StepStatus, StepsMap } from '@/lib/visa-tracker';
 
-// ── Step data. Fees, processing times and assessment rules change: link to Home
-// Affairs instead of typing them here ──────────────────────────────────────────
+// ── Step data. Take fees and assessment rules from lib/au-facts.ts, where they expire.
+// Processing times change too often: link to Home Affairs instead ──────────────────────────────────────────
 interface StepDef {
   number: number;
   title: string;
@@ -23,8 +24,8 @@ interface StepDef {
 const STEPS: StepDef[] = [
   {
     number: 1, title: 'Skills Assessment (if you need one)', who: 'You',
-    timeRange: 'Check with ACS', cost: 'Check with ACS',
-    description: 'Not every 482 applicant needs a skills assessment. Check the rule for your occupation with Home Affairs or your migration agent. ACS assesses most ICT occupations.',
+    timeRange: 'Often not needed for IT', cost: 'Assessor’s fee, if you need one',
+    description: `No IT occupation is on the list that must have a skills assessment before a 482 application (checked ${longDate(SKILLS_ASSESSMENT_482.verifiedAt)}). Home Affairs can still ask you for one in writing. ACS assesses most ICT occupations.`,
     documents: ['Degree transcripts + English translation', 'Employment reference letters (company letterhead)', 'Position descriptions for each role', 'Passport copy'],
     tips: ['Apply for the correct ANZSCO code (most ICT roles: 261xx or 262xx).', 'Gather all documents before applying — incomplete applications are common delays.'],
     watchOuts: ['Assessments expire. Check the date on your result before you rely on it.', 'Mark this step done if your occupation doesn\'t need one.'],
@@ -47,11 +48,11 @@ const STEPS: StepDef[] = [
   },
   {
     number: 4, title: 'Visa Application Lodgement', who: 'You',
-    timeRange: 'Same day', cost: 'Check Home Affairs',
+    timeRange: 'Same day', cost: `${audLabel(CHARGE_482)} for you`,
     description: 'Lodge your 482 / Skills in Demand visa application via ImmiAccount. Pay the visa application charge at lodgement.',
     documents: ['Skills assessment (if required)', 'Nomination approval (or lodge simultaneously)', 'Passport', 'English test results (IELTS/PTE)', 'Relationship evidence (if including family)'],
-    tips: ['Include all family members in the same application.', 'If you\'re already in Australia, check whether you get a bridging visa and what conditions it has.'],
-    watchOuts: ['The charge went up on 1 July 2026. Check the current amount with Home Affairs before you budget.', 'Family members pay their own charge.'],
+    tips: ['Include all family members in the same application.', 'If you apply in Australia while you hold a visa, you usually get a Bridging visa A. It starts when your current visa ends, and can carry over that visa’s work limits. Check VEVO.'],
+    watchOuts: [`Family members pay their own charge: ${aud(CHARGE_482.adult)} each if 18 or over, ${aud(CHARGE_482.child)} if under 18.`, 'If you leave Australia after your Bridging visa A has started, it ends. Get a Bridging visa B before you travel.'],
   },
   {
     number: 5, title: 'Health & Character Checks', who: 'You',
@@ -473,7 +474,7 @@ export default function VisaTrackerPage() {
         <p style={{ margin: '0 0 0.4rem' }}><strong>You:</strong> the visa application charge, health checks, police certificates and any skills assessment.</p>
         <p style={{ margin: '0 0 0.4rem' }}><strong>Your employer:</strong> the sponsorship application, the nomination fee and the Skilling Australians Fund levy.</p>
         <p style={{ margin: 0 }}>
-          Charges change each July. Check the current amounts in the{' '}
+          The 482 charge is {audLabel(CHARGE_482)} for the main applicant in {financialYearLabel(CHARGE_482)}, checked {longDate(CHARGE_482.verifiedAt)}. The onshore application charge that started in November 2026 doesn’t apply to the 482. Check your total in the{' '}
           <a href="https://immi.homeaffairs.gov.au/visas/visa-pricing-estimator" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--terracotta)' }}>Home Affairs pricing estimator</a>.
         </p>
       </div>
@@ -490,5 +491,3 @@ export default function VisaTrackerPage() {
     </div>
   );
 }
-
-import { CSIT, audLabel, financialYearLabel } from '@/lib/au-facts';

@@ -1,4 +1,5 @@
 /** Browser side of attribution. Everything here does nothing until the visitor accepts analytics cookies. */
+import { ANALYTICS_OPT_IN, CONSENT_COOKIE } from '@/lib/analytics-consent';
 import { SOURCE_COOKIE, isAccountFromTouch, parseTouch } from '@/lib/attribution';
 
 export const VISIT_KEYS = { session: 'hd_sid', entry: 'hd_utm', claimed: 'hd_claimed' } as const;
@@ -14,13 +15,15 @@ export function hasAnalyticsConsent(): boolean {
   const dnt = (navigator as Navigator & { doNotTrack?: string }).doNotTrack
     ?? (window as Window & { doNotTrack?: string }).doNotTrack;
   if (dnt === '1' || dnt === 'yes') return false;
-  return readCookie('cookies-consent') === 'accepted';
+  return readCookie(CONSENT_COOKIE) === ANALYTICS_OPT_IN;
 }
 
 /** Deletes what was stored about this visit, for when consent is withdrawn. */
 export function forgetVisit() {
-  for (const key of Object.values(VISIT_KEYS)) sessionStorage.removeItem(key);
   document.cookie = `${SOURCE_COOKIE}=; path=/; max-age=0; SameSite=Lax`;
+  try {
+    for (const key of Object.values(VISIT_KEYS)) sessionStorage.removeItem(key);
+  } catch { /* Tab storage may be disabled even when cookies are available. */ }
 }
 
 /** Ask the server to record which channel brought a new account. Existing members send nothing. */

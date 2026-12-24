@@ -21,7 +21,7 @@ vi.mock('@/lib/rate-limit-db', () => ({
 // Import after mocking
 const { POST } = await import('@/app/api/track/route');
 
-function makeRequest(body: object, ip = '1.2.3.4', consentCookie = 'cookies-consent=accepted', headers = {}) {
+function makeRequest(body: object, ip = '1.2.3.4', consentCookie = 'cookies-consent=accepted-v2', headers = {}) {
   return new NextRequest('http://localhost/api/track', {
     method: 'POST',
     body: JSON.stringify(body),
@@ -37,6 +37,13 @@ function makeRequest(body: object, ip = '1.2.3.4', consentCookie = 'cookies-cons
 describe('POST /api/track', () => {
   beforeEach(() => {
     mockUpsert.mockResolvedValue({ error: null });
+  });
+
+  it('ignores old anonymous consent before recording a visit or counting a request', async () => {
+    mockCheckRateLimit.mockClear();
+    const res = await POST(makeRequest({ path: '/', sessionId: 'a'.repeat(32) }, '1.2.3.4', 'cookies-consent=accepted'));
+    expect(res.status).toBe(204);
+    expect(mockCheckRateLimit).not.toHaveBeenCalled();
   });
 
   it('returns 204 when cookies-consent cookie is absent', async () => {
@@ -136,7 +143,7 @@ describe('POST /api/track', () => {
 
   it('respects Do Not Track sent by the browser', async () => {
     mockUpsert.mockClear();
-    const res = await POST(makeRequest({ path: '/', sessionId: SID }, '1.2.3.4', 'cookies-consent=accepted', { dnt: '1' }));
+    const res = await POST(makeRequest({ path: '/', sessionId: SID }, '1.2.3.4', 'cookies-consent=accepted-v2', { dnt: '1' }));
     expect([res.status, res.headers.get('set-cookie')]).toEqual([204, null]);
     expect(mockUpsert).not.toHaveBeenCalled();
   });
@@ -153,7 +160,7 @@ const SID = 'abcdef1234567890abcdef1234567890';
 
 describe('source cookie', () => {
   const track = async (body: object, cookie = '', headers = {}) =>
-    (await POST(makeRequest({ path: '/', sessionId: SID, ...body }, '1.2.3.4', `cookies-consent=accepted${cookie && `; hd_src=${encodeURIComponent(cookie)}`}`, headers))).cookies.get('hd_src');
+    (await POST(makeRequest({ path: '/', sessionId: SID, ...body }, '1.2.3.4', `cookies-consent=accepted-v2${cookie && `; hd_src=${encodeURIComponent(cookie)}`}`, headers))).cookies.get('hd_src');
 
   it('remembers where the visit came from for 30 days', async () => {
     const set = await track({ utmSource: 'reddit', utmCampaign: 'launch' });

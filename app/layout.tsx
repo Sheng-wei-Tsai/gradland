@@ -1,3 +1,4 @@
+import { ANALYTICS_OPT_IN, CONSENT_COOKIE } from '@/lib/analytics-consent';
 import type { Metadata, Viewport } from 'next';
 import { FEED, SHARE_IMAGE } from '@/lib/seo';
 import { Space_Grotesk, Lora, Caveat } from 'next/font/google';
@@ -83,7 +84,7 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const cookieStore = await cookies();
-  const analyticsConsented = cookieStore.get('cookies-consent')?.value === 'accepted';
+  const analyticsConsented = cookieStore.get(CONSENT_COOKIE)?.value === ANALYTICS_OPT_IN;
 
   return (
     <html
