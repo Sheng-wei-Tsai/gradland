@@ -1,0 +1,30 @@
+Chromium 161.0.8219.4
+sign-in before consent light OK
+au-insights 375 light expanded + default [0, 0]
+grad-programs 375 light expanded + default [0, 0]
+learn 375 light expanded + default [0, 0]
+interview-prep 375 light expanded + default [0, 0]
+11 company profiles OK
+13 program tab cards OK
+au-insights 641 light expanded + default [0, 0]
+grad-programs 641 light expanded + default [0, 0]
+learn 641 light expanded + default [0, 0]
+interview-prep 641 light expanded + default [0, 0]
+au-insights 1280 light expanded + default [0, 0]
+grad-programs 1280 light expanded + default [0, 0]
+learn 1280 light expanded + default [0, 0]
+interview-prep 1280 light expanded + default [0, 0]
+sign-in before consent dark OK
+au-insights 375 dark expanded + default [0, 0]
+grad-programs 375 dark expanded + default [0, 0]
+learn 375 dark expanded + default [0, 0]
+interview-prep 375 dark expanded + default [0, 0]
+au-insights 641 dark expanded + default [0, 0]
+grad-programs 641 dark expanded + default [0, 0]
+learn 641 dark expanded + default [0, 0]
+interview-prep 641 dark expanded + default [0, 0]
+au-insights 1280 dark expanded + default [0, 0]
+grad-programs 1280 dark expanded + default [0, 0]
+learn 1280 dark expanded + default [0, 0]
+interview-prep 1280 dark expanded + default [0, 0]
+ERRORS []

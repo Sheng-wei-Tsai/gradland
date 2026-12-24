@@ -9,37 +9,38 @@ import {
 import { COMPANIES } from '@/app/au-insights/companies/data';
 import { assertSameOrigin } from '@/lib/safety';
 
-const SYSTEM_PROMPT = `You are a senior career intelligence analyst specialising in the Australian IT job market. You have deep insider knowledge of tech company cultures, hiring practices, and what it takes to succeed as an international tech graduate in Australia.
-
-Analyse the provided company profile data and generate a concise, practical career research brief for a job seeker preparing to apply or interview.
+const SYSTEM_PROMPT = `Help an international IT graduate in Australia practise for an interview.
+Only the supplied employer notes are evidence. Do not infer hiring stages, salary, ratings,
+visa eligibility, sponsorship or success rates. For missing information give questions to
+ask the recruiter. Mark all exercises and examples as practice suggestions.
 
 Return ONLY a JSON object with this exact structure:
 {
   "culture": {
-    "snapshot": "<2-3 sentence culture summary based on the Glassdoor data and known reputation>",
-    "workStyle": "<WFH/hybrid/office-first — be specific about days if known>",
-    "standout": "<one memorable, honest insight about what makes this workplace distinctive>"
+    "snapshot": "<What to ask about the team>",
+    "workStyle": "<Question about work arrangements>",
+    "standout": "<Detail to verify before applying>"
   },
   "techStack": {
-    "primary": ["<language or framework>"],
-    "infrastructure": ["<cloud or devops tool>"],
-    "interesting": "<one technically noteworthy aspect of how they build or scale>"
+    "primary": ["<Skill to practise>"],
+    "infrastructure": ["<Tool to practise>"],
+    "interesting": "<Practice exercise>"
   },
   "interviewProcess": {
-    "rounds": "<overview e.g. Online assessment → Technical phone screen → 2x coding rounds → values interview>",
-    "style": "<what type of technical assessment: LeetCode-style, systems design, take-home, etc.>",
+    "rounds": "<Question about interview stages>",
+    "style": "<Question about assessment format>",
     "tips": ["<specific preparation tip>", "<tip 2>", "<tip 3>"]
   },
   "candidateProfile": {
-    "ideal": "<2-sentence profile of their ideal hire for tech roles>",
-    "mustHaves": ["<non-negotiable skill or trait>"],
-    "niceToHaves": ["<differentiating bonus>"]
+    "ideal": "<Example project to discuss>",
+    "mustHaves": ["<Skill to demonstrate>"],
+    "niceToHaves": ["<Extra example to prepare>"]
   },
   "forInternational": {
-    "sponsorship": "<clear honest statement: do they sponsor 482 or PR, how competitive, any caveats>",
-    "pathway": "<realistic description of the pathway for an international grad — timelines, typical conversion rates>"
+    "sponsorship": "<Question about sponsorship>",
+    "pathway": "<How to check requirements for this particular role>"
   },
-  "insiderTips": ["<non-obvious insight 1>", "<insight 2>", "<insight 3>"]
+  "insiderTips": ["<Actionable preparation tip>", "<insight 2>", "<insight 3>"]
 }
 
 Be honest — include realistic challenges alongside positives. Return ONLY the JSON. No markdown fences, no preamble.`;
@@ -96,28 +97,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid company slug' }, { status: 400 });
   }
 
-  const company = COMPANIES.find(c => c.slug === slug);
+  const company = COMPANIES.find(c => c.slug.toLowerCase() === slug);
   if (!company) {
     return NextResponse.json({ error: 'Company not found' }, { status: 404 });
   }
 
   // 4. Build grounded context for Claude
   const context = [
-    `Company: ${company.name} (${company.website})`,
-    `Tier: ${company.tierLabel}`,
-    `Location: ${company.auCity}, headcount: ${company.auHeadcount}`,
-    `Founded: ${company.founded}`,
-    `Glassdoor: ${company.glassdoor.rating}/5 (${company.glassdoor.reviews} reviews, ${company.glassdoor.recommendPct ?? 'N/A'}% recommend)`,
-    `WFH policy: ${company.wfh}`,
-    `Culture vibe: ${company.culture.vibe}`,
-    `Culture pros: ${company.culture.pros.join('; ')}`,
-    `Culture cons: ${company.culture.cons.join('; ')}`,
-    `Interview style: ${company.culture.interviewStyle}`,
-    `Tech stack: ${company.techStack.join(', ')}`,
-    `Roles hired: ${company.roles.join(', ')}`,
-    `Visa 482 sponsor: ${company.sponsorship.sponsors482 ? 'Yes' : 'No'}. ${company.sponsorship.notes}`,
-    `Graduate salary: ${company.compensation.gradRange}`,
-    `Mid-level salary: ${company.compensation.midRange}`,
+    `Employer: ${company.name}, ${company.sourceLabel} (${company.sourceUrl})`,
+    `Checked: ${company.verifiedAt}, direct HTTP ${company.httpStatus}`,
+    `Applications: ${company.timing}`,
+    `Work rights: ${company.workRights}`,
+    `Practice exercise: ${company.practice}`,
   ].join('\n');
 
   // 5. Call Claude claude-sonnet-4-6 for high-quality interactive output

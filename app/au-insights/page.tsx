@@ -30,7 +30,7 @@ const SECTIONS: { id: InsightsTab; label: string; desc: string }[] = [
   { id: 'market',       label: 'Market reality',        desc: 'How many tech jobs are advertised, how graduates fare and which roles are in shortage.' },
   { id: 'visa',         label: 'Work rights and visas', desc: 'What job ads mean for your visa, and what an employer needs to sponsor you.' },
   { id: 'salary',       label: 'Check a salary',        desc: 'Check an offer against the 482 visa salary thresholds, then against our rough guide.' },
-  { id: 'gradprograms', label: 'Graduate programs',     desc: 'Employer pages for well-known programs, and when they opened last time.' },
+  { id: 'gradprograms', label: 'Graduate programs',     desc: 'Compare employer requirements and application dates for graduate roles.' },
 ];
 
 function AUInsightsContent() {

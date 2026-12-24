@@ -3,7 +3,7 @@ import { render, screen, within } from '@testing-library/react';
 import { resolveInsightsTab } from '@/lib/au-insights-tabs';
 import AUInsightsPage from '@/app/au-insights/page';
 import GradPrograms from '@/app/au-insights/grad-programs/GradPrograms';
-import { GRAD_PROGRAMS, lastRound, workRightsNote } from '@/app/au-insights/data/grad-programs';
+import { GRAD_PROGRAMS, applicationTiming, workRightsNote } from '@/app/au-insights/data/grad-programs';
 import { CSIT, audLabel } from '@/lib/au-facts';
 
 let tab = '';
@@ -71,13 +71,15 @@ describe('graduate programs', () => {
 
   it('labels past dates as estimates, so a past month is not shown as the next intake', () => {
     const cba = GRAD_PROGRAMS.find(p => p.company.startsWith('Commonwealth'))!;
-    expect(lastRound(cba)).toBe('Estimated March to May 2026');
-    expect(lastRound({ ...cba, applicationWindow: { ...cba.applicationWindow, opensDate: null } })).toBe('No fixed dates in our notes');
+    expect(applicationTiming(cba)).toBe('Estimated timing · Applications open in March and August. Check the stream for deadlines.');
+    expect(applicationTiming(cba)).not.toMatch(/March to May|next intake/i);
+    const undated = GRAD_PROGRAMS.find(p => p.slug === 'anz')!;
+    expect(applicationTiming(undated)).toBe('No Australian application dates listed. Check individual jobs.');
   });
 
-  it('shows the citizen or permanent resident rule where our notes have one', () => {
+  it('shows the full citizenship rule and asks the employer when unspecified', () => {
     const westpac = GRAD_PROGRAMS.find(p => p.company === 'Westpac')!;
-    expect(workRightsNote(westpac)).toBe('Australian citizen or permanent resident. Confirm with the employer.');
-    expect(workRightsNote({ ...westpac, requirements: ['Any degree'] })).toBe('Not in our notes. Ask the employer.');
+    expect(workRightsNote(westpac)).toBe('Australian or New Zealand citizen, or Australian permanent resident at application.');
+    expect(workRightsNote({ ...westpac, workRights: null })).toBe('Not publicly specified. Check the application page.');
   });
 });
