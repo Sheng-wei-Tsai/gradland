@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import {
-  AU_TECH_LANDSCAPE_REVIEWED,
+  AU_TECH_LANDSCAPE_REVIEWED, ICT_JOB_ADS, latestICTMonth, adMonthLabel, adCount,
   JSA_REOS_2025,
   QILT_2025_GOS_INTERNATIONAL,
   QILT_2025_UNDERUTILISED,
@@ -17,9 +17,19 @@ export default function AuTechLandscape() {
     <section className="network-landscape" aria-labelledby="au-landscape-heading">
       <h2 id="au-landscape-heading">Australian IT landscape</h2>
       <p className="network-landscape-lead">
-        These notes use sources published and observed from 2024 onward. They describe cohorts and employers, not Gradland results. Reviewed {AU_TECH_LANDSCAPE_REVIEWED}.
+        These notes use sources published and observed from 2024 onward. They describe cohorts and employers, not Gradland results. General notes reviewed {AU_TECH_LANDSCAPE_REVIEWED}.
       </p>
 
+      <article>
+        <h3>Online ICT job ads</h3>
+        <p>In {adMonthLabel(latestICTMonth.observed)}, Australia recorded an estimated {adCount(latestICTMonth.onlineAds)} online ads for ICT professionals.</p>
+        <p className="network-landscape-limit">{ICT_JOB_ADS.limitation}</p>
+        <p>
+          <a href={ICT_JOB_ADS.source}>{ICT_JOB_ADS.publisher} · {ICT_JOB_ADS.name} (XLSX)</a>
+          {' '}· Checked {ICT_JOB_ADS.verifiedAt} · Review by {ICT_JOB_ADS.validUntil}
+          {' '}· <Link href="/au-insights">See monthly estimates</Link>
+        </p>
+      </article>
       <article>
         <h3>Software and applications programmers</h3>
         <p>In February 2026, an estimated 203,200 people worked in this occupation across Australia, up 13,700 over the year. These figures include experienced workers. They measure employment, not vacant graduate roles.</p>

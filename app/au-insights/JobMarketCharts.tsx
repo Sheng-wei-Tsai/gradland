@@ -1,13 +1,14 @@
+import { longDate } from '@/lib/au-facts';
 import Link from 'next/link';
 import { GRAD_BY_FIELD } from './data/job-market';
 import {
   OSL_2026_META, OSL_2026_ICT, OSL_RATING_LABEL, OSL_SHARE_IN_SHORTAGE,
-  OSL_2025_TO_2026_CHANGES, OSL_ICT_PROFESSIONALS_PERSISTENT_2021_2026,
+  OSL_2025_TO_2026_CHANGES,
   isInShortage, type OslRating,
 } from '@/lib/osl-2026';
 import {
   JSA_REOS_2025, QILT_2025_GOS_INTERNATIONAL, QILT_2025_UNDERUTILISED,
-  TECH_JOB_ADS_2026, TECH_WORKFORCE_2025,
+  ICT_JOB_ADS, latestICTMonth, adMonthLabel, adCount, TECH_JOB_ADS_2026, TECH_WORKFORCE_2025,
 } from '@/lib/au-tech-landscape';
 
 function Citation({ href, children }: { href: string; children: React.ReactNode }) {
@@ -95,7 +96,7 @@ function OSLTable({ rows }: { rows: typeof OSL_ROWS }) {
 }
 
 /* ══════════════════════════════════════════════════════════════════════
-   Share of occupations in shortage, 2022–2026 (Key Findings Fig 1–2)
+   Share of occupations in shortage, 2024–2026 (Key Findings Fig 1–2)
    ══════════════════════════════════════════════════════════════════════ */
 function OSLTrend() {
   const max = 50;
@@ -114,7 +115,7 @@ function OSLTrend() {
         ))}
       </div>
       <div role="table" aria-label="Share of occupations in shortage by OSL year" style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
-        {OSL_SHARE_IN_SHORTAGE.map(row => (
+        {OSL_SHARE_IN_SHORTAGE.filter(row => row.year >= 2024).map(row => (
           <div role="row" key={row.year} style={{ display: 'grid', gridTemplateColumns: '3rem 1fr', gap: '0.6rem', alignItems: 'center' }}>
             <span role="rowheader" style={{ fontSize: '0.72rem', color: 'var(--text-muted)', fontVariantNumeric: 'tabular-nums' }}>{row.year}</span>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -136,6 +137,9 @@ function OSLTrend() {
    Main export
    ══════════════════════════════════════════════════════════════════════ */
 export default function JobMarketCharts() {
+  const series = ICT_JOB_ADS;
+  const peak = Math.max(...series.months.map(m => m.onlineAds));
+  const previousYear = series.months[series.months.length - 13];
   const ads = TECH_JOB_ADS_2026;
   const work = TECH_WORKFORCE_2025;
   const hiring = JSA_REOS_2025;
@@ -146,14 +150,48 @@ export default function JobMarketCharts() {
     <div className="insights-sections">
 
       <section>
-        <h3>Tech job ads are at a record low</h3>
+        <h3>Online ads for ICT professionals</h3>
         <p>
-          Australia had {ads.onlineAds.toLocaleString('en-AU')} online tech job ads in {ads.observed}, the lowest number the index has recorded.
-          The tech workforce shrank by {Math.abs(work.changePercent)}% in {work.observed}, to about {work.workers.toLocaleString('en-AU')} people.
-          Expect a longer search, and don’t read a slow month as proof that something is wrong with you.
+          Australia recorded an estimated {adCount(latestICTMonth.onlineAds)} ads in {adMonthLabel(latestICTMonth.observed)},
+          compared with {adCount(previousYear.onlineAds)} in {adMonthLabel(previousYear.observed)}.
+          Check employer sites as well as job boards when looking for graduate roles.
         </p>
-        <p className="insights-limit">{ads.limitation}</p>
-        <Citation href={ads.sourceUrl}>{ads.sourceLabel}</Citation>
+        <div role="table" aria-label="Monthly Australian ICT job ads, seasonally adjusted">
+          {series.months.slice(-6).map(month => (
+            <div key={month.observed} role="row" className="insights-rate" style={{ gridTemplateColumns: '5rem 1fr' }}>
+              <span role="rowheader">{adMonthLabel(month.observed)}</span>
+              <span role="cell">
+                <span aria-hidden style={{ flex: 1 }}>
+                  <span className="insights-bar" style={{ display: 'block', background: 'var(--jade)', width: `${100 * month.onlineAds / peak}%` }} />
+                </span>
+                <strong style={{ fontVariantNumeric: 'tabular-nums' }}>{adCount(month.onlineAds)}</strong>
+              </span>
+            </div>
+          ))}
+        </div>
+        <p className="insights-limit">{series.limitation}</p>
+        <Citation href={series.source}>{series.publisher}, {series.name} (XLSX), {longDate(series.published)}</Citation>
+        <p className="insights-source">
+          Checked {longDate(series.verifiedAt)} · <a href={series.releaseCalendar}>Review by {longDate(series.validUntil)}</a>
+        </p>
+        <details className="insights-details">
+          <summary>All monthly estimates since {adMonthLabel(series.months[0].observed)}</summary>
+          <table style={{ width: '100%', fontVariantNumeric: 'tabular-nums', textAlign: 'left' }}>
+            <thead><tr><th scope="col">Month</th><th scope="col">Estimated ads</th></tr></thead>
+            <tbody>{series.months.map(month => (
+              <tr key={month.observed}><th scope="row">{adMonthLabel(month.observed)}</th><td>{adCount(month.onlineAds)}</td></tr>
+            ))}</tbody>
+          </table>
+          <p>
+            ACS originally reported {adCount(ads.onlineAds)} online tech job ads in {ads.observed}.
+            JSA revises past estimates. The table uses one release throughout.
+          </p>
+          <Citation href={ads.sourceUrl}>{ads.sourceLabel}</Citation>
+        </details>
+        <p>
+          The tech workforce shrank by {Math.abs(work.changePercent)}% in {work.observed}, to about {work.workers.toLocaleString('en-AU')} people.
+          This counts people in work, not job ads.
+        </p>
         <Citation href={work.sourceUrl}>{work.sourceLabel}</Citation>
       </section>
 
@@ -200,12 +238,11 @@ export default function JobMarketCharts() {
           <OSLTable rows={ICT_NOT_IN_SHORTAGE} />
         </details>
         <details className="insights-details">
-          <summary>See how shortages changed from 2022 to 2026</summary>
+          <summary>See how shortages changed from 2024 to 2026</summary>
           <OSLTrend />
           <p>
             From 2025 to 2026, {OSL_2025_TO_2026_CHANGES.movedOutOfShortage} occupations moved out of shortage and{' '}
             {OSL_2025_TO_2026_CHANGES.movedIntoShortage} moved in, of {OSL_2025_TO_2026_CHANGES.total.toLocaleString('en-AU')} assessed.
-            Only {OSL_ICT_PROFESSIONALS_PERSISTENT_2021_2026} ICT Professional occupations have been in shortage on every list since 2021.
           </p>
         </details>
         <p className="insights-limit">
