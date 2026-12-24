@@ -211,23 +211,23 @@ describe('AuthProvider', () => {
     beforeEach(() => { fetchMock.mockClear(); vi.stubGlobal('fetch', fetchMock); });
 
     it('asks the server once, whichever way they signed in', async () => {
-      cookies('accepted', touchValue('utm:reddit', landed));
+      cookies('accepted-v2', touchValue('utm:reddit', landed));
       await signIn(person(landed + 60_000));
       expect(fetchMock.mock.calls).toEqual([['/api/auth/attribution', { method: 'POST', keepalive: true }]]);
     });
 
     it('does nothing for existing members, without consent, or without a source', async () => {
-      cookies('accepted', touchValue('utm:reddit', landed));
+      cookies('accepted-v2', touchValue('utm:reddit', landed));
       await signIn(person(landed - 90 * 86_400_000));
       cookies('essential', touchValue('utm:reddit', landed));
       await signIn(person(landed + 60_000));
-      cookies('accepted', null);
+      cookies('accepted-v2', null);
       await signIn(person(landed + 60_000));
       expect(fetchMock).not.toHaveBeenCalled();
     });
 
     it('tries again on the next page load when the request fails', async () => {
-      cookies('accepted', touchValue('utm:reddit', landed));
+      cookies('accepted-v2', touchValue('utm:reddit', landed));
       fetchMock.mockImplementation(async () => { throw new Error('offline'); });
       await signIn(person(landed + 60_000));
       fetchMock.mockReset().mockImplementation(async () => Response.json({ recorded: true }));

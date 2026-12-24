@@ -1,3 +1,4 @@
+import { ANALYTICS_OPT_IN, CONSENT_COOKIE } from '@/lib/analytics-consent';
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseServer, createSupabaseService } from '@/lib/auth-server';
 import { SOURCE_COOKIE, isAccountFromTouch, isMissingSchema, parseTouch } from '@/lib/attribution';
@@ -11,7 +12,7 @@ import { assertSameOrigin } from '@/lib/safety';
 export async function POST(req: NextRequest) {
   const csrf = assertSameOrigin(req);
   if (csrf) return csrf;
-  if (req.cookies.get('cookies-consent')?.value !== 'accepted' || req.headers.get('dnt') === '1') {
+  if (req.cookies.get(CONSENT_COOKIE)?.value !== ANALYTICS_OPT_IN || req.headers.get('dnt') === '1') {
     return new NextResponse(null, { status: 204 });
   }
 

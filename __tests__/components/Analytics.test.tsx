@@ -40,13 +40,13 @@ describe('campaign tracking', () => {
     visit('/au-insights');
     rerender(<Analytics />);
     expect(sessionStorage.length).toBe(0);
-    consent('accepted');
+    consent('accepted-v2');
     act(() => { window.dispatchEvent(new Event('cookies-consent-changed')); });
     expect(sent()).toEqual([expect.objectContaining({ path: '/au-insights', utmSource: 'reddit', utmCampaign: 'launch' })]);
   });
 
   it('keeps the campaign after a full reload, such as signing in', () => {
-    consent('accepted');
+    consent('accepted-v2');
     visit('/jobs?utm_source=linkedin');
     render(<Analytics initialConsent />).unmount();
     visit('/dashboard');
@@ -55,7 +55,7 @@ describe('campaign tracking', () => {
   });
 
   it('sends no campaign for an ordinary visit', () => {
-    consent('accepted');
+    consent('accepted-v2');
     visit('/jobs');
     render(<Analytics initialConsent />);
     expect(sent()[0]).not.toHaveProperty('utmSource');
@@ -64,7 +64,7 @@ describe('campaign tracking', () => {
 
 describe('where a visit started', () => {
   it('keeps the first referrer after GitHub sign-in reloads the page', () => {
-    consent('accepted');
+    consent('accepted-v2');
     referrer('https://www.google.com/');
     visit('/jobs');
     render(<Analytics initialConsent />).unmount();
@@ -75,7 +75,7 @@ describe('where a visit started', () => {
   });
 
   it('does not mistake returning from sign-in for a referral', () => {
-    consent('accepted');
+    consent('accepted-v2');
     referrer('https://github.com/');
     visit('/dashboard');
     const { rerender } = render(<Analytics initialConsent />);
@@ -99,7 +99,7 @@ describe('apply links', () => {
   };
 
   it('counts the real job card links, including a middle click and the other sources menu', () => {
-    consent('accepted');
+    consent('accepted-v2');
     show();
     const [apply, featured] = screen.getAllByRole('link', { name: 'Apply →' });
     fireEvent.click(apply);
@@ -116,7 +116,7 @@ describe('apply links', () => {
     show();
     fireEvent.click(screen.getAllByRole('link', { name: 'Apply →' })[0]);
     cleanup();
-    consent('accepted');
+    consent('accepted-v2');
     setDnt('1');
     show();
     fireEvent.click(screen.getAllByRole('link', { name: 'Apply →' })[0]);
@@ -126,7 +126,7 @@ describe('apply links', () => {
 });
 
 it('deletes what it stored when consent is withdrawn', () => {
-  consent('accepted');
+  consent('accepted-v2');
   document.cookie = 'hd_src=1766534400000.utm%3Areddit; path=/';
   visit('/jobs?utm_source=reddit');
   render(<Analytics initialConsent />);

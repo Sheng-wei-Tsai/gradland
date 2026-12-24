@@ -1540,6 +1540,18 @@ body { margin: 0; }
 @media (hover: hover) and (pointer: fine) {
   .footer-nav-link:hover { color: var(--jade); }
 }
+button.footer-nav-link { border: 0; background: none; font-family: inherit; line-height: inherit; text-align: left; cursor: pointer; }
+.cookie-prefs-button {
+  min-height: 44px;
+  padding: 0 1rem;
+  border: 1px solid var(--jade);
+  border-radius: .6rem;
+  background: none;
+  color: var(--jade);
+  font: 600 .9rem var(--font-space), sans-serif;
+  cursor: pointer;
+}
+.cookie-prefs-button:focus-visible { outline: 2px solid var(--jade); outline-offset: 2px; }
 .footer-nav-link:focus-visible { color: var(--jade); }
 
 /* Footer social icon button */
