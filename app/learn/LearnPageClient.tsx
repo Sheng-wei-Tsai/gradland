@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { supabase } from '@/lib/supabase';
 import type { SkillPath } from '@/lib/skill-paths';
+import { guides } from '@/lib/learn-hiring';
 import PathArt from './PathArt';
 import PathProgress from './PathProgress';
 
@@ -108,10 +109,16 @@ export default function LearnPageClient({ paths }: { paths: SkillPath[] }) {
     router.push(`/learn/${pathId}`);
   }
 
+  const curriculum = paths.map(path => path.phases.flatMap(phase => phase.skills));
+  const uniqueLessons = new Map(curriculum.flat().map(skill => [skill.id, skill.name]));
+  const sharedLessons = [...uniqueLessons].filter(([id]) =>
+    curriculum.filter(skills => skills.some(skill => skill.id === id)).length > 1
+  );
+
   return (
     <div className="guide-page learn-index">
       <SectionIntro title="Choose a career path" scene="hills">
-        Compare {paths.length} paths for junior IT roles in Australia.
+        Compare {paths.length} paths for junior IT roles in Australia. Build one job tracker from five angles with short videos, practical labs and interview drills.
         <span className="learn-shortcuts">
           <a href="#study-tools" onClick={event => {
             const panel = tools.current;
@@ -127,6 +134,16 @@ export default function LearnPageClient({ paths }: { paths: SkillPath[] }) {
           <Link href="/interview-prep">Practise an interview <span aria-hidden="true">→</span></Link>
         </span>
       </SectionIntro>
+      {sharedLessons.length > 0 && (
+        <details className="learn-common">
+          <summary>Combining paths? Reuse {sharedLessons.length} shared lessons</summary>
+          <p>Keep one repository for the tracker. Reuse the work below and try each role’s milestone with it. Progress is tracked separately for each path.</p>
+          {paths.map((path, index) => {
+            const shared = sharedLessons.filter(([id]) => curriculum[index].some(skill => skill.id === id));
+            return shared.length > 0 && <p key={path.id}><strong>{path.title.replace('Junior ', '')}</strong> · {shared.map(([, name]) => name).join(', ')}</p>;
+          })}
+        </details>
+      )}
       {error && <p role="alert">{error}</p>}
       <section className="learn-paths" aria-label="Learning paths">
         {paths.map(path => {
@@ -137,7 +154,7 @@ export default function LearnPageClient({ paths }: { paths: SkillPath[] }) {
               <PathArt pathId={path.id} />
               <span className="learn-path-title" id={`${path.id}-title`}>{path.title}</span>
               <span className="learn-path-about" id={`${path.id}-about`}>
-                <span>{path.description}</span>{' '}
+                <span>{guides[path.id.replace(/^junior-/, '')].project}</span>{' '}
                 {PATH_TOOLS[path.id] && (
                   <span className="learn-path-tools">
                     {PATH_TOOLS[path.id].map(tool => <span key={tool}>{tool}{' '}</span>)}

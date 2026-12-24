@@ -3821,3 +3821,5 @@ The 2026-12-02 analyst ran against either an in-flight branch that never merged 
 ### Reminders (consolidated — see "STILL OPEN today" bullets above for refreshed pointers)
 - 7 reminders still open (down from 15 on 2026-12-22): dashboard :129 throw, 2× edge runtime, 2× alt="avatar", pageToken validator, share-card parseInt, contact CRLF, log-error empty message, setRole/banUser try/finally.
 - The long-tail timeout sweep (20+ sites, 5+ months) remains the single highest-value unfixed source item batch.
+
+- [x] Learn ✅ 2026-12-25 (approved) · Consolidate role study and hiring research into staged project practice for graduates. Files in app/learn, lib, public/learn, app/globals.css, docs and __tests__.
