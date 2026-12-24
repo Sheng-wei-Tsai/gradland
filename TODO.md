@@ -9,6 +9,8 @@
 
 ---
 
+- [x] Learn redesign ✅ 2026-12-24 (verified locally, pending approval) · Redesign the five career paths and six optional study tools on `/learn` so graduates can compare roles and resume study on mobile and desktop. Files in `app/learn/{LearnPageClient,PathArt,PathProgress}.tsx`, `app/globals.css`, learning tests in `__tests__/app/` and screenshots in `docs/proof/learn-mudskipper/`.
+
 - [x] Official 482/485 facts and cookie/privacy alignment (wave 6, T5) ✅ 2026-12-24 · Show the real cost, skills assessment and bridging visa rules, because wrong figures cost people money and visas, and make the Cookies and Privacy pages match what the code does. No Stripe, auth, migration or workflow changes.
   - Facts: 485 and 482 charges, the A$1,500 onshore charge from 2026-11-28, skills assessment and Bridging visa A rules, each with an official source and an expiry that fails `npm test`. Files: `lib/au-facts.ts`, `app/au-insights/WorkRights.tsx`, `app/dashboard/visa-tracker/page.tsx`, `__tests__/lib/au-facts*.test.ts`, `__tests__/app/au-insights.test.tsx`.
   - Privacy: working Cookie preferences button, every cookie and storage key listed and checked by a test, sign-up source and IP address use disclosed. Files: `components/{CookieConsent,CookiePreferencesButton,Footer}.tsx`, `app/{cookies,privacy}/page.tsx`, `app/globals.css`, `__tests__/components/CookiePreferences.test.tsx`, `__tests__/lib/cookie-disclosure.test.ts`.

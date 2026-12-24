@@ -1,23 +1,43 @@
 'use client';
 import SectionIntro from '@/components/SectionIntro';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { supabase } from '@/lib/supabase';
 import type { SkillPath } from '@/lib/skill-paths';
+import PathArt from './PathArt';
 import PathProgress from './PathProgress';
 
 const LS_KEY = 'techpath_enrolled_paths';
 
+// A few skills from each path in lib/skill-paths.ts that set the roles apart.
+const PATH_TOOLS: Record<string, string[]> = {
+  'junior-frontend':      ['HTML & CSS', 'React', 'TypeScript', 'Web performance'],
+  'junior-fullstack':     ['React', 'Node.js', 'PostgreSQL', 'Docker'],
+  'junior-backend':       ['Python', 'FastAPI', 'PostgreSQL', 'System design'],
+  'junior-data-engineer': ['SQL', 'Airflow', 'dbt', 'Spark'],
+  'junior-devops':        ['Linux', 'Kubernetes', 'AWS', 'Terraform'],
+};
+
 const EXTRA_TOOLS = [
-  { href: '/learn/github',      label: 'GitHub skills',        desc: 'Practise the Git and GitHub tasks you’ll use at work.' },
-  { href: '/learn/diagrams',    label: 'System design diagrams', desc: 'Browse visual explanations for interviews.' },
-  { href: '/learn/youtube',     label: 'YouTube study guides', desc: 'Turn a video into notes and a quiz.' },
-  { href: '/learn/claude-code', label: 'Claude Code guide',    desc: 'Learn to work with an AI coding tool.' },
-  { href: '/learn/claude-lab',  label: 'Claude lab',           desc: 'Practise Claude Code commands in a terminal.' },
-  { href: '/learn/ai-engineer', label: 'AI engineer lab',      desc: 'Practise building AI workflows.' },
+  { id: 'tools-core', title: 'Technical practice', tools: [
+    { href: '/learn/github',      label: 'GitHub skills',        desc: 'Practise the Git and GitHub tasks you’ll use at work.' },
+    { href: '/learn/diagrams',    label: 'System design diagrams', desc: 'Browse visual explanations for interviews.' },
+    { href: '/learn/youtube',     label: 'YouTube study guides', desc: 'Turn a video into notes and a quiz.' },
+  ] },
+  { id: 'tools-ai', title: 'AI coding and workflows', tools: [
+    { href: '/learn/claude-code', label: 'Claude Code guide',    desc: 'Learn to work with an AI coding tool.' },
+    { href: '/learn/claude-lab',  label: 'Claude lab',           desc: 'Practise Claude Code commands in a terminal.' },
+    { href: '/learn/ai-engineer', label: 'AI engineer lab',      desc: 'Practise building AI workflows.' },
+  ] },
 ];
+
+/** "Weeks 5–10" → 6, so each stage is drawn in proportion to its length. */
+function phaseWeeks(duration: string): number {
+  const [from, to] = (duration.match(/\d+/g) ?? []).map(Number);
+  return from && to ? to - from + 1 : 1;
+}
 
 function getEnrolledLocal(): string[] {
   try {
@@ -31,13 +51,15 @@ function saveEnrolledLocal(paths: string[]) {
 
 export default function LearnPageClient({ paths }: { paths: SkillPath[] }) {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  const tools = useRef<HTMLDetailsElement>(null);
 
   const [enrolling, setEnrolling] = useState<string | null>(null);
   const [enrolled, setEnrolled] = useState<string[] | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
+    if (loading) return;
     let active = true;
     const local = getEnrolledLocal().filter(id => paths.some(path => path.id === id));
     setError('');
@@ -64,10 +86,11 @@ export default function LearnPageClient({ paths }: { paths: SkillPath[] }) {
       setError('Saved paths could not be loaded. You can still choose a path below.');
     });
     return () => { active = false; };
-  }, [user, paths]);
+  }, [user, paths, loading]);
 
   async function enroll(pathId: string) {
     if (enrolling) return;
+    setError('');
     setEnrolling(pathId);
     if (user) {
       try {
@@ -86,43 +109,84 @@ export default function LearnPageClient({ paths }: { paths: SkillPath[] }) {
   }
 
   return (
-    <div className="guide-page">
-      <SectionIntro title="Core skills by role" scene="hills">
-        Pick a path, build a small project and explain one decision you made.
-        {' '}<Link href="/interview-prep">Practise an interview</Link>
+    <div className="guide-page learn-index">
+      <SectionIntro title="Choose a career path" scene="hills">
+        Compare {paths.length} paths for junior IT roles in Australia.
+        <span className="learn-shortcuts">
+          <a href="#study-tools" onClick={event => {
+            const panel = tools.current;
+            if (!panel) return;
+            // A native fragment entry can leave the course visible after Back in the App Router.
+            event.preventDefault();
+            panel.open = true;
+            panel.querySelector('summary')?.focus({ preventScroll: true });
+            panel.scrollIntoView({ block: 'start' });
+          }}>
+            Study tools <span aria-hidden="true">↓</span>
+          </a>
+          <Link href="/interview-prep">Practise an interview <span aria-hidden="true">→</span></Link>
+        </span>
       </SectionIntro>
       {error && <p role="alert">{error}</p>}
-      <section className="practice-list" aria-label="Learning paths">
-        {paths.map(path => (
-          <article key={path.id}>
-            <button type="button" className="practice-choice" disabled={!!enrolling} onClick={() => enroll(path.id)}>
-              <span className="practice-title">{path.title}</span>
-              <span>{path.description}</span>
-              <span className="practice-meta">
-                {path.phases.flatMap(phase => phase.skills).length} skills · Suggested pace {path.timeline}
-                <span style={{ display: 'block' }}><PathProgress pathId={path.id} /></span>
+      <section className="learn-paths" aria-label="Learning paths">
+        {paths.map(path => {
+          const saved = !!enrolled?.includes(path.id);
+          return (
+            <button key={path.id} type="button" className="learn-path" disabled={enrolled === null || !!enrolling} onClick={() => enroll(path.id)}
+              aria-labelledby={`${path.id}-title ${path.id}-action`} aria-describedby={`${path.id}-about ${path.id}-legs`}>
+              <PathArt pathId={path.id} />
+              <span className="learn-path-title" id={`${path.id}-title`}>{path.title}</span>
+              <span className="learn-path-about" id={`${path.id}-about`}>
+                <span>{path.description}</span>{' '}
+                {PATH_TOOLS[path.id] && (
+                  <span className="learn-path-tools">
+                    {PATH_TOOLS[path.id].map(tool => <span key={tool}>{tool}{' '}</span>)}
+                  </span>
+                )}
+                <span className="learn-path-meta">
+                  <span>{path.phases.flatMap(phase => phase.skills).length} skills · Suggested pace {path.timeline}</span>{' '}
+                  <PathProgress path={path} />
+                </span>
+              </span>
+              <span className="learn-legs" id={`${path.id}-legs`}>
+                {path.phases.map(phase => (
+                  <span key={phase.id} className="learn-leg" style={{ flexGrow: phaseWeeks(phase.duration) }}>
+                    <span className="learn-leg-title">{phase.title}</span>{' '}
+                    <span className="learn-leg-weeks">{phase.duration}</span>{' '}
+                  </span>
+                ))}
               </span>
               {enrolled === null
-                ? <span className="practice-action" role="status" aria-label="Loading saved paths" style={{ width: '4rem', height: '1rem', background: 'var(--parchment)' }} />
-                : <span className="practice-action">{enrolling === path.id ? 'Opening…' : enrolled.includes(path.id) ? 'Continue →' : 'Start →'}</span>}
+                ? <span className="learn-path-action is-loading" id={`${path.id}-action`} role="status" aria-label="Loading saved paths" />
+                : <span className={`learn-path-action${saved ? ' is-saved' : ''}`} id={`${path.id}-action`}>
+                    {enrolling === path.id ? 'Opening…' : saved ? 'Continue →' : 'Start →'}
+                  </span>}
             </button>
-          </article>
-        ))}
+          );
+        })}
       </section>
-      <details className="insights-details">
+      <details className="learn-kit learn-help">
         <summary>How to use a path</summary>
-        <p>Check off topics you can explain, try the project, then revisit skills at spaced intervals.
-          Use the progress count to choose what to study next.</p>
+        <p>Pick a skill, try its project and explain one decision you made. Revisit it at spaced intervals.
+          You can tick off checklist items as you go. Reading topics are included in the topic total.</p>
       </details>
-      <details className="learn-extras">
+      <details className="learn-kit" id="study-tools" ref={tools}>
         <summary>More study tools</summary>
-        <ul>
-          {EXTRA_TOOLS.map(tool => (
-            <li key={tool.href}><Link href={tool.href}>{tool.label}</Link> {tool.desc}</li>
+        <div className="learn-kit-groups">
+          {EXTRA_TOOLS.map(group => (
+            <section key={group.id} aria-labelledby={group.id}>
+              <h2 id={group.id}>{group.title}</h2>
+              <ul>
+                {group.tools.map(tool => (
+                  <li key={tool.href}>
+                    <Link href={tool.href}><strong>{tool.label}</strong> <span>{tool.desc}</span></Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-        </ul>
+        </div>
       </details>
-
     </div>
   );
 }

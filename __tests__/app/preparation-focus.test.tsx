@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import InterviewPrepClient from '@/app/interview-prep/InterviewPrepClient';
 import { PostInterviewToolkit } from '@/app/interview-prep/[role]/InterviewSession';
 import LearnPageClient from '@/app/learn/LearnPageClient';
@@ -38,6 +38,58 @@ it('offers the five skill paths before optional tools and saves the selected pat
   fireEvent.click(screen.getByText(SKILL_PATHS[0].title));
   expect(push).toHaveBeenCalledWith(`/learn/${SKILL_PATHS[0].id}`);
   expect(JSON.parse(localStorage.getItem('techpath_enrolled_paths')!)).toEqual([SKILL_PATHS[0].id]);
+});
+
+it('keeps the saved role actionable and all six tools reachable from the disclosure', () => {
+  const saved = SKILL_PATHS[1];
+  localStorage.setItem('techpath_enrolled_paths', JSON.stringify([saved.id]));
+  render(<LearnPageClient paths={SKILL_PATHS} />);
+  const resume = screen.getByRole('button', { name: /Continue/i });
+  expect(resume).toHaveTextContent(saved.title);
+  expect(resume).toHaveTextContent(saved.timeline);
+  expect(screen.getByRole('link', { name: /Practise an interview/i })).toHaveAttribute('href', '/interview-prep');
+
+  const disclosure = screen.getByText('More study tools').closest('details')!;
+  const summary = disclosure.querySelector('summary')!;
+  disclosure.scrollIntoView = vi.fn();
+  // Do not add a fragment to the history before visiting a course. Back must restore the index.
+  expect(fireEvent.click(screen.getByRole('link', { name: 'Study tools' }))).toBe(false);
+  expect(disclosure.scrollIntoView).toHaveBeenCalled();
+  expect(summary).toHaveFocus();
+  expect(disclosure).toHaveAttribute('open');
+  const destinations = within(disclosure).getAllByRole('link').map(link => link.getAttribute('href'));
+  expect(destinations.sort()).toEqual([
+    '/learn/ai-engineer', '/learn/claude-code', '/learn/claude-lab',
+    '/learn/diagrams', '/learn/github', '/learn/youtube',
+  ]);
+  fireEvent.click(summary);
+  expect(disclosure).not.toHaveAttribute('open');
+  fireEvent.click(resume);
+  expect(push).toHaveBeenLastCalledWith(`/learn/${saved.id}`);
+  expect(JSON.parse(localStorage.getItem('techpath_enrolled_paths')!)).toEqual([saved.id]);
+});
+
+it('counts only current checklist items and keeps reading-only paths out of progress totals', async () => {
+  localStorage.setItem('skill_topics_checked', JSON.stringify({
+    'junior-frontend:html-basics:document-structure': true,
+    'junior-frontend:html-basics:retired-topic': true,
+    'junior-data-engineer:old-skill:retired-topic': true,
+  }));
+  render(<LearnPageClient paths={SKILL_PATHS} />);
+  const frontend = screen.getByRole('button', { name: /Junior Frontend Developer/ });
+  expect(await within(frontend).findByText(/1 of \d+ checklist items done/)).toBeVisible();
+  for (const name of [/Junior Data Engineer/, /Junior DevOps/]) {
+    const path = screen.getByRole('button', { name });
+    expect(path).toHaveTextContent(/\d+ reading topics/);
+    expect(path).not.toHaveTextContent('checklist items done');
+  }
+});
+
+it('reports inaccessible progress without blocking the path', async () => {
+  localStorage.setItem('skill_topics_checked', 'invalid');
+  render(<LearnPageClient paths={[SKILL_PATHS[0]]} />);
+  expect(await screen.findByText(/Progress unavailable/)).toBeVisible();
+  expect(screen.getByRole('button', { name: /Start/ })).toBeEnabled();
 });
 
 it('reports the practice denominator, excluding missing scores and retaining genuine zeroes', () => {
