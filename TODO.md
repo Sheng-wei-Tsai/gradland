@@ -3777,3 +3777,5 @@ The 2026-12-02 analyst ran against either an in-flight branch that never merged 
 - 2026-07-07 (168 days): `hello@gradland.au` → `admin@gradland.au` consistency (TODO line 3624).
 - 2026-07-04 (171 days): JSearch/ScraperAPI/Jobicy/Adzuna/Remotive `/api/jobs` timeout items — 0 `AbortSignal.timeout` occurrences in `app/api/jobs/route.ts`.
 - 2026-06-24 (181 days): `account/delete` CSRF-ordering (TODO line 3625).
+
+- [x] Learn ✅ 2026-12-25 (approved) · Consolidate role study and hiring research into staged project practice for graduates. Files in app/learn, lib, public/learn, app/globals.css, docs and __tests__.
