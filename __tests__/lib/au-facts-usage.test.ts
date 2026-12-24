@@ -8,6 +8,7 @@ const ROOTS = ['app', 'components', 'lib'];
 const STALE = [
   { what: '2025–26 CSIT', re: /76[,_]?515/ },
   { what: 'launch-era SSIT', re: /\b135[,_]000\b/ },
+  { what: '485 or 482 visa charge', re: /\b(?:7[,_]?250|5[,_]?750|4[,_]?015|3[,_]210)\b/ },
   { what: 'pre-July-2025 super rate', re: /11\.5\s*%/ },
 ];
 
