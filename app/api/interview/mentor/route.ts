@@ -1,17 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import OpenAI from 'openai';
-import { COMPANY_INTEL } from '@/lib/interview-roles';
+import { COMPANY_CAREERS_URLS } from '@/lib/interview-roles';
 import { requireSubscription, recordUsage, checkEndpointRateLimit, rateLimitResponse } from '@/lib/subscription';
 import { sanitizeUserText, wrapUserContent, assertSameOrigin } from '@/lib/safety';
 
 type MentorStage = 'scene' | 'why' | 'guide' | 'reality' | 'followup';
 
-const ALEX_SYSTEM = `You are Alex Chen, a senior software developer with 8 years of experience at Australian tech companies including Atlassian. You're helping someone prepare for Australian IT job interviews.
+const ALEX_SYSTEM = `You are Alex, an AI coach helping someone practise for Australian IT job interviews.
 
 Your style:
 - First person, warm but direct
 - Concise — never more than 130 words per response
-- Mention real Australian companies naturally where relevant
+- Treat companies as examples only. Never claim employment history, insider knowledge or specific employer practices.
 - No bullet points — conversational prose only
 - Never restate the interview question word-for-word — build on it`;
 
@@ -28,10 +28,7 @@ interface MentorData {
 }
 
 function buildPrompt(d: MentorData): string {
-  const companyIntel = d.companyExample ? COMPANY_INTEL[d.companyExample] : undefined;
-  const companyContext = companyIntel
-    ? `At ${d.companyExample}, interviews follow this process: ${companyIntel.process}. Their style: ${companyIntel.style}.`
-    : '';
+  const companyContext = `Hypothetical practice setting: a team at ${d.companyExample ?? 'Atlassian'}.`;
 
   switch (d.stage) {
     case 'scene':
@@ -48,12 +45,12 @@ What it tests: ${d.focus ?? '(see question)'}
 Key concepts: ${d.concepts?.join(', ') ?? '(see question)'}
 ${companyContext}
 
-In 2-3 sentences, tell the candidate exactly what the interviewer at a company like ${d.companyExample ?? 'Atlassian'} is looking for. Be direct about what separates a good answer from a great one.`;
+In 2-3 sentences, explain what skill the candidate could demonstrate here. Be direct about what separates a good answer from a great one.`;
 
     case 'guide':
       return `Interview question: "${d.question}"
 Answer framework: ${d.framework ?? '(structure a clear, relevant response)'}
-${companyIntel ? `Insider tip for ${d.companyExample}: ${companyIntel.tip}` : ''}
+${companyContext}
 
 In 3-4 sentences, give your personal take on structuring the perfect answer. Share one specific tip you'd whisper to a junior dev right before they walked in. Make it actionable.`;
 
@@ -61,7 +58,7 @@ In 3-4 sentences, give your personal take on structuring the perfect answer. Sha
       return `Interview question: "${d.question}"
 Role: ${d.roleTitle}
 
-You've seen hundreds of candidates answer this question. In 3-4 sentences, share the 2-3 most common mistakes candidates make — especially international candidates. Be specific about cultural assumptions, over-qualification anxiety, or underselling patterns you've seen. End with ONE short recovery phrase they can memorise for when they feel they've gone off track.`;
+In 3-4 sentences, describe two possible mistakes in an answer and how to correct them. End with a short phrase the candidate can use to get back on track.`;
 
     case 'followup':
       return `Original interview question: "${d.question}"
@@ -98,7 +95,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid stage' }, { status: 400 });
   }
 
-  const knownCompanies = new Set(Object.keys(COMPANY_INTEL));
+  const knownCompanies = new Set(Object.keys(COMPANY_CAREERS_URLS));
 
   const safeBody: MentorData = {
     ...body,
