@@ -3778,4 +3778,48 @@ The 2026-12-02 analyst ran against either an in-flight branch that never merged 
 - 2026-07-04 (171 days): JSearch/ScraperAPI/Jobicy/Adzuna/Remotive `/api/jobs` timeout items — 0 `AbortSignal.timeout` occurrences in `app/api/jobs/route.ts`.
 - 2026-06-24 (181 days): `account/delete` CSRF-ordering (TODO line 3625).
 
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-24
+
+> **Significant cleanup landed since the 2026-12-22 scan.** Wave 4-7 commits (source-touching, not content-only) moved the baseline: `npm audit --audit-level=moderate` now reports **0 vulnerabilities** on `main` (the parse5 blocker was fixed by commit `1aed745 security(deps)` which added `"parse5": ">=8.1.1"` to `package.json:63` overrides on the same day as the 2026-12-22 analyst finding), `tsc --noEmit` exits 0, and `npm run check` is green. 20+ source commits landed across `app/`, `components/`, `lib/` for Wave 4A/4B (`3deaa26`, `8261a81`, `ada5f51`, `071af8e`), Wave 5A/5B (`eb4f499`, `1b195e8`, `49ff5d4`, `0e2519f`), Wave 6 (`31afaca`, `92e355b`, `8d45b97`, `d928c7a`, `80728d8`) and Wave 7 (`12d37c4`, `93d7376`, `11cfe44`, `49e63cf`, `655bd0b`, `697190b`). The dashboard-redesign file especially saw heavy rework — line numbers for the 2026-12-19 reminders have shifted, so the refresh below replaces the old pointers.
+>
+> **Reminders RESOLVED since 2026-12-21 (verified by direct source read):**
+> - 2026-12-19 fire-and-forget `unsaveJob` → **FIXED** at `app/dashboard/page.tsx:144-149` now checks `{ error }` and bails before optimistic `setSavedJobs` (TODO line 3683 item resolved).
+> - 2026-12-19 fire-and-forget `job_applications` update → **FIXED**: `confirmSaved` at `app/dashboard/page.tsx:156-172` and `patchApplication` at `:174-188` both now call `/api/dashboard/applications` and gate `setApplications` on `!res.ok || !body?.application` (TODO line 3684 item resolved).
+> - 2026-12-19 fire-and-forget alerts DELETE → **FIXED** at `app/dashboard/page.tsx:371-379` now throws on `!res.ok` before `setAlerts`.
+> - 2026-12-04 profile DELETE guard → **FIXED**: `handleLeaveNetwork` at `app/dashboard/profile/page.tsx:194-210` now wraps the DELETE in `try { if (!res.ok) throw new Error('delete failed'); … }` and clears state only on success.
+> - 2026-12-03 ✕ close-button aria-label → **FIXED** at `app/jobs/page.tsx:345-347` now renders `<button aria-label="Dismiss" …>✕</button>` (the jobs file also shrank from ~1260 to 390 lines in the Wave 3 shortening, so the old `:1260` pointer is dead; for completeness: no bare `✕` or `×` button lacks an aria-label anywhere in `app/`).
+> - 2026-12-13 css-what override → confirmed `"css-what": ">=8.1.0"` is at `package.json:61` on `main`; the TODO line 3387 entry can be ticked by the next human pass.
+> - 2026-12-22 parse5 override → confirmed `"parse5": ">=8.1.1"` is at `package.json:63` on `main` (commit `1aed745`); the TODO line 3760 entry can be ticked by the next human pass.
+>
+> **Reminders STILL OPEN today (line pointers refreshed where the redesign moved them):**
+> - 2026-12-19 unnamed `throw new Error()` at `app/dashboard/page.tsx:129` (was :93 at redesign time; Wave 4-7 moved it to :129 — three sibling throws at :164, :183, :375 all name their failure via `res.ok` guards, but this one still swallows which of the 6 parallel queries errored).
+> - 2026-12-19 `export const runtime = 'edge';` at `app/apple-icon.tsx:3` and `app/api/interview/share-card/route.tsx:4` — both unchanged.
+> - 2026-12-08 redundant `alt="avatar"` at `app/dashboard/page.tsx:210` (was :139; Wave 4-7 moved it) and `components/Header.tsx:304` (unchanged).
+> - 2026-12-06 `pageToken` validator at `app/api/learn/videos/route.ts:65` — unchanged.
+> - 2026-11-30 share-card `parseInt` → NaN at `app/api/interview/share-card/route.tsx:10-12` — unchanged, now **24 days open**.
+> - 2026-11-29 contact-route subject CRLF at `app/api/contact/route.ts:67`; log-error empty-message at `app/api/log-error/route.ts:18` — both unchanged.
+> - 2026-11-28 `setRole`+`banUser` try/finally + `res.ok` at `app/admin/users/page.tsx:44-54` + `:56-63` — unchanged, now **26 days open**.
+> - 2026-06-24 → 2026-07-10 the long-tail AI SDK timeout sweep and `/api/jobs` upstream timeouts — all unchanged, now **5+ months open**; these are the single highest-value unfixed source items but they're already a 20+ item batch at TODO lines 2826-2830 + 2977-2985.
+>
+> Verifications done today:
+> - `npx tsc --noEmit` on current `main` HEAD with dummy env vars: exit 0, 0 errors.
+> - `npm audit --audit-level=moderate`: **0 vulnerabilities**.
+> - Every API route under `app/api/` with a Claude/OpenAI SDK call re-verified as guarded by `requireSubscription()` + `checkEndpointRateLimit()`; every mutating `POST`/`PATCH`/`DELETE` still asserts `assertSameOrigin(req)` except `app/api/account/delete/route.ts` (CSRF-ordering item from 2026-06-24 still open).
+> - All 57 routes under `app/api/` have matching Vitest files in `__tests__/api/` (including today's new `__tests__/api/campaign.test.ts` for the Wave 4B `app/api/track/campaign.ts`).
+> - No new raw `<img>` tags; no new hardcoded hex colours in production components (the 20+ hits in `app/blog/[slug]/opengraph-image.tsx`, `app/layout.tsx` themeColor, `app/login/page.tsx:112` GitHub brand `#24292e`, `app/resume/page.tsx:200` resume preview gradient, `app/learn/youtube/[videoId]/StudySession.tsx:47-50` colour-theme chips are all design-system exceptions documented at `DESIGN.md` or OG-rendering edge cases where `next/og` cannot resolve CSS variables).
+> - No new `force-dynamic` regressions; no new `console.log` leaks (the `ClaudeCodeGuide.tsx` + `skill-content.ts` matches are documentation code snippets inside template-literal strings, not live calls — same ruling as the 2026-12-21 scan).
+> - `.env.example` ↔ `process.env.*` drift check: clean.
+> - The one `onMouseEnter`/`onMouseLeave` pair at `app/learn/youtube/[videoId]/StudySession.tsx:618-619` drives SVG tooltip state (not styling that `:hover` could replace), so it is a legitimate exception to the AGENTS.md anti-pattern.
+>
+> **Housekeeping noted (not Sonnet-sized):** TODO.md:12 dashboard-redesign item still untitled; TODO.md:3387 css-what and TODO.md:3760 parse5 override items are now resolved on `main` and can be ticked. These three one-line ticks are a human pass.
+
+### Tasks added to TODO.md
+- None today — Wave 4-7 commits closed 5+ reminders without introducing new regressions; the remaining open items are all already tracked above with refreshed line pointers in the "STILL OPEN today" bullets. Codebase is clean on `tsc`, `audit`, route-guard spot-checks, and test-coverage parity.
+
+### Reminders (consolidated — see "STILL OPEN today" bullets above for refreshed pointers)
+- 7 reminders still open (down from 15 on 2026-12-22): dashboard :129 throw, 2× edge runtime, 2× alt="avatar", pageToken validator, share-card parseInt, contact CRLF, log-error empty message, setRole/banUser try/finally.
+- The long-tail timeout sweep (20+ sites, 5+ months) remains the single highest-value unfixed source item batch.
+
 - [x] Learn ✅ 2026-12-25 (approved) · Consolidate role study and hiring research into staged project practice for graduates. Files in app/learn, lib, public/learn, app/globals.css, docs and __tests__.
