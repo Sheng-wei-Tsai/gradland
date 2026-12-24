@@ -70,22 +70,6 @@ function CheckList({ items, accent = 'var(--jade)' }: { items: string[]; accent?
   );
 }
 
-function StatChip({ label, value, valueColor = 'var(--text-primary)' }: {
-  label: string; value: string; valueColor?: string;
-}) {
-  return (
-    <div>
-      <div style={{
-        fontSize: '0.7rem', color: 'var(--text-muted)', marginBottom: '0.2rem',
-        textTransform: 'uppercase', letterSpacing: '0.06em',
-      }}>
-        {label}
-      </div>
-      <div style={{ fontSize: '0.88rem', fontWeight: 600, color: valueColor }}>{value}</div>
-    </div>
-  );
-}
-
 function BattleCard({ company, research }: { company: CompanyData; research: CompanyResearch }) {
   const printDate = new Date().toLocaleDateString('en-AU', {
     day: 'numeric', month: 'short', year: 'numeric',
@@ -94,33 +78,8 @@ function BattleCard({ company, research }: { company: CompanyData; research: Com
     <div className="battle-card" aria-hidden="true">
       <div className="bc-header">
         <div className="bc-company-name">{company.name}</div>
-        <div className="bc-header-meta">
-          <span className="bc-tier">{company.tierLabel}</span>
-          <span>·</span>
-          <span>{company.auCity}</span>
-          <span>·</span>
-          <span>Glassdoor {company.glassdoor.rating}/5 ({company.glassdoor.reviews} reviews)</span>
-        </div>
-        <div className="bc-tagline">{company.tagline}</div>
-      </div>
-
-      <div className="bc-stats-bar">
-        <div className="bc-stat">
-          <span className="bc-stat-label">WFH Policy</span>
-          <span className="bc-stat-val">{company.wfh}</span>
-        </div>
-        <div className="bc-stat">
-          <span className="bc-stat-label">Visa 482</span>
-          <span className="bc-stat-val">{company.sponsorship.sponsors482 ? '✓ Sponsors' : '✗ None'}</span>
-        </div>
-        <div className="bc-stat">
-          <span className="bc-stat-label">Grad Salary</span>
-          <span className="bc-stat-val">{company.compensation.gradRange}</span>
-        </div>
-        <div className="bc-stat">
-          <span className="bc-stat-label">Culture</span>
-          <span className="bc-stat-val">{company.culture.vibe}</span>
-        </div>
+        <div className="bc-header-meta">{company.sourceLabel} · Checked {company.verifiedAt}</div>
+        <div className="bc-tagline">{company.workRights}</div>
       </div>
 
       <div className="bc-body">
@@ -161,7 +120,7 @@ function BattleCard({ company, research }: { company: CompanyData; research: Com
             </ul>
           </div>
           <div className="bc-section">
-            <div className="bc-section-title">Insider Tips</div>
+            <div className="bc-section-title">Practice tips</div>
             <ol className="bc-ordered-list">
               {research.insiderTips.map((tip, i) => (
                 <li key={i}>{tip}</li>
@@ -181,7 +140,7 @@ function BattleCard({ company, research }: { company: CompanyData; research: Com
 }
 
 export function ResearchClient({ company }: { company: CompanyData }) {
-  const cacheKey = `company_research_${company.slug}`;
+  const cacheKey = `company_research_${company.slug}_${company.verifiedAt}`;
   const [research, setResearch] = useState<CompanyResearch | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -200,7 +159,7 @@ export function ResearchClient({ company }: { company: CompanyData }) {
       const res = await fetch('/api/companies/research', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ slug: company.slug }),
+        body: JSON.stringify({ slug: company.slug.toLowerCase() }),
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({})) as { error?: string };
@@ -219,13 +178,6 @@ export function ResearchClient({ company }: { company: CompanyData }) {
     }
   }
 
-  const tierPalette = company.tier === 'SSS' ? { color: 'var(--gold)',        bg: 'rgba(200,138,20,0.12)', border: 'rgba(200,138,20,0.25)' }
-    : company.tier === 'S'  ? { color: 'var(--amber)',       bg: 'rgba(200,138,20,0.12)', border: 'rgba(200,138,20,0.25)' }
-    : company.tier === 'A+' ? { color: 'var(--terracotta)',  bg: 'rgba(192,40,28,0.12)',  border: 'rgba(192,40,28,0.25)' }
-    : company.tier === 'A'  ? { color: 'var(--brown-mid)',   bg: 'rgba(61,28,14,0.12)',   border: 'rgba(61,28,14,0.25)' }
-    : company.tier === 'B+' ? { color: 'var(--brown-light)', bg: 'rgba(122,80,48,0.12)', border: 'rgba(122,80,48,0.25)' }
-    : { color: 'var(--text-muted)', bg: 'rgba(122,80,48,0.12)', border: 'rgba(122,80,48,0.25)' };
-
   return (
     <div style={{ maxWidth: '720px', margin: '0 auto', padding: '0 1.5rem', paddingBottom: '5rem' }}>
 
@@ -240,18 +192,7 @@ export function ResearchClient({ company }: { company: CompanyData }) {
         </Link>
       </div>
 
-      {/* Hero */}
       <section style={{ marginBottom: '2rem' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.5rem', flexWrap: 'wrap' }}>
-          <span style={{
-            display: 'inline-block', fontSize: '0.72rem', fontWeight: 700,
-            color: tierPalette.color, background: tierPalette.bg,
-            border: `1px solid ${tierPalette.border}`,
-            padding: '0.15rem 0.7rem', borderRadius: '99px',
-          }}>
-            {company.tierLabel}
-          </span>
-        </div>
         <h1 style={{
           fontFamily: "'Lora', serif", fontSize: 'clamp(1.6rem, 4vw, 2.2rem)',
           fontWeight: 700, color: 'var(--brown-dark)', lineHeight: 1.2,
@@ -260,34 +201,11 @@ export function ResearchClient({ company }: { company: CompanyData }) {
           {company.name} — AI Research Brief
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', margin: '0 0 0.3rem' }}>
-          {company.tagline}
+          <a href={company.sourceUrl}>{company.sourceLabel}</a> · Checked {company.verifiedAt}
         </p>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.82rem', margin: 0 }}>
-          {company.auCity} · Glassdoor {company.glassdoor.rating}/5 ({company.glassdoor.reviews} reviews)
-        </p>
+        <p>{company.workRights}</p>
+        <p>Use this AI brief for practice. Confirm hiring details directly with the employer.</p>
       </section>
-
-      {/* Static quick-facts bar */}
-      <div style={{
-        background: 'var(--warm-white)',
-        border: 'var(--panel-border)',
-        boxShadow: 'var(--panel-shadow)',
-        borderRadius: '12px',
-        padding: '1.1rem 1.5rem',
-        marginBottom: '2rem',
-        display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))',
-        gap: '1rem',
-      }}>
-        <StatChip label="WFH Policy" value={company.wfh} />
-        <StatChip
-          label="Visa 482"
-          value={company.sponsorship.sponsors482 ? 'Sponsors' : 'No sponsorship'}
-          valueColor={company.sponsorship.sponsors482 ? 'var(--jade)' : 'var(--vermilion)'}
-        />
-        <StatChip label="Grad Salary" value={company.compensation.gradRange} />
-        <StatChip label="Culture vibe" value={company.culture.vibe} />
-      </div>
 
       {/* Generate CTA — shown only before research is loaded */}
       {!research && (
@@ -311,7 +229,7 @@ export function ResearchClient({ company }: { company: CompanyData }) {
             color: 'var(--text-secondary)', fontSize: '0.9rem',
             maxWidth: '400px', margin: '0 auto 1.75rem', lineHeight: 1.55,
           }}>
-            Deep-dive on culture, interview process, and what makes a strong candidate — grounded in real Glassdoor and company data.
+            Turn the employer notes into interview exercises and questions for your recruiter.
           </p>
 
           {error && (
@@ -519,8 +437,8 @@ export function ResearchClient({ company }: { company: CompanyData }) {
             </p>
           </SectionCard>
 
-          {/* Insider Tips */}
-          <SectionCard title="💡 Insider Tips">
+          {/* Practice tips */}
+          <SectionCard title="💡 Practice tips">
             <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {research.insiderTips.map((tip, i) => (
                 <li key={i} style={{
