@@ -2,6 +2,7 @@
 import { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import type { User } from '@supabase/supabase-js';
 import { supabase } from '@/lib/supabase';
+import { claimAttribution } from '@/lib/attribution-client';
 import OnboardingModal from '@/components/OnboardingModal';
 
 interface AuthContextType {
@@ -56,13 +57,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
       setLoading(false);
-      if (session?.user) checkOnboarding(session.user.id);
+      if (session?.user) {
+        checkOnboarding(session.user.id);
+        claimAttribution(session.user);   // GitHub and email-link sign-ins arrive here
+      }
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
-      // Fire onboarding check only on fresh sign-in
-      if (event === 'SIGNED_IN' && session?.user) checkOnboarding(session.user.id);
+      // Only on fresh sign-in
+      if (event === 'SIGNED_IN' && session?.user) {
+        checkOnboarding(session.user.id);
+        claimAttribution(session.user);
+      }
     });
 
     return () => subscription.unsubscribe();
