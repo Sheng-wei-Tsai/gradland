@@ -19,3 +19,9 @@ Add visual walkthroughs to the latest issue and generator, test sentence clippin
 1. Preserve and verify the original main checkout in anchovy. Review visa costs, work conditions and consent disclosures against the cited rules and implementation.
 2. Ask previous analytics opt-ins again before linking sign-up sources. Keep essential-only choices. Schedule cleanup of expired counters without resetting daily scam reports.
 3. Exercise the migration twice in an isolated PostgreSQL instance and verify the schedule, permissions and expiry boundaries. Run the full gate and capture signed-out mobile and desktop proof. Keep deployment and live database changes pending approval.
+
+## Wave 7 · 24 December 2026
+
+1. Import the national JSA ICT advertising series with its release and review dates. Keep prior estimates separate from revisions.
+2. Check 13 employer pages, share the evidence with company profiles and remove unsupported claims from both profile consumers.
+3. Put role practice and core skills first. Verify source freshness, links, responsive layouts and the full local gate. No commit or deployment.
