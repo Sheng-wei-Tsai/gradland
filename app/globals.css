@@ -3420,11 +3420,99 @@ article.githot-issue blockquote:has(> ol:only-child) {
   .insights-programs { gap: 1rem; }
 }
 
-.learn-extras { padding-bottom: 5rem; }
-.learn-extras summary { cursor: pointer; padding: .8rem 0; font-weight: 600; color: var(--jade); }
-.learn-extras ul { margin: 0; padding: 0; list-style: none; }
-.learn-extras li { padding: .7rem 0; border-top: var(--panel-border); color: var(--text-secondary); line-height: 1.5; }
-.learn-extras a { color: var(--jade); font-weight: 600; margin-right: .4rem; }
+/* ── /learn: five career paths ──
+   Each card is one button. The stages along the bottom are drawn to scale by weeks. */
+.learn-index { max-width: 1100px; padding-bottom: 6rem; }
+.learn-shortcuts { display: flex; flex-wrap: wrap; gap: 0 1.25rem; margin-top: .35rem; }
+.learn-shortcuts a { display: inline-flex; align-items: center; gap: .35rem; min-height: 44px; font-size: .94rem; font-weight: 600; }
+.learn-paths { display: grid; gap: 1.1rem; margin-bottom: 1.25rem; }
+.learn-path {
+  display: grid; width: 100%; padding: 1.3rem; gap: .5rem 1.5rem; align-items: start;
+  grid-template: "art title action" auto "art about about" auto "art legs legs" 1fr / clamp(7rem, 17vw, 10rem) minmax(0, 1fr) auto;
+  border: var(--panel-border); border-radius: 1.3rem; background: var(--warm-white); box-shadow: var(--panel-shadow);
+  color: var(--text-secondary); font: 400 1rem/1.5 var(--font-space), sans-serif; text-align: left; cursor: pointer;
+  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) ease;
+}
+.learn-path:disabled { cursor: progress; }
+.learn-path-art { grid-area: art; display: block; width: 100%; height: auto; border-radius: .9rem; }
+.learn-path-title { grid-area: title; align-self: center; color: var(--ink); font: 600 1.4rem/1.25 var(--font-lora), serif; letter-spacing: -.02em; }
+.learn-path-about { grid-area: about; display: grid; gap: .7rem; min-width: 0; }
+.learn-path-tools { display: flex; flex-wrap: wrap; gap: .35rem; }
+.learn-path-tools > span { padding: .15rem .65rem; border-radius: 2rem; background: var(--tint); color: var(--ink); font-size: .84rem; font-weight: 500; }
+.learn-path-meta { display: flex; flex-wrap: wrap; gap: .1rem 1rem; color: var(--text-muted); font-size: .86rem; }
+.learn-progress-loading { width: 14rem; max-width: 100%; height: 1.4em; background: var(--parchment); border-radius: .3rem; }
+.learn-checked { color: var(--jade); font-weight: 600; }
+.learn-path-action {
+  grid-area: action; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 7.2rem; min-height: 44px; padding: .5rem 1.1rem; border-radius: 3rem;
+  background: var(--tint); color: var(--ink); font-weight: 650; white-space: nowrap;
+  transition: background-color var(--dur-fast) ease, color var(--dur-fast) ease;
+}
+.learn-path-action.is-saved { background: var(--ink); color: var(--cream); }
+.learn-path-action.is-loading { background: var(--parchment); }
+.learn-legs { grid-area: legs; display: flex; margin-top: .7rem; }
+.learn-leg { position: relative; flex: 1 1 0; min-width: 0; padding: 1.25rem .8rem 0 0; font-size: .84rem; line-height: 1.35; }
+.learn-leg::before { content: ''; position: absolute; top: 5px; left: 0; right: 0; height: 2px; background: var(--sea); }
+.learn-leg::after {
+  content: ''; position: absolute; top: 0; left: 0; width: 12px; height: 12px;
+  border: 2px solid var(--jade); border-radius: 50%; background: var(--warm-white);
+}
+.learn-leg:last-child::after { background: var(--sun); }
+.learn-leg-title { display: block; color: var(--ink); font-weight: 600; }
+.learn-leg-weeks { display: block; color: var(--text-muted); }
+
+/* /learn: the six extra tools, in two groups */
+.learn-kit { scroll-margin-top: 6rem; margin-top: .75rem; border: var(--panel-border); border-radius: 1.3rem; background: var(--warm-white); }
+.learn-kit summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 60px; padding: .8rem 1.3rem;
+  border-radius: 1.3rem; color: var(--ink); font: 600 1.15rem/1.3 var(--font-lora), serif; list-style: none; cursor: pointer;
+}
+.learn-help p { margin: 0; padding: 0 1.3rem 1.25rem; line-height: 1.6; color: var(--text-secondary); }
+.learn-kit summary::-webkit-details-marker { display: none; }
+.learn-kit summary::after {
+  content: ''; flex: none; width: .55rem; height: .55rem; margin: -.25rem .3rem 0 0;
+  border: solid var(--jade); border-width: 0 2px 2px 0; transform: rotate(45deg);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.learn-kit[open] summary::after { margin-top: .25rem; transform: rotate(225deg); }
+.learn-kit-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; padding: 1.2rem 1.3rem 1.3rem; border-top: var(--panel-border); }
+.learn-kit h2 { margin: 0 0 .5rem; color: var(--text-muted); font: 600 .88rem/1.4 var(--font-space), sans-serif; letter-spacing: 0; }
+.learn-kit ul { margin: 0; padding: 0; list-style: none; }
+.learn-kit li + li { border-top: var(--panel-border); }
+.learn-kit a {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: .8rem; align-items: center;
+  margin-inline: -.7rem; padding: .8rem .7rem; border-radius: .8rem; color: var(--text-secondary); line-height: 1.45; text-decoration: none;
+  transition: background-color var(--dur-fast) ease;
+}
+.learn-kit a::after { content: '→' / ''; grid-area: 1 / 2 / 3; color: var(--jade); }
+.learn-kit strong { color: var(--ink); font-weight: 600; }
+.learn-kit a > span { grid-column: 1; font-size: .9rem; }
+.learn-kit a:focus-visible, .learn-kit summary:focus-visible { outline-offset: -3px; }
+@media (hover: hover) and (pointer: fine) {
+  .learn-path:hover:enabled { transform: translateY(-2px); box-shadow: var(--panel-shadow-lg); }
+  .learn-path:hover:enabled .learn-path-action:not(.is-loading) { background: var(--jade); color: var(--cream); }
+  [data-theme="dark"] .learn-path:hover:enabled .learn-path-action:not(.is-loading) { color: var(--coast-ink); }
+  .learn-kit a:hover, .learn-kit summary:hover { background: var(--tint); }
+  .learn-kit a:hover strong { color: var(--jade); }
+}
+.learn-path:active:enabled, .learn-kit a:active, .learn-kit summary:active { transform: scale(.97); }
+@media (max-width: 640px) {
+  .learn-index .section-intro { padding-bottom: 1rem; }
+  .learn-shortcuts { column-gap: .9rem; }
+  .learn-shortcuts a { font-size: .88rem; }
+  .learn-path { grid-template: "art title" auto "about about" auto "legs legs" auto "action action" auto / 5.5rem minmax(0, 1fr); gap: .8rem 1rem; padding: 1rem; }
+  .learn-path-title { font-size: 1.2rem; }
+  /* Stages turn into a short downhill list. */
+  .learn-legs { flex-direction: column; margin-top: .1rem; }
+  .learn-leg { display: grid; grid-template-columns: 1fr auto; column-gap: .6rem; padding: 0 0 .6rem 1.4rem; }
+  .learn-leg:last-child { padding-bottom: 0; }
+  .learn-leg::before { top: 5px; right: auto; bottom: -5px; left: 5px; width: 2px; height: auto; }
+  .learn-leg:last-child::before { display: none; }
+  .learn-leg::after { top: 3px; }
+  .learn-path-action { width: 100%; }
+  .learn-kit-groups { grid-template-columns: 1fr; padding-inline: 1rem; }
+  .learn-kit summary { padding-inline: 1rem; }
+}
 
 /* Result count with "Save this search" beside it, "N added" underneath */
 .jobs-results { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 0.75rem; margin-bottom: 0.75rem; color: var(--text-muted); font-size: 0.88rem; }
