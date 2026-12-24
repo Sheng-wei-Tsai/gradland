@@ -13,3 +13,9 @@ Add visual walkthroughs to the latest issue and generator, test sentence clippin
 1. Grok Build corrects the audit findings, especially privacy, denominators and confirmed applications.
 2. Grok Build connects opt-in hiring journeys and current AU industry data to job-specific networking and private milestone tracking.
 3. Codex reviews diffs, checks regressions, runs the build and captures responsive UI proof before approval. No live migrations.
+
+## Wave 6 T5 · 24 December 2026
+
+1. Preserve and verify the original main checkout in anchovy. Review visa costs, work conditions and consent disclosures against the cited rules and implementation.
+2. Ask previous analytics opt-ins again before linking sign-up sources. Keep essential-only choices. Schedule cleanup of expired counters without resetting daily scam reports.
+3. Exercise the migration twice in an isolated PostgreSQL instance and verify the schedule, permissions and expiry boundaries. Run the full gate and capture signed-out mobile and desktop proof. Keep deployment and live database changes pending approval.

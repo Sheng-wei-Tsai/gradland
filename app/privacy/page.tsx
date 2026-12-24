@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   alternates:  { canonical: '/privacy' },
 };
 
-const LAST_UPDATED = '18 December 2026';
+const LAST_UPDATED = '24 December 2026';
 const CONTACT_EMAIL = 'admin@gradland.au';
 
 const SUBPROCESSORS: { name: string; purpose: string; region: string; url: string }[] = [
@@ -86,7 +86,8 @@ export default function PrivacyPage() {
         <li><strong>Job search and community</strong> — Your application history and role fit stay in your account. Joining the directory publishes your role, city, skills and selected help options. Visa visibility is optional. A hiring story is public only when you choose to publish it. Anyone can read the role, city, channel and text, so leave out identifying details. You can edit or remove your story in Career help.</li>
         <li><strong>Profile inputs</strong> — career stage, target role, visa type, location preferences, skills, and study notes you choose to enter.</li>
         <li><strong>Generated content</strong> — resumes you upload (PDF; read to produce your analysis and not stored — we keep only the scores), cover letters, gap-analysis results, interview answers, and quiz responses.</li>
-        <li><strong>Usage telemetry</strong> — page views, anonymised device/country derived from your IP address (truncated, never stored in raw form), and AI-call counts for fair-use enforcement.</li>
+        <li><strong>Analytics, only if you accept</strong> — pages viewed, device type, approximate country and city, the site or campaign link that brought you here, and which job links you open (stored as a hash). These use a random ID for the browser tab, not your name. If you create an account within 30 days, we save the site or campaign that brought you with your account.</li>
+        <li><strong>Abuse prevention</strong> — your IP address with short-term request counts on some features, and AI-call counts for fair use. Our hosting provider uses your IP address to estimate your location. We do not store the address in visit records.</li>
         <li><strong>Payment records</strong> — Stripe customer ID and subscription status. Card details are handled exclusively by Stripe and never reach our servers.</li>
         <li><strong>Communications</strong> — content of any email, contact-form, or in-app message you send us.</li>
       </ul>
@@ -161,6 +162,7 @@ export default function PrivacyPage() {
         <li><strong>Account data</strong> — kept while your account is active; deleted within 30 days of account closure.</li>
         <li><strong>Generated content</strong> — kept until you delete it from your dashboard or close your account.</li>
         <li><strong>Payment records</strong> — kept for 7 years to comply with Australian tax law (<em>Income Tax Assessment Act 1997</em>).</li>
+        <li><strong>Request limits</strong> — an hourly cleanup removes IP counters more than two hours after their time window starts. Scam report counters use your account ID and have a 24-hour window.</li>
         <li><strong>Audit logs</strong> — kept for 90 days for security investigation.</li>
       </ul>
 
@@ -172,7 +174,7 @@ export default function PrivacyPage() {
         <li><strong>Delete</strong> — <Link href="/dashboard/account/delete" style={{ color: 'var(--terracotta)', textDecoration: 'underline' }}>delete your account</Link> in your dashboard settings; your data is removed within 30 days.</li>
         <li><strong>Object</strong> — object to processing for direct marketing (we do not currently send marketing email).</li>
         <li><strong>Port</strong> — receive a machine-readable export of your data.</li>
-        <li><strong>Withdraw consent</strong> — revoke previously-granted analytics consent via the banner.</li>
+        <li><strong>Withdraw consent</strong> — stop analytics at any time with <strong>Cookie preferences</strong> at the bottom of any page.</li>
       </ul>
       <p>
         Email <a href={`mailto:${CONTACT_EMAIL}`} style={{ color: 'var(--terracotta)', textDecoration: 'underline' }}>{CONTACT_EMAIL}</a>{' '}
