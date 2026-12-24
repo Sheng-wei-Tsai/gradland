@@ -1,12 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { NextRequest } from 'next/server';
+import { parseTouch, touchValue } from '@/lib/attribution';
 
 // Shared mock so individual tests can override upsert behaviour
 const mockUpsert = vi.fn().mockResolvedValue({ error: null });
 
+const mockFrom = vi.fn((_table: string) => ({ upsert: mockUpsert }));
+
 vi.mock('@/lib/auth-server', () => ({
   createSupabaseService: vi.fn().mockReturnValue({
-    from: () => ({ upsert: mockUpsert }),
+    from: mockFrom,
   }),
 }));
 
@@ -18,7 +21,7 @@ vi.mock('@/lib/rate-limit-db', () => ({
 // Import after mocking
 const { POST } = await import('@/app/api/track/route');
 
-function makeRequest(body: object, ip = '1.2.3.4', consentCookie = 'cookies-consent=accepted') {
+function makeRequest(body: object, ip = '1.2.3.4', consentCookie = 'cookies-consent=accepted', headers = {}) {
   return new NextRequest('http://localhost/api/track', {
     method: 'POST',
     body: JSON.stringify(body),
@@ -26,6 +29,7 @@ function makeRequest(body: object, ip = '1.2.3.4', consentCookie = 'cookies-cons
       'content-type': 'application/json',
       'x-forwarded-for': ip,
       ...(consentCookie ? { 'cookie': consentCookie } : {}),
+      ...headers,
     },
   });
 }
@@ -128,5 +132,81 @@ describe('POST /api/track', () => {
     expect(res.status).toBe(200);
     expect(errorSpy).toHaveBeenCalledWith('[track] page_views upsert failed:', 'DB constraint violation');
     errorSpy.mockRestore();
+  });
+
+  it('respects Do Not Track sent by the browser', async () => {
+    mockUpsert.mockClear();
+    const res = await POST(makeRequest({ path: '/', sessionId: SID }, '1.2.3.4', 'cookies-consent=accepted', { dnt: '1' }));
+    expect([res.status, res.headers.get('set-cookie')]).toEqual([204, null]);
+    expect(mockUpsert).not.toHaveBeenCalled();
+  });
+
+  it('keeps app referrers, and drops ones that are not a site', async () => {
+    await POST(makeRequest({ path: '/', sessionId: SID, referrer: 'android-app://com.linkedin.android/' }));
+    expect(mockUpsert.mock.lastCall![0]).toMatchObject({ referrer: 'android-app://com.linkedin.android' });
+    await POST(makeRequest({ path: '/', sessionId: SID, referrer: 'about:srcdoc' }));
+    expect(mockUpsert.mock.lastCall![0]).toMatchObject({ referrer: null });
+  });
+});
+
+const SID = 'abcdef1234567890abcdef1234567890';
+
+describe('source cookie', () => {
+  const track = async (body: object, cookie = '', headers = {}) =>
+    (await POST(makeRequest({ path: '/', sessionId: SID, ...body }, '1.2.3.4', `cookies-consent=accepted${cookie && `; hd_src=${encodeURIComponent(cookie)}`}`, headers))).cookies.get('hd_src');
+
+  it('remembers where the visit came from for 30 days', async () => {
+    const set = await track({ utmSource: 'reddit', utmCampaign: 'launch' });
+    expect(parseTouch(set?.value)).toMatchObject({ tag: 'utm:reddit/launch' });
+    expect(set).toMatchObject({ maxAge: 30 * 86_400, sameSite: 'lax', path: '/' });
+  });
+
+  it('starts as Direct, is replaced by a real source, and Direct never replaces that', async () => {
+    const direct = await track({});
+    expect(parseTouch(direct?.value)).toMatchObject({ tag: null });
+    expect(parseTouch((await track({ utmSource: 'linkedin' }, direct!.value))?.value)).toMatchObject({ tag: 'utm:linkedin' });
+    expect(await track({}, touchValue('utm:linkedin', Date.now()))).toBeUndefined();
+  });
+
+  it('keeps the first time a source was seen, so it stays earlier than the sign-up', async () => {
+    expect(await track({ utmSource: 'reddit' }, touchValue('utm:reddit', Date.now() - 1000))).toBeUndefined();
+  });
+
+  it('is Secure over HTTPS', async () => {
+    expect((await track({}, '', { 'x-forwarded-proto': 'https' }))?.secure).toBe(true);
+  });
+
+  it('is never set without consent', async () => {
+    const res = await POST(makeRequest({ path: '/', sessionId: SID, utmSource: 'reddit' }, '1.2.3.4', 'cookies-consent=essential'));
+    expect(res.headers.get('set-cookie')).toBeNull();
+  });
+});
+
+describe('apply-link clicks', () => {
+  const click = (extra = {}, consent?: string) => POST(makeRequest({ event: 'apply', sessionId: SID, url: 'https://boards.example/job?gh_jid=1', ...extra }, '1.2.3.4', consent));
+  beforeEach(() => { mockFrom.mockClear(); mockUpsert.mockClear(); });
+
+  it('saves one hashed row per job and visit, never as an application', async () => {
+    expect((await click()).status).toBe(200);
+    expect(mockFrom.mock.calls).toEqual([['apply_clicks']]);
+    const [row, options] = mockUpsert.mock.lastCall!;
+    expect(row).toEqual({ session_id: SID, job_key: expect.stringMatching(/^[0-9a-f]{64}$/) });
+    expect(options).toEqual({ onConflict: 'session_id,job_key', ignoreDuplicates: true });
+    await click({ url: 'https://boards.example/job?gh_jid=2' });
+    expect(mockUpsert.mock.lastCall![0].job_key).not.toBe(row.job_key);
+  });
+
+  it('rejects anything that is not a web address, and anything without consent', async () => {
+    for (const url of [undefined, '', 'javascript:alert(1)', 42]) expect((await click({ url })).status).toBe(400);
+    expect((await click({}, 'cookies-consent=essential')).status).toBe(204);
+    expect(mockUpsert).not.toHaveBeenCalled();
+  });
+
+  it('stays quiet before 045 is applied', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    mockUpsert.mockResolvedValueOnce({ error: { code: 'PGRST205', message: 'no table' } });
+    expect((await click()).status).toBe(200);
+    expect(log).not.toHaveBeenCalled();
+    log.mockRestore();
   });
 });

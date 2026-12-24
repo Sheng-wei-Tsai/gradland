@@ -3,6 +3,7 @@ import { render, screen, act, waitFor, renderHook, fireEvent } from '@testing-li
 import type { User } from '@supabase/supabase-js';
 import { AuthProvider, useAuth } from '@/components/AuthProvider';
 import { supabase } from '@/lib/supabase';
+import { touchValue } from '@/lib/attribution';
 
 // ── Mocks ─────────────────────────────────────────────────────────────────────
 
@@ -184,5 +185,54 @@ describe('AuthProvider', () => {
 
     expect(screen.getByTestId('onboarding-modal')).toBeInTheDocument();
     expect(localStorage.getItem('onboarding_dismissed')).toBeNull();
+  });
+
+  describe('recording where a new account came from', () => {
+    const fetchMock = vi.fn(async (..._args: unknown[]) => Response.json({ recorded: true }));
+    const landed = Date.now() - 60 * 60_000;
+    const person = (createdAt: number) => ({ ...fakeUser, created_at: new Date(createdAt).toISOString() }) as User;
+    const cookies = (consent: string, source: string | null) => {
+      document.cookie = `cookies-consent=${consent}; path=/`;
+      document.cookie = source ? `hd_src=${encodeURIComponent(source)}; path=/` : 'hd_src=; path=/; max-age=0';
+    };
+    const signIn = async (user: User) => {
+      let authCb: (event: string, session: { user: User } | null) => void = () => {};
+      auth().onAuthStateChange.mockImplementation((cb: typeof authCb) => {
+        authCb = cb;
+        return { data: { subscription: { unsubscribe: vi.fn() } } };
+      });
+      auth().getSession.mockResolvedValue({ data: { session: { user } }, error: null });
+      const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+      await waitFor(() => expect(result.current.user).toEqual(user));
+      // Supabase repeats SIGNED_IN whenever the tab regains focus.
+      await act(async () => { authCb('SIGNED_IN', { user }); authCb('SIGNED_IN', { user }); });
+    };
+
+    beforeEach(() => { fetchMock.mockClear(); vi.stubGlobal('fetch', fetchMock); });
+
+    it('asks the server once, whichever way they signed in', async () => {
+      cookies('accepted', touchValue('utm:reddit', landed));
+      await signIn(person(landed + 60_000));
+      expect(fetchMock.mock.calls).toEqual([['/api/auth/attribution', { method: 'POST', keepalive: true }]]);
+    });
+
+    it('does nothing for existing members, without consent, or without a source', async () => {
+      cookies('accepted', touchValue('utm:reddit', landed));
+      await signIn(person(landed - 90 * 86_400_000));
+      cookies('essential', touchValue('utm:reddit', landed));
+      await signIn(person(landed + 60_000));
+      cookies('accepted', null);
+      await signIn(person(landed + 60_000));
+      expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('tries again on the next page load when the request fails', async () => {
+      cookies('accepted', touchValue('utm:reddit', landed));
+      fetchMock.mockImplementation(async () => { throw new Error('offline'); });
+      await signIn(person(landed + 60_000));
+      fetchMock.mockReset().mockImplementation(async () => Response.json({ recorded: true }));
+      await signIn(person(landed + 60_000));
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+    });
   });
 });
