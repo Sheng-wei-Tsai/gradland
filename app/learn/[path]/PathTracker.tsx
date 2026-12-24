@@ -8,6 +8,8 @@ import { SKILL_CONTENT, RichTopic } from '@/lib/skill-content';
 import {
   scheduleReview, clearReview, requestPermission, fireIfDue,
 } from '@/lib/review-notifications';
+import Practice from './Practice';
+import type { Lab } from '@/lib/learn-labs';
 import MermaidDiagram from '@/components/MermaidDiagram';
 
 type Status = 'not_started' | 'learning' | 'needs_review' | 'mastered';
@@ -57,7 +59,7 @@ function saveDiagramCache(cache: Record<string, string>) {
   localStorage.setItem(DIAGRAM_KEY, JSON.stringify(cache));
 }
 
-export default function PathTracker({ path }: { path: SkillPath }) {
+export default function PathTracker({ path, project, milestones }: { path: SkillPath; project: React.ReactNode; milestones: Lab[] }) {
   const { user } = useAuth();
   const [progress,   setProgress]   = useState<Record<string, SkillProgress>>({});
   const [expanded,   setExpanded]   = useState<string | null>(null);
@@ -294,6 +296,8 @@ export default function PathTracker({ path }: { path: SkillPath }) {
         </div>
       )}
 
+      {project}
+
       {/* Auth nudge */}
       {!user && (
         <div style={{
@@ -308,7 +312,7 @@ export default function PathTracker({ path }: { path: SkillPath }) {
 
       {/* Phases */}
       {path.phases.map((phase, phaseIndex) => (
-        <section key={phase.id} style={{ marginBottom: '3.5rem' }}>
+        <section id={phase.id} className="learn-phase" key={phase.id} style={{ marginBottom: '3.5rem' }}>
 
           <div style={{
             display: 'flex', alignItems: 'baseline', gap: '0.75rem',
@@ -324,6 +328,8 @@ export default function PathTracker({ path }: { path: SkillPath }) {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <Practice lab={milestones[phaseIndex]} />
+            <h3>Skill lessons</h3>
             {phase.skills.map((skill, i) => {
               const status  = getStatus(skill.id);
               const isOpen  = expanded === skill.id;
@@ -614,7 +620,7 @@ export default function PathTracker({ path }: { path: SkillPath }) {
                       {/* Project */}
                       <div style={{ marginBottom: '1.4rem' }}>
                         <p style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.4rem' }}>
-                          Project to build
+                          Optional practice
                         </p>
                         <p style={{
                           fontSize: '0.87rem', color: 'var(--brown-mid)', lineHeight: 1.65,
