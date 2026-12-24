@@ -17,7 +17,9 @@ describe('getRoleById', () => {
     const role = getRoleById('universal');
     expect(role).toBeDefined();
     expect(role!.difficulty).toBe('Entry');
-    expect(role!.demand).toBe('Very High');
+    expect(role!.questionCount).toBe(8);
+    expect(role!.topics).toContain('Visa & work rights');
+    expect(role).not.toHaveProperty('demand');
   });
 
   it('every role in INTERVIEW_ROLES is retrievable by id', () => {
