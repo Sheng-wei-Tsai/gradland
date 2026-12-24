@@ -3464,3 +3464,54 @@ article.githot-issue blockquote:has(> ol:only-child) {
   .jobs-new button { flex-shrink: 0; }
   .jobs-page .jobs-day { margin-top: 0.3rem; }
 }
+
+/* ── 404 · gone bush ──
+   Shares the homepage hero (.coast-hero, .coast-copy, .coast-art). Only the fur
+   tones are new; everything else in the scene is the coastal palette. */
+.not-found {
+  --nf-roo: #c65f38;
+  --nf-roo-shade: #96402a;
+  --nf-koala: #a8b8ae;
+  --nf-koala-shade: #7d958b;
+  --nf-wombat: #a97c5c;
+  --nf-wombat-shade: #74503d;
+  --nf-leaf: var(--coast-ink);
+  --nf-lettering: var(--coast-ink);
+}
+[data-theme="dark"] .not-found {
+  --nf-roo: #a65c44;
+  --nf-roo-shade: #6d3a30;
+  --nf-koala: #8ca49f;
+  --nf-koala-shade: #5b7876;
+  --nf-wombat: #96745f;
+  --nf-wombat-shade: #604639;
+}
+.not-found .coast-hero { display: flex; align-items: center; min-height: min(41vw, 640px); }
+.not-found .coast-hero > .home-width { width: 100%; }
+.not-found .coast-copy .not-found-status { margin: 0 0 1rem; color: var(--jade); font-size: 1rem; font-weight: 600; }
+.not-found .coast-copy h1, .not-found .coast-copy p { text-wrap: balance; }
+.not-found .coast-links a:active { transform: scale(.97); }
+.not-found-tracks { padding-block: 1.75rem 3.5rem; }
+.not-found-tracks h2 { margin: 0 0 .5rem; font-size: 1.35rem; font-weight: 500; letter-spacing: -.03em; }
+/* Four across when the row is wider than 45rem, otherwise two: never three and a stray. */
+.not-found-tracks ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(clamp(22%, (45rem - 100%) * 999, 46%), 1fr)); gap: .25rem; margin: 0 -.9rem; padding: 0; list-style: none; }
+.not-found-tracks a {
+  display: block; height: 100%; padding: .7rem .9rem; border-radius: 1rem; color: var(--text-secondary); text-decoration: none; line-height: 1.4;
+  transition: transform var(--dur-fast) var(--ease-out), background-color var(--dur-fast) ease;
+}
+.not-found-tracks strong { display: block; color: var(--ink); font-weight: 600; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--jade) 45%, transparent); text-underline-offset: .3em; }
+.not-found-tracks span { display: block; margin-top: .25rem; font-size: .88rem; }
+.not-found-tracks a:active { transform: scale(.97); }
+@media (hover: hover) and (pointer: fine) {
+  .not-found-tracks a:hover { background: var(--tint); }
+  .not-found-tracks a:hover strong { color: var(--jade); }
+}
+@media (max-width: 640px) {
+  /* Scene first, copy under it, with both actions clear of the consent panel. */
+  .not-found .coast-hero { flex-direction: column; }
+  .not-found .coast-art { margin-top: 0; }
+  .not-found .coast-copy { padding-top: .6rem; }
+  .not-found .coast-copy .not-found-status { margin-bottom: .25rem; font-size: .88rem; }
+  .not-found .coast-copy h1 { font-size: clamp(2.1rem, 10.2vw, 3.2rem); }
+  .not-found .coast-copy h1 + p { margin: .5rem 0 .75rem; }
+}
