@@ -273,7 +273,7 @@ const frontendPath: SkillPath = {
             { title: 'How to build a portfolio project', url: 'https://www.freecodecamp.org/news/how-to-build-an-impressive-portfolio/', type: 'article', free: true },
             { title: 'Design inspiration — Dribbble', url: 'https://dribbble.com', type: 'practice', free: true },
           ],
-          project: 'Build your capstone: ideas — expense tracker with charts, job application tracker, recipe app with AI, or a local events finder. Stack: Next.js + TypeScript + Supabase + Tailwind.',
+          project: 'Turn the three tracker milestones into one portfolio project. Include setup commands, sample inputs, a failing case, the fix and a repeatable test.',
           estimatedDays: 14,
         },
         {
@@ -645,7 +645,7 @@ const dataEngineerPath: SkillPath = {
           resources: [
             { title: 'Zoomcamp Data Engineering (free)', url: 'https://github.com/DataTalksClub/data-engineering-zoomcamp', type: 'course', free: true },
           ],
-          project: 'Build and publish the end-to-end pipeline on GitHub. Include an architecture diagram and a live dashboard link.',
+          project: 'Publish the tracker pipeline with synthetic events, a lineage diagram and a dashboard that separates clicks from confirmed applications.',
           estimatedDays: 14,
         },
       ],
@@ -784,7 +784,7 @@ const devOpsPath: SkillPath = {
             { title: 'roadmap.sh — DevOps Roadmap', url: 'https://roadmap.sh/devops', type: 'docs', free: true },
             { title: 'AWS Well-Architected Framework', url: 'https://aws.amazon.com/architecture/well-architected/', type: 'docs', free: true },
           ],
-          project: 'Deploy a complete application: Terraform infrastructure → Docker containers → CI/CD → monitoring. Write a post-mortem style README explaining every design decision.',
+          project: 'Package your tracker service, release checks and rollback drill together. Include a timeline, health metrics and an incident report with evidence of recovery.',
           estimatedDays: 14,
         },
       ],

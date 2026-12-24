@@ -4,7 +4,7 @@ import LearnPageClient from './LearnPageClient';
 
 export const metadata: Metadata = {
   title: 'IT Learning Paths',
-  description: 'Structured learning paths for Frontend, Backend, Data Engineer and DevOps roles in Australia. Spaced repetition keeps your skills sharp.',
+  description: 'Build a job tracker through frontend, full stack, backend, data or DevOps labs. Explore Australian hiring examples and practise technical interviews.',
 };
 
 export default function LearnPage() {

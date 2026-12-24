@@ -30,3 +30,6 @@ Add visual walkthroughs to the latest issue and generator, test sentence clippin
 
 1. Reorganise the five roles around choosing or continuing a path. Give the six secondary study tools a scannable layout when expanded.
 2. Preserve enrolment, progress and navigation. Verify the selection flow, keyboard access, both themes and narrow screens, then run the project gate and capture proof.
+
+## Learn · 2026-12-25
+Compare dated AU hiring signals. Connect all five existing paths to visual project walkthroughs and staged interview practice. Preserve progress and verify responsive layouts and tests.
