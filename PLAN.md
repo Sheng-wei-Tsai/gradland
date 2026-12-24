@@ -25,3 +25,8 @@ Add visual walkthroughs to the latest issue and generator, test sentence clippin
 1. Import the national JSA ICT advertising series with its release and review dates. Keep prior estimates separate from revisions.
 2. Check 13 employer pages, share the evidence with company profiles and remove unsupported claims from both profile consumers.
 3. Put role practice and core skills first. Verify source freshness, links, responsive layouts and the full local gate. No commit or deployment.
+
+## Learn · mudskipper · 24 December 2026
+
+1. Reorganise the five roles around choosing or continuing a path. Give the six secondary study tools a scannable layout when expanded.
+2. Preserve enrolment, progress and navigation. Verify the selection flow, keyboard access, both themes and narrow screens, then run the project gate and capture proof.
