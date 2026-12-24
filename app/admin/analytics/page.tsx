@@ -2,13 +2,12 @@
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import AdminGuard from '@/components/AdminGuard';
-import { campaignLabel, type CampaignStat } from '@/app/api/track/campaign';
+import { campaignLabel } from '@/app/api/track/campaign';
 
 interface DailyPoint { date: string; views: number }
 interface Summary {
   overview: { totalViews: number; uniqueSessions: number; topDay: { date: string; views: number } };
   daily: DailyPoint[];
-  campaigns: { rows: CampaignStat[]; truncated: boolean } | null;
   topPages:  { path: string;    count: number }[];
   referrers: { source: string;  count: number }[];
   countries: { country: string; count: number }[];
@@ -72,41 +71,6 @@ function BarRow({ label, count, total, color = 'var(--terracotta)' }: { label: s
   );
 }
 
-function CampaignTable({ data }: { data: Summary['campaigns'] }) {
-  const note = { fontSize: '0.82rem', color: 'var(--text-muted)', margin: 0 };
-  if (!data) return <p role="alert" style={{ ...note, color: 'var(--vermilion)' }}>Couldn’t load campaign visits. Reload to try again.</p>;
-  if (!data.rows.length) return <p style={note}>No campaign visits yet. Add <code>?utm_source=reddit&amp;utm_campaign=launch</code> to a link you share.</p>;
-
-  const cell = { padding: '0.5rem 0.75rem 0.5rem 0', textAlign: 'left' as const, borderBottom: '1px solid var(--parchment)' };
-  return (
-    <>
-      <div style={{ overflowX: 'auto' }}>
-        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem', color: 'var(--brown-dark)' }}>
-          <thead>
-            <tr>{['Source · campaign', 'Visits', 'Opened jobs', 'Opened sign-in', 'Opened dashboard'].map(h => <th key={h} scope="col" style={cell}>{h}</th>)}</tr>
-          </thead>
-          <tbody>
-            {data.rows.map(r => (
-              <tr key={r.label}>
-                <th scope="row" style={{ ...cell, fontWeight: 600 }}>{r.label}</th>
-                <td style={cell}>{r.visits}</td>
-                {[r.jobs, r.signIn, r.dashboard].map((n, i) => (
-                  // Under 30 visits a percentage says more about chance than about the channel.
-                  <td key={i} style={cell}>{n}{r.visits >= 30 && ` (${Math.round((n / r.visits) * 100)}%)`}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      <p style={{ ...note, marginTop: '0.75rem' }}>
-        Only visitors who accept analytics cookies are counted. Percentages appear from 30 visits. The dashboard needs an account, but existing members open it too, so it isn’t a sign-up count.
-        {data.truncated && ' Only the latest 10,000 page views are included.'}
-      </p>
-    </>
-  );
-}
-
 function Dashboard() {
   const [summary, setSummary] = useState<Summary | null>(null);
   const [suggestions, setSuggestions] = useState<Suggestion[] | null>(null);
@@ -143,7 +107,7 @@ function Dashboard() {
   if (error) return <p style={{ color: 'var(--vermilion)', padding: '3rem' }}>{error}</p>;
   if (!summary) return null;
 
-  const { overview, daily, campaigns, topPages, referrers, countries, devices } = summary;
+  const { overview, daily, topPages, referrers, countries, devices } = summary;
   const totalViews = overview.totalViews;
   const totalDevices = (devices.mobile ?? 0) + (devices.tablet ?? 0) + (devices.desktop ?? 0);
 
@@ -177,7 +141,8 @@ function Dashboard() {
           Analytics
         </h1>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-          Last 30 days · <Link href="/admin" style={{ color: 'var(--terracotta)' }}>← Admin</Link>
+          Page traffic, last 30 days ·{' '}
+          <Link href="/admin" style={{ color: 'var(--terracotta)' }}>See sign-ups, saves and applications by channel</Link>
         </p>
       </div>
 
@@ -198,8 +163,6 @@ function Dashboard() {
           </div>
         </div>
       )}
-
-      {section('Campaign links', <CampaignTable data={campaigns} />)}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem', marginBottom: '1.5rem' }}>
         {/* Top pages */}
