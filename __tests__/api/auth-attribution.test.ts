@@ -16,7 +16,7 @@ const { POST } = await import('@/app/api/auth/attribution/route');
 
 const landed = Date.parse('2026-12-24T00:00:00Z');
 const created = (ms: number) => getUser.mockResolvedValue({ data: { user: { id: 'u1', created_at: new Date(landed + ms).toISOString() } } });
-const claim = ({ consent = 'accepted', cookie = touchValue('utm:reddit/launch', landed) as string | null, headers = {}, body = '' } = {}) =>
+const claim = ({ consent = 'accepted-v2', cookie = touchValue('utm:reddit/launch', landed) as string | null, headers = {}, body = '' } = {}) =>
   POST(new NextRequest('http://localhost/api/auth/attribution', {
     method: 'POST', body: body || undefined,
     headers: { cookie: [`cookies-consent=${consent}`, cookie && `hd_src=${encodeURIComponent(cookie)}`].filter(Boolean).join('; '), ...headers },
@@ -56,6 +56,7 @@ describe('POST /api/auth/attribution', () => {
   });
 
   it.each([
+    ['old anonymous consent', { consent: 'accepted' }],
     ['no consent', { consent: 'essential' }],
     ['Do Not Track', { headers: { dnt: '1' } }],
   ])('does nothing with %s', async (_name, opts) => {

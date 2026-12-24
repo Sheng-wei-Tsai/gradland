@@ -1,3 +1,4 @@
+import { ANALYTICS_OPT_IN, CONSENT_COOKIE } from '@/lib/analytics-consent';
 import { createHash } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { createSupabaseService } from '@/lib/auth-server';
@@ -41,7 +42,7 @@ export async function POST(req: NextRequest) {
   try {
     // Server-side consent gate — defence in depth alongside the client check.
     // Required by AU Privacy Act + GDPR: no analytics processing without opt-in.
-    if (req.cookies.get('cookies-consent')?.value !== 'accepted' || req.headers.get('dnt') === '1') {
+    if (req.cookies.get(CONSENT_COOKIE)?.value !== ANALYTICS_OPT_IN || req.headers.get('dnt') === '1') {
       // 204 No Content — body MUST be empty per RFC 9110 §15.3.5
       return new NextResponse(null, { status: 204 });
     }
