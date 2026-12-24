@@ -20,22 +20,3 @@ export function campaignTag(source: unknown, campaign: unknown): string | null {
 export function campaignLabel(referrer: string): string {
   return referrer.startsWith(PREFIX) ? referrer.slice(PREFIX.length).replace('/', ' · ') : referrer;
 }
-
-export interface CampaignRow { referrer: string; path: string; session_id: string }
-export interface CampaignStat { label: string; visits: number; jobs: number; signIn: number; dashboard: number }
-
-const under = (path: string, root: string) => path === root || path.startsWith(`${root}/`);
-
-/** Visits per campaign link, and how many of those visits reached each later page. */
-export function tallyCampaigns(rows: CampaignRow[]): CampaignStat[] {
-  const byTag = new Map<string, Map<string, string[]>>();
-  for (const { referrer, session_id, path } of rows) {
-    const sessions = byTag.get(referrer) ?? new Map<string, string[]>();
-    sessions.set(session_id, [...(sessions.get(session_id) ?? []), path]);
-    byTag.set(referrer, sessions);
-  }
-  return [...byTag].map(([tag, sessions]) => {
-    const reached = (root: string) => [...sessions.values()].filter(paths => paths.some(p => under(p, root))).length;
-    return { label: campaignLabel(tag), visits: sessions.size, jobs: reached('/jobs'), signIn: reached('/login'), dashboard: reached('/dashboard') };
-  }).sort((a, b) => b.visits - a.visits || a.label.localeCompare(b.label));
-}

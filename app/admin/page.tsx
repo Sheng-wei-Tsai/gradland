@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import AdminGuard from '@/components/AdminGuard';
+import ChannelReport from './ChannelReport';
 import { STAT_RANGES, type DailyStat, type SiteStats, type Tally } from '@/lib/site-stats';
 
 interface Payload {
@@ -104,7 +105,7 @@ function Dashboard() {
         <h1>Site overview</h1>
         <nav aria-label="Admin sections">
           <Link href="/admin/users">Members</Link>
-          <Link href="/admin/analytics">Traffic and AI suggestions</Link>
+          <Link href="/admin/analytics">Page traffic and AI suggestions</Link>
           <Link href="/admin/comments">Comments</Link>
           <Link href="/admin/job-listings">Job listings</Link>
           <Link href="/admin/scam-reports">Scam reports</Link>
@@ -116,23 +117,26 @@ function Dashboard() {
         </div>
       </header>
 
+      <ChannelReport days={days} notes={s && s.days === days ? {
+        visits:  change(s.visits.sessions, s.visits.previousSessions, s.days),
+        signups: change(s.members.new, s.members.previousNew, s.days),
+      } : undefined} />
+
+      <h2 className="admin-heading">Activity</h2>
       {failed ? (
         <p role="alert" className="admin-card">Couldn’t load the latest numbers. <button type="button" onClick={() => setAttempt(n => n + 1)}>Try again</button></p>
       ) : !s || !data ? (
         <p role="status" className="admin-card admin-loading">Loading site stats…</p>
       ) : (
         <div aria-busy={s.days !== days}>
-          <dl className="admin-tiles">
-            <Tile label="Visits" value={s.visits.sessions} note={change(s.visits.sessions, s.visits.previousSessions, s.days)} />
+          <dl className="admin-tiles attr-pair">
             <Tile label="Pages viewed" value={s.visits.views} />
-            <Tile label="New sign-ups" value={s.members.new} note={change(s.members.new, s.members.previousNew, s.days)} />
             <Tile label="Active members" value={s.members.active} note="Used a signed-in tool" />
           </dl>
           <p className="admin-note">
             {s.visits.trackingSince
               ? `Visits have been recorded since ${date(s.visits.trackingSince)}.`
-              : 'No visits recorded yet.'}{' '}
-            Only people who accept analytics cookies are counted, so real traffic is higher. A visit is one browser tab session.
+              : 'No visits recorded yet.'}
           </p>
 
           <div className="admin-grid">
@@ -151,7 +155,6 @@ function Dashboard() {
           <div className="admin-grid">
             <Ranked title="Most viewed pages" note={period} rows={s.topPages} />
             <Ranked title="Feature use" note={period} rows={s.usage} />
-            <Ranked title="Where visits come from" note={period} rows={s.referrers} />
             <Ranked title="Countries" note={period} rows={s.countries.map(c => ({ ...c, label: countryName(c.label) }))} />
             <Ranked title="Devices" note={period} rows={s.devices.map(d => ({ ...d, label: d.label[0].toUpperCase() + d.label.slice(1) }))} />
             <section className="admin-card">

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { campaignLabel, campaignTag, tallyCampaigns } from '@/app/api/track/campaign';
+import { campaignLabel, campaignTag } from '@/app/api/track/campaign';
 
 describe('campaignTag', () => {
   it('combines source and campaign in one value', () => {
@@ -18,16 +18,4 @@ describe('campaignTag', () => {
 it('labels campaigns and leaves ordinary referrers alone', () => {
   expect(campaignLabel('utm:reddit/launch')).toBe('reddit · launch');
   expect(campaignLabel('https://www.reddit.com')).toBe('https://www.reddit.com');
-});
-
-it('counts visits, not page views, and which pages each visit reached', () => {
-  const row = (referrer: string, session_id: string, path: string) => ({ referrer, session_id, path });
-  expect(tallyCampaigns([
-    row('utm:linkedin', 'c', '/jobs-guide'),
-    row('utm:reddit/launch', 'a', '/jobs'), row('utm:reddit/launch', 'a', '/jobs/1'), row('utm:reddit/launch', 'a', '/dashboard'),
-    row('utm:reddit/launch', 'b', '/login'),
-  ])).toEqual([
-    { label: 'reddit · launch', visits: 2, jobs: 1, signIn: 1, dashboard: 1 },
-    { label: 'linkedin', visits: 1, jobs: 0, signIn: 0, dashboard: 0 },
-  ]);
 });
