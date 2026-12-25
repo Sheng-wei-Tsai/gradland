@@ -1,6 +1,7 @@
 import { Postcard } from '@/components/SectionIntro';
 import ReadingTools from '@/components/ReadingTools';
 import { getAllGithot, getGithotBySlug } from '@/lib/posts';
+import { githotVideoHrefToStreamUrl } from '@/lib/githot-video-paths';
 import { notFound } from 'next/navigation';
 import GeneratedMarkdown from '@/components/GeneratedMarkdown';
 import { format } from 'date-fns';
@@ -66,7 +67,29 @@ export default async function GithotPostPage({ params }: { params: Promise<{ slu
 
       <ReadingTools />
       <article className="prose githot-issue animate-fade-up delay-2" style={{ paddingBottom: '5rem' }}>
-        <GeneratedMarkdown source={post.content} rehypePlugins={rehypePlugins} />
+        <GeneratedMarkdown
+          source={post.content}
+          rehypePlugins={rehypePlugins}
+          components={{
+            a: ({ href, children, ...props }) => {
+              const link = <a {...props} href={href}>{children}</a>;
+              // Only embed dated, first-party recordings via the controlled streaming route.
+              // Keep archive links (e.g. /githot/invoice-lookup.mp4) and external links intact.
+              const streamUrl = href ? githotVideoHrefToStreamUrl(href) : null;
+              if (!streamUrl) return link;
+              return (
+                <>
+                  <video
+                    controls playsInline preload="metadata" src={streamUrl}
+                    aria-label={typeof children === 'string' ? children : 'GitHot walkthrough'}
+                    style={{ display: 'block', width: '100%', maxWidth: 'min(405px, 45svh)', borderRadius: '12px', margin: '0 auto 0.5rem' }}
+                  />
+                  <a {...props} href={streamUrl}>{children}</a>
+                </>
+              );
+            },
+          }}
+        />
       </article>
 
       <div style={{
