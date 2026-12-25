@@ -19,6 +19,15 @@ const sitemate = {
 };
 
 export const guides: Record<string, Guide> = {
+  'ai-engineer': {
+    project: 'Build an assistant for job 42. Trace a bad answer back to its source, then prove the fix with tests.',
+    evidence: [
+      { source: 'V2 Digital · Sydney graduate programme, Oct 2026 archive', url: 'https://builtin.com/job/ai-engineering-graduate-program/11678809', finding: 'The programme includes retrieval, prompt design and function calling. Demonstrate how your assistant chooses a source and when it can use a tool.' },
+      { source: 'Perform Digital · Melbourne graduate AI role, reviewed Dec 2026', url: 'https://performdigital.com.au/careers/graduate-ai-engineer/', finding: 'The role includes testing, evaluation and production monitoring. Keep a failed example next to the change that fixed it.' },
+    ],
+    portfolio: 'Show the same question before and after a retrieval fix. Include the source revisions, labelled examples, costs and a failure you still route to a human.',
+    defence: 'Which failure would stop your release? Trace one rejected request, explain the threshold and name the regression test you would keep.',
+  },
   frontend: {
     project: 'Build an accessible job search that stays correct when results arrive out of order.',
     evidence: [canva,

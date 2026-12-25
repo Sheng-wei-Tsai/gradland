@@ -7,7 +7,8 @@ export default function Project({ role, phaseIds }: { role: string; phaseIds: st
   const guide = guides[role];
   return (
     <section className="learn-project">
-      <h2>Build a job application tracker</h2>
+      <h2>{role === 'ai-engineer' ? 'Build a job assistant you can trust' : 'Build a job application tracker'}</h2>
+      {role === 'ai-engineer' && <p><Link href="/learn/ai-engineer">Try retrieval, approvals and evaluation in the AI lab →</Link></p>}
       <p>{guide.project}</p>
       <video controls playsInline preload="none" width="1024" height="576"
         poster={`/learn/${role}.png`} src={`/learn/${role}.mp4`}
@@ -29,7 +30,7 @@ export default function Project({ role, phaseIds }: { role: string; phaseIds: st
         <p><strong>Show your work.</strong> {guide.portfolio}</p>
         <p><strong>Rehearse the screen.</strong> <a href="https://www.atlassian.com/company/careers/resources/applying/early-careers-interview-guide">Atlassian’s early careers guide</a> describes résumé review and a timed coding test for software graduates. Try one lab from memory, then repeat with AI if allowed. Keep a diff and test each change.</p>
         <p><strong>Defend your decisions.</strong> {guide.defence} Describe a time feedback changed your approach and give credit for shared work.</p>
-        <Link href={`/interview-prep/${role === 'devops' ? 'devops-cloud' : role === 'data-engineer' ? role : 'junior-' + role}`}>Practise an interview →</Link>
+        {role === 'ai-engineer' ? <Link href="/interview-prep">Practise an interview →</Link> : <Link href={`/interview-prep/${role === 'devops' ? 'devops-cloud' : role === 'data-engineer' ? role : 'junior-' + role}`}>Practise an interview →</Link>}
       </details>
       <h3>Three project milestones</h3>
       <p>Use sample data throughout. Build each milestone in the same repository. Open the skill lessons below each lab when you need help.</p>

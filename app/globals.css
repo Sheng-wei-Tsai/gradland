@@ -3796,3 +3796,36 @@ article.githot-issue blockquote:has(> ol:only-child) {
 .lesson-flow p { overflow-wrap:anywhere; }
 .engineer-entry b { white-space:nowrap; }
 .engineer-source[aria-pressed=true] b::after { content:' ✓'; }
+
+/* Junior AI Engineer course */
+.ai-intro, .ai-why, .ai-transfer, .ai-hint {
+  background:var(--cream); border-radius:.8rem; padding:1rem; margin:1rem 0; line-height:1.65;
+}
+.ai-intro a, .ai-course-link, .ai-map small, .ai-coach small { color:var(--jade); font-weight:600; }
+.ai-course-link { display:block; margin:.85rem 0; }
+.ai-map { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.65rem; margin-top:.8rem; }
+.ai-map section { padding:.75rem; border:var(--panel-border); border-radius:1rem; background:var(--warm-white); }
+.ai-map h3 { font:600 1.06rem/1.4 var(--font-lora),serif; margin:.4rem 0; }
+.ai-map button, .ai-choice {
+  background:var(--warm-white); border:var(--panel-border); border-radius:.75rem; color:var(--ink);
+  display:flex; width:100%; align-items:center; text-align:left; cursor:pointer; gap:.6rem;
+  font:inherit; padding:.8rem; line-height:1.55; margin:.45rem 0; overflow-wrap:anywhere;
+}
+.ai-map button { font-size:.89rem; border:none; border-top:var(--panel-border); border-radius:0; padding:.55rem .1rem; }
+.ai-map button b, .ai-choice b { border-radius:50%; background:var(--cream); color:var(--jade); text-align:center; flex:0 0 1.8rem; line-height:1.8rem; }
+.ai-choice[aria-pressed=true], .ai-choice:hover, .ai-map button:hover { background:color-mix(in srgb,var(--jade) 9%,var(--warm-white)); border-color:var(--jade); }
+.ai-choice:focus-visible, .ai-map button:focus-visible { outline:2px solid var(--jade); outline-offset:2px; }
+.ai-coach { font-size:.96rem; color:var(--ink); line-height:1.6; }
+.ai-coach fieldset { padding:0; margin:0; min-width:0; border:none; }
+.ai-coach legend { padding:0; font-weight:600; }
+.ai-coach .lesson-track strong { overflow-wrap:anywhere; font-size:.89rem; }
+.ai-coach .lesson-actions button:disabled { opacity:.65; cursor:default; }
+.ai-coach section { margin-top:1.3rem; }
+.ai-hint, .ai-transfer { border-left:3px solid var(--jade); }
+.ai-why ol { padding-left:1.3rem; }
+.ai-why li { padding-left:.3rem; margin-bottom:.7rem; }
+.learn-practice .lesson-actions button { width:auto; flex:1; text-align:center; }
+@media (max-width:640px) {
+  .ai-map { grid-template-columns:1fr; }
+  .ai-coach .lesson-track strong { font-size:.79rem; }
+}

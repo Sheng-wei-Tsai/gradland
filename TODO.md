@@ -3830,4 +3830,6 @@ The 2026-12-02 analyst ran against either an in-flight branch that never merged 
 
 - [x] Learn ✅ 2026-12-25 (approved) · Consolidate role study and hiring research into staged project practice for graduates. Files in app/learn, lib, public/learn, app/globals.css, docs and __tests__.
 
-- [ ] Learn · b5ffe4e5bc revision · Turn dense examples into decisions with diagram feedback for five roles and an AI Engineer lab. Files in app/learn, app/globals.css, lib/learn/data.ts, __tests__/app and docs/proof/learn-role-practice.
+- [x] Learn · b5ffe4e5bc revision · Turn dense examples into decisions with diagram feedback for five roles and an AI Engineer lab. Files in app/learn, app/globals.css, lib/learn/data.ts, __tests__/app and docs/proof/learn-role-practice.
+
+- [x] AI Engineer · sixth path · Teach a junior how to build, test and defend a job assistant. Add interactive coaching and a 20-second walkthrough. Files in app/learn, app/globals.css, lib/learn*, lib/skill-*, public/learn, __tests__ and docs/proof.

@@ -9,6 +9,8 @@ import {
   scheduleReview, clearReview, requestPermission, fireIfDue,
 } from '@/lib/review-notifications';
 import Practice from './Practice';
+import Coach from './Coach';
+import { courseById } from '@/lib/learn/ai-path';
 import WorkedPractice from '../WorkedPractice';
 import type { Lab } from '@/lib/learn-labs';
 import MermaidDiagram from '@/components/MermaidDiagram';
@@ -229,7 +231,7 @@ export default function PathTracker({ path, project, milestones }: { path: Skill
   };
 
   const allSkills  = path.phases.flatMap(ph => ph.skills);
-  const decisions = allSkills.filter(skill => SKILL_CONTENT[skill.id]?.topics.some(t => t.id === 'worked-practice'));
+  const decisions = allSkills.filter(skill => courseById.has(skill.id) || SKILL_CONTENT[skill.id]?.topics.some(t => t.id === 'worked-practice'));
   const [solved, setSolved] = useState<string[]>([]);
   const decisionKey = 'gradland:decisions:v1:' + path.id;
   useEffect(() => {
@@ -320,15 +322,27 @@ export default function PathTracker({ path, project, milestones }: { path: Skill
         </div>
       )}
 
+      {path.id === 'junior-ai-engineer' && <div className="ai-intro">
+        <strong>Six weeks · One portfolio project</strong>
+        <p>Start with the first decision below. Try it before opening the solution. If you get stuck, ask for one clue at a time. You can practise signed out on this device.</p>
+        <Link href="/learn/ai-engineer">Open the interactive lab →</Link>
+      </div>}
       {decisions.length > 0 && <div className="practice-menu">
         <strong>Try a decision · {decisions.filter(s => solved.includes(s.id)).length}/{decisions.length} solved</strong>
-        <div className="lesson-actions">
+        {path.id === 'junior-ai-engineer' ? <div className="ai-map">
+          {path.phases.map((phase,i) => <section key={phase.id}>
+            <small>{phase.duration}</small><h3>{phase.title}</h3>
+            {phase.skills.map((skill,j) => <button key={skill.id} type="button" onClick={() => showDecision(skill.id)}>
+              <b>{solved.includes(skill.id) ? '✓' : 3*i+j+1}</b>{skill.name}
+            </button>)}
+          </section>)}
+        </div> : <div className="lesson-actions">
           {decisions.map(skill => (
             <button key={skill.id} type="button" onClick={() => showDecision(skill.id)}>
               {solved.includes(skill.id) ? '✓ ' : ''}{skill.name} →
             </button>
           ))}
-        </div>
+        </div>}
       </div>}
       {project}
 
@@ -371,6 +385,7 @@ export default function PathTracker({ path, project, milestones }: { path: Skill
               const isDone  = status === 'mastered';
               const isDue   = status === 'needs_review';
               const rich    = SKILL_CONTENT[skill.id];
+              const lesson = courseById.get(skill.id);
               const nextDecision = decisions.find(s => s.id !== skill.id && !solved.includes(s.id));
 
               return (
@@ -503,7 +518,7 @@ export default function PathTracker({ path, project, milestones }: { path: Skill
                           marginBottom: '1.2rem',
                           borderLeft: '2px solid var(--parchment)', paddingLeft: '0.9rem',
                         }}>
-                          {skill.why}
+                          {lesson ? 'Work through the diagram, try the decision and compare it with the Python example.' : skill.why}
                         </p>
                       )}
 
@@ -591,13 +606,16 @@ export default function PathTracker({ path, project, milestones }: { path: Skill
                                         fontSize: '0.82rem', color: 'var(--text-secondary)',
                                         lineHeight: 1.7, marginTop: '0.3rem', marginBottom: 0,
                                       }}>
-                                        {topic.detail}
+                                        {lesson && topic.id === 'trace' ? 'Explore each step, then choose a response.' : topic.detail}
                                       </p>
                                     </div>
                                   </div>
 
                                   {/* Code example */}
-                                  {topic.example && topic.id === 'worked-practice' ? (
+                                  {lesson && topic.id === 'trace' ? (
+                                    <Coach lesson={lesson} onSolve={() => solve(skill.id)}
+                                      next={nextDecision ? () => showDecision(nextDecision.id) : undefined} />
+                                  ) : topic.example && topic.id === 'worked-practice' ? (
                                     <WorkedPractice id={skill.id} example={topic.example}
                                       onSolve={() => solve(skill.id)}
                                       next={nextDecision ? () => showDecision(nextDecision.id) : undefined} />
@@ -613,7 +631,7 @@ export default function PathTracker({ path, project, milestones }: { path: Skill
                                         overflowX: 'auto',
                                         fontFamily: "'Courier New', Courier, monospace",
                                         margin: 0,
-                                        whiteSpace: topic.format === 'interview' ? 'pre-wrap' : 'pre',
+                                        whiteSpace: lesson || topic.format === 'interview' ? 'pre-wrap' : 'pre',
                                         overflowWrap: 'anywhere',
                                       }}>
                                         <code>{topic.example}</code>

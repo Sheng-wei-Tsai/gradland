@@ -9,7 +9,7 @@ vi.mock('@/components/AuthProvider', () => ({ useAuth: () => ({ user: null }) })
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 vi.mock('@/components/MermaidDiagram', () => ({ default: () => null }));
 
-it.each(SKILL_PATHS)('wraps long worked examples on $id when signed out', path => {
+it.each(SKILL_PATHS.filter(path => path.id !== 'junior-ai-engineer'))('wraps long worked examples on $id when signed out', path => {
   const { container } = render(<PathTracker path={path} project={null} milestones={labs[path.id.replace(/^junior-/, '')]} />);
   const skills = path.phases.flatMap(phase => phase.skills).filter(skill =>
     SKILL_CONTENT[skill.id]?.topics.some(topic => topic.id === 'worked-practice'));
@@ -18,8 +18,13 @@ it.each(SKILL_PATHS)('wraps long worked examples on $id when signed out', path =
     fireEvent.click(screen.getByText(skill.name, { selector: '.learn-phase span' }));
     const lab = container.querySelector<HTMLElement>('.worked-lab')!;
     const ui = within(lab);
-    const choices = lab.querySelectorAll('.lesson-actions button');
+    const choices = lab.querySelectorAll('.lesson-actions button[aria-pressed]');
     expect(choices).toHaveLength(2);
+    fireEvent.click(ui.getByText('Hint'));
+    expect(lab.querySelector('.ai-hint')?.textContent?.length).toBeGreaterThan(25);
+    fireEvent.click(ui.getByText('See answer'));
+    expect(ui.getByText('What goes wrong with the other option?')).toBeVisible();
+    fireEvent.click(ui.getByText('Try again'));
     const outcomes = Array.from(choices, button => {
       fireEvent.click(button);
       return ui.getByRole('status').textContent;

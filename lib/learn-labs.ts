@@ -1,6 +1,8 @@
 // Each sequence follows the phase order in skill-paths. Answer indices start at zero.
 export type Lab = {
   title: string;
+  hint?: string;
+  mistakes?: string[];
   steps: string[];
   check: string;
   question: string;
@@ -11,6 +13,56 @@ export type Lab = {
 };
 
 export const labs: Record<string, Lab[]> = {
+  'ai-engineer': [
+    {
+      title: 'Write the rules before the prompt',
+      steps: [
+        'Make a small JSON file for job 42. Include a title and two remote days. Leave salary out. Create a second record with a blank job ID.',
+        'Ask your assistant for the remote days and salary. Write the answers you would accept before looking at its output. Reject the blank ID at the boundary.',
+        'Compare a field lookup with a generated answer. Keep the input, expected answer and actual answer together so someone else can replay the mistake.',
+      ],
+      check: 'The valid record gives two days and an unknown salary. The bad record never reaches the answer step.',
+      question: 'The assistant gives a plausible salary. The advert says nothing about pay. What should your test expect?',
+      choices: ['A typical graduate salary', 'An explicit unknown value', 'Zero dollars'],
+      correct: 1,
+      hint: 'Imagine the recruiter asks you to underline the sentence containing that salary. Which answer could you defend?',
+      explanation: 'An unknown value preserves a gap in the evidence. Zero is a specific number, and a typical salary describes other jobs. Teach the assistant to say what it cannot establish.',
+      mistakes: ['An average might help someone research a market, but it tells us nothing certain about this employer.', '', 'Zero means the role pays nothing. A missing field makes no such claim.'],
+      interview: 'Describe one question your assistant should decline and the test that prevents a confident guess.',
+    },
+    {
+      title: 'Trace one claim and one action',
+      steps: [
+        'Save the archived 4 May advert and its 18 May replacement under job 42. Add one newer advert for another job as a distraction.',
+        'Filter to the correct job and current revision. Return a short quote with the revision date. Remove the current source and make the assistant ask a person.',
+        'Draft an interview reply. Simulate approval, edit the date and try to send again. Keep all actions local.',
+      ],
+      check: 'Only the 18 May source can support two days. Editing an approved draft blocks the simulated send.',
+      question: 'Alex approves a Tuesday reply. The assistant changes Tuesday to Friday. What can the email tool do now?',
+      choices: ['Send because Alex already approved', 'Send because the recipient is unchanged', 'Ask Alex to approve the Friday draft'],
+      correct: 2,
+      hint: 'Think of approval as signing a particular page. Would you accept a changed page under the same signature?',
+      explanation: 'Approval belongs to one revision. Check both the recipient and content at the point of use. A changed draft needs a new decision.',
+      mistakes: ['The original approval described Tuesday. It cannot cover a new promise.', 'The same person can receive the wrong meeting time. Check the content as well as the recipient.', ''],
+      interview: 'Draw the line between proposing an action and authorising it. Who checks that line?',
+    },
+    {
+      title: 'Defend your release decision',
+      steps: [
+        'Freeze a set of six labelled answers before tuning. Keep a second set unseen for the final check.',
+        'Use the Evaluation lab. Record how many correct and incorrect answers pass at 78, 79 and 88. Count the handoffs too.',
+        'Set a release rule, attach the failed test, and describe how you would return to the previous version. Include one performance measure without storing personal details.',
+      ],
+      check: 'Your README names the sample size, incorrect releases, review count and a rollback trigger. A teammate can reproduce the decision.',
+      question: 'At a cut-off of 88, only one answer passes. It is correct. The rule requires two correct answers and no mistakes. What do you do?',
+      choices: ['Hold the release and try another cut-off', 'Release because accuracy is 100%', 'Count the five withheld answers as correct'],
+      correct: 0,
+      hint: 'Write the two requirements on separate lines. Tick each one only if you have evidence for it.',
+      explanation: 'One out of one published answers is correct. That still helps only one of six users. At 79 the two scores of 96 and 87 pass, while the incorrect 78 stays out. Verify the rule on fresh cases.',
+      mistakes: ['', 'One correct answer clears the error check but misses the minimum coverage.', 'Withheld answers were never published. Treat them as review work, not successful answers.'],
+      interview: 'Which metric could look better while users get less help? Walk through the six cases.',
+    },
+  ],
   frontend: [
     {
       title: 'Build a search you can use by keyboard',

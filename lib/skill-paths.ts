@@ -1,3 +1,4 @@
+import { aiEngineerPath } from './learn/ai-path';
 import { aiSkill } from './learn/ai';
 
 // ─────────────────────────────────────────────────────────────
@@ -800,7 +801,7 @@ export const SKILL_PATHS: SkillPath[] = [frontendPath, fullstackPath, backendPat
   phases: path.phases.map((phase, index) => index === path.phases.length - 1
     ? { ...phase, skills: [...phase.skills, aiSkill(path.id)] }
     : phase),
-}));
+})).concat(aiEngineerPath);
 
 export function getPathById(id: string): SkillPath | undefined {
   return SKILL_PATHS.find(p => p.id === id);

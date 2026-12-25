@@ -15,6 +15,7 @@ const LS_KEY = 'techpath_enrolled_paths';
 
 // A few skills from each path in lib/skill-paths.ts that set the roles apart.
 const PATH_TOOLS: Record<string, string[]> = {
+  'junior-ai-engineer': ['Python', 'RAG', 'Tool use', 'Evaluation'],
   'junior-frontend':      ['HTML & CSS', 'React', 'TypeScript', 'Web performance'],
   'junior-fullstack':     ['React', 'Node.js', 'PostgreSQL', 'Docker'],
   'junior-backend':       ['Python', 'FastAPI', 'PostgreSQL', 'System design'],
@@ -119,7 +120,7 @@ export default function LearnPageClient({ paths }: { paths: SkillPath[] }) {
   return (
     <div className="guide-page learn-index">
       <SectionIntro title="Choose a career path" scene="hills">
-        Explore {paths.length} junior IT paths and a hands-on AI Engineer lab. Try a real task before choosing what to study.
+        Choose from {paths.length} junior IT paths. Try a decision, ask for a hint and build a project you can explain in an interview.
         <span className="learn-shortcuts">
           <a href="#study-tools" onClick={event => {
             const panel = tools.current;
@@ -135,10 +136,10 @@ export default function LearnPageClient({ paths }: { paths: SkillPath[] }) {
           <Link href="/interview-prep">Practise an interview <span aria-hidden="true">→</span></Link>
         </span>
       </SectionIntro>
-      <Link className="engineer-entry" href="/learn/ai-engineer">
+      <Link className="engineer-entry" href="/learn/junior-ai-engineer">
         <span className="engineer-preview" aria-hidden="true"><Glyph icon="message"/>→<Glyph icon="search"/>→<Glyph icon="check"/></span>
-        <span><strong>AI Engineer</strong><span>Fix a job assistant that gives the wrong answer. Try three visual labs and 15 terminal missions.</span></span>
-        <b>Open lab →</b>
+        <span><strong>Build your first AI assistant</strong><span>Follow one job advert through nine guided lessons, from raw data to a release decision.</span></span>
+        <b>Preview course →</b>
       </Link>
       {sharedLessons.length > 0 && (
         <details className="learn-common">
