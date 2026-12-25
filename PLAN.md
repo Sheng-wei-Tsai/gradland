@@ -61,3 +61,8 @@ Use two English whiteboard videos per day, mirrored in the chat, Gradland review
 1. Promote AI Engineer on /learn and make the first screen a working visual explanation. Simulate retrieval, approval and evaluation with local data. Preserve the existing terminal on demand.
 2. Turn all 15 worked lessons into illustrated decisions with changing consequences, retry and optional worked examples. Keep checklist IDs and signed-out access.
 3. Test both branches, tracking, keyboard and mobile. Review at 375, 641 and desktop. No publication.
+
+## AI Engineer · sixth career path
+1. Add junior-ai-engineer to the path registry with three stages, nine skill lessons, hiring examples, original media and a job-assistant portfolio project.
+2. Link existing labs. Provide accessible hints, answer reveals, detailed mistake feedback and interactive diagrams, preserving independent progress.
+3. Exercise the examples and check six paths, media and signed-out layouts. Hold publication for approval.

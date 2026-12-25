@@ -34,7 +34,7 @@ const PACKAGE = ['Sample input', 'Worked solution', 'Expected output', 'Subtle f
 
 describe('learn role practice coverage', () => {
   it('maps five paths and counts each deepened lesson once', () => {
-    expect(SKILL_PATHS.map(path => path.id)).toEqual(Object.keys(COUNTED));
+    expect(SKILL_PATHS.map(path => path.id)).toEqual([...Object.keys(COUNTED), 'junior-ai-engineer']);
     const counted = Object.values(COUNTED).flat();
     expect(counted).toHaveLength(15);
     expect(new Set(counted).size).toBe(15);

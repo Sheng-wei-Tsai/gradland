@@ -54,10 +54,31 @@ const scenarios: Record<string,Scenario> = {
     ['Allow GetObject across the bucket','Bucket','All objects','A read-only policy still exposes private objects if its resource scope is too wide.']],
 };
 
+const hints: Record<string,string> = {
+  'html-basics': 'Put the mouse away. Which form element understands Enter and knows when an email is missing?',
+  'rest-apis': 'Draw two timelines. Mark when each search started and when it finished. Which event tells you what the person wanted?',
+  'web-performance': 'Cover the photo with a blank box. If its width is 400 pixels, can you work out its height before any bytes arrive?',
+  'nodejs-express': 'What evidence would you need to say the shift does not exist? Did the database give you that evidence?',
+  postgresql: 'Let both people check availability before either person books. Where could you still stop the second booking?',
+  nextjs: 'Imagine refreshing the page immediately after the message appears. What will the server remember?',
+  'python-basics': 'Try printing True == 1 and type(True) in Python. Which check preserves the difference?',
+  fastapi: 'Compare the JSON values 8 and “8”. Would the caller discover a mistake if you silently changed the type?',
+  'system-design-basics': 'Write the updated list on paper. Cross out the first two positions. Which ID would you see again?',
+  'sql-advanced': 'Swap the order of the two rows. Should that change the amount in a published report?',
+  airflow: 'The first write already reached the table. Predict the total after running the same job twice.',
+  dbt: 'Sketch two calendars side by side. What happens to a date that appears only on the expected calendar?',
+  'linux-cli': 'A response reached your script. Which part tells you whether the service could do the work?',
+  kubernetes: 'Think of a shop with the lights on and the door still locked. Which signal tells customers they can enter?',
+  'aws-fundamentals': 'Test the same read against labels/42 and private/42. Which part of the permission distinguishes the two?',
+};
+
 const headings = ['Task','Sample input','Worked solution','Expected output','Subtle failure','Check the fix','Portfolio artefact','Trade-off'];
 
 export default function WorkedPractice({ id, example, onSolve, next }: {id:string; example:string; onSolve: () => void; next?: () => void}) {
   const [choice, setChoice] = useState<Branch | null>(null);
+  const [hint, setHint] = useState(false);
+  const [answer, setAnswer] = useState(false);
+  const [peeked, setPeeked] = useState(false);
   if (!scenarios[id]) return <pre>{example}</pre>;
   const [icon, input, question, good, bad] = scenarios[id];
   const correct = choice === good;
@@ -72,9 +93,25 @@ export default function WorkedPractice({ id, example, onSolve, next }: {id:strin
       [choice ? correct ? 'check':'warning' : 'chart','Result',choice?.[2] ?? '?',choice?.[3] ?? 'Follow the arrows to see the effect of your choice.'],
     ]} />
     <div className="lesson-actions">{options.map(option =>
-      <button key={option[0]} type="button" aria-pressed={choice===option} onClick={()=>{setChoice(option); if(option===good)onSolve();}}>{option[0]}</button>)}</div>
+      <button key={option[0]} type="button" aria-pressed={choice===option} onClick={()=>{setChoice(option); if(option===good && !peeked)onSolve();}}>{option[0]}</button>)}</div>
     <div role="status">{choice && <p><strong>{correct ? 'That works. ' : 'Try again. '}</strong>{choice[3]}</p>}</div>
-    {correct && next && <button className="practice-next" type="button" onClick={next}>Next decision →</button>}
+    <div className="lesson-actions">
+      <button type="button" aria-expanded={hint} onClick={() => setHint(!hint)}>{hint ? 'Hide hint' : 'Hint'}</button>
+      <button type="button" aria-expanded={answer} onClick={() => {
+        if (!answer && !correct) setPeeked(true);
+        setAnswer(!answer);
+      }}>{answer ? 'Hide answer' : 'See answer'}</button>
+      {peeked && <button type="button" onClick={() => {
+        setChoice(null); setHint(false); setAnswer(false); setPeeked(false);
+      }}>Try again</button>}
+    </div>
+    {hint && <p className="ai-hint">{hints[id]}</p>}
+    {answer && <div className="ai-why">
+      <strong>{good[0]}</strong><p>{good[3]}</p>
+      <strong>What goes wrong with the other option?</strong><p>{bad[3]}</p>
+      {peeked && <p>Choose “Try again” to solve it yourself and record progress.</p>}
+    </div>}
+    {correct && !peeked && next && <button className="practice-next" type="button" onClick={next}>Next decision →</button>}
     <details><summary>Walk through the solution</summary>
       {pieces.map((text,i)=> i%2 ? <section key={text}>
         <h5>{text}</h5>

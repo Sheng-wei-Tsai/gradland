@@ -25,9 +25,9 @@ it('makes each role directly actionable and keeps company links outside the role
   expect(container.textContent).not.toMatch(/\bXP\b|unlock|very high demand|Interview Ready/i);
 });
 
-it('offers the five skill paths before optional tools and saves the selected path', () => {
+it('offers the six skill paths before optional tools and saves the selected path', () => {
   const { container } = render(<LearnPageClient paths={SKILL_PATHS} />);
-  expect(screen.getAllByRole('button')).toHaveLength(5);
+  expect(screen.getAllByRole('button')).toHaveLength(6);
   for (const path of SKILL_PATHS) {
     expect(path).not.toHaveProperty('avgSalary');
     expect(path).not.toHaveProperty('demand');

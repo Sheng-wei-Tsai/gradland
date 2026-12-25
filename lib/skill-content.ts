@@ -1,3 +1,4 @@
+import { aiPathContent } from './learn/ai-path';
 import { webLessons } from './learn/web';
 import { backendLessons } from './learn/backend';
 import { cloudLessons } from './learn/cloud';
@@ -23,6 +24,7 @@ export type SkillContent = {
 };
 
 export const SKILL_CONTENT: Record<string, SkillContent> = {
+  ...aiPathContent,
   ...webLessons,
   ...backendLessons,
   ...dataLessons,

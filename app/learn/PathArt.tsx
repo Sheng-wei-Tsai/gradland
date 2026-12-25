@@ -4,6 +4,17 @@ import type { ReactNode } from 'react';
 // same drawing works by day and night.
 const SCENES: Record<string, ReactNode> = {
   // Beach huts: the part everyone sees
+  'junior-ai-engineer': <>
+    <circle cx="122" cy="29" r="19" fill="var(--sun)" />
+    <path d="M0 65q37-38 90-6l70-22v83H0z" fill="var(--distant)" />
+    <path d="M0 76h160v44H0z" fill="var(--sea)" />
+    <path d="M0 100l65-35 30 55H0zM113 120l47-38v38" fill="var(--coast-ink)" />
+    <path d="M42 85l8-52h17l7 52z" fill="var(--sail)" />
+    <path d="M47 51h23l2 14H45zM43 33l16-13 15 13z" fill="var(--clay)" />
+    <path d="M51 35h15v8H51z" fill="var(--coast-ink)" />
+    <path d="M66 36l86-19v35L66 42z" fill="var(--sun)" opacity=".65" />
+    <path d="M96 91h21m-9 9h20" stroke="var(--surf)" strokeWidth="4" />
+  </>,
   'junior-frontend': <>
     <circle cx="122" cy="30" r="17" fill="var(--sun)" />
     <path d="M0 68h160v24H0z" fill="var(--sea)" />
