@@ -1,3 +1,5 @@
+import { aiSkill } from './learn/ai';
+
 // ─────────────────────────────────────────────────────────────
 // IT Skill Pathways — curated learning paths for job seekers
 // Each skill uses spaced repetition: review at day 1, 3, 7, 14, 30
@@ -792,7 +794,13 @@ const devOpsPath: SkillPath = {
   ],
 };
 
-export const SKILL_PATHS: SkillPath[] = [frontendPath, fullstackPath, backendPath, dataEngineerPath, devOpsPath];
+// Add the role-specific AI exercise in the final phase after shared skills have been composed.
+export const SKILL_PATHS: SkillPath[] = [frontendPath, fullstackPath, backendPath, dataEngineerPath, devOpsPath].map(path => ({
+  ...path,
+  phases: path.phases.map((phase, index) => index === path.phases.length - 1
+    ? { ...phase, skills: [...phase.skills, aiSkill(path.id)] }
+    : phase),
+}));
 
 export function getPathById(id: string): SkillPath | undefined {
   return SKILL_PATHS.find(p => p.id === id);

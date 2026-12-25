@@ -69,7 +69,7 @@ it('keeps the saved role actionable and all six tools reachable from the disclos
   expect(JSON.parse(localStorage.getItem('techpath_enrolled_paths')!)).toEqual([saved.id]);
 });
 
-it('counts only current checklist items and keeps reading-only paths out of progress totals', async () => {
+it('counts only current checklist items and ignores retired data skills on newly checkable paths', async () => {
   localStorage.setItem('skill_topics_checked', JSON.stringify({
     'junior-frontend:html-basics:document-structure': true,
     'junior-frontend:html-basics:retired-topic': true,
@@ -80,8 +80,7 @@ it('counts only current checklist items and keeps reading-only paths out of prog
   expect(await within(frontend).findByText(/1 of \d+ checklist items done/)).toBeVisible();
   for (const name of [/Junior Data Engineer/, /Junior DevOps/]) {
     const path = screen.getByRole('button', { name });
-    expect(path).toHaveTextContent(/\d+ reading topics/);
-    expect(path).not.toHaveTextContent('checklist items done');
+    expect(await within(path).findByText(/0 of [1-9]\d* checklist items done/)).toBeVisible();
   }
 });
 
