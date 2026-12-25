@@ -3829,3 +3829,18 @@ article.githot-issue blockquote:has(> ol:only-child) {
   .ai-map { grid-template-columns:1fr; }
   .ai-coach .lesson-track strong { font-size:.79rem; }
 }
+
+/* Advanced incident practice */
+.case-links, .incident { border:var(--panel-border); border-radius:1rem; margin:1rem 0 2rem; background:var(--warm-white); padding:1rem; }
+.case-links a { display:block; padding:.75rem 0; color:var(--jade); border-bottom:var(--panel-border); }
+.incident, .incident h4 { scroll-margin-top:6rem; }
+.incident { min-width:0; overflow-wrap:anywhere; }
+.incident summary { cursor:pointer; font:600 1.18rem/1.5 var(--font-lora),serif; }
+.incident summary small { display:inline-block; margin-right:1rem; color:var(--jade); }
+.incident .worked-lab { margin:0; padding:0; }
+.incident pre { tab-size:2; }
+.incident textarea { width:100%; display:block; padding:.8rem; margin-top:1rem; font:inherit; background:var(--cream); color:var(--ink); border:var(--panel-border); border-radius:.6rem; }
+.incident :focus-visible, .case-links a:focus-visible { outline:2px solid var(--jade); outline-offset:3px; }
+.case-experiment { border:var(--panel-border); border-radius:1rem; padding:1rem; background:var(--cream); }
+.case-experiment input { display:block; width:100%; min-height:44px; accent-color:var(--jade); }
+.case-experiment output strong { display:block; color:var(--jade); font-size:1.1rem; margin-bottom:.5rem; }

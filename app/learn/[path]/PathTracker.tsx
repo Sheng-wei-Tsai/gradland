@@ -8,6 +8,8 @@ import { SKILL_CONTENT, RichTopic } from '@/lib/skill-content';
 import {
   scheduleReview, clearReview, requestPermission, fireIfDue,
 } from '@/lib/review-notifications';
+import type { Incident } from '@/lib/learn/incidents';
+import IncidentLab from './IncidentLab';
 import Practice from './Practice';
 import Coach from './Coach';
 import { courseById } from '@/lib/learn/ai-path';
@@ -62,7 +64,7 @@ function saveDiagramCache(cache: Record<string, string>) {
   localStorage.setItem(DIAGRAM_KEY, JSON.stringify(cache));
 }
 
-export default function PathTracker({ path, project, milestones }: { path: SkillPath; project: React.ReactNode; milestones: Lab[] }) {
+export default function PathTracker({ path, project, milestones, cases }: { cases?: readonly Incident[]; path: SkillPath; project: React.ReactNode; milestones: Lab[] }) {
   const { user } = useAuth();
   const [progress,   setProgress]   = useState<Record<string, SkillProgress>>({});
   const [expanded,   setExpanded]   = useState<string | null>(null);
@@ -344,6 +346,15 @@ export default function PathTracker({ path, project, milestones }: { path: Skill
           ))}
         </div>}
       </div>}
+      {cases && <nav className="case-links" aria-label="Advanced case studies">
+        <strong>Advanced practice · Investigate an incident</strong>
+        {cases.map((item,i) => <a key={item.title} href={'#case-'+i}
+          onClick={() => { const panel = document.getElementById('case-'+i); if (panel instanceof HTMLDetailsElement) {
+            panel.open = true;
+            panel.querySelector('summary')?.focus({preventScroll:true});
+          } }}>
+          0{i+1} · {item.title} →</a>)}
+      </nav>}
       {project}
 
       {/* Auth nudge */}
@@ -377,6 +388,7 @@ export default function PathTracker({ path, project, milestones }: { path: Skill
 
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <Practice lab={milestones[phaseIndex]} />
+            {cases?.[phaseIndex] && <IncidentLab experiment={phaseIndex===1 ? path.id.replace(/^junior-/, '') : undefined} id={'case-'+phaseIndex} item={cases[phaseIndex]} />}
             <h3>Skill lessons</h3>
             {phase.skills.map((skill, i) => {
               const status  = getStatus(skill.id);

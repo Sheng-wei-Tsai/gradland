@@ -66,3 +66,6 @@ Use two English whiteboard videos per day, mirrored in the chat, Gradland review
 1. Add junior-ai-engineer to the path registry with three stages, nine skill lessons, hiring examples, original media and a job-assistant portfolio project.
 2. Link existing labs. Provide accessible hints, answer reveals, detailed mistake feedback and interactive diagrams, preserving independent progress.
 3. Exercise the examples and check six paths, media and signed-out layouts. Hold publication for approval.
+
+## Advanced practice · five career paths
+Give each phase one incident to diagnose and repair, with an experiment in the second phase and an independent transfer exercise in every case. Keep the five role modules in lib/learn and their shared interface in app/learn/[path]. Verify keyboard use, explanations and the regression examples before release.
