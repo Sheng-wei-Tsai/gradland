@@ -17,6 +17,37 @@ export const cloudLessons: Record<string, SkillContent> = {
         'jq -r \'select(.route == "/parcels/:id") | .status\' lab.jsonl | sort | uniq -c\n# 95 200\n#  5 503'),
       topic('script-permissions', 'Make a check executable', 'Inspect the owner and permission bits on your own script. Grant the owner execute permission and verify the result.',
         'ls -l ./check.sh\nchmod u+x ./check.sh\n./check.sh\necho "$?"'),
+      topic('worked-practice', 'Worked practice · Diagnose a local health check',
+        'The process is up, but the smoke test fails. Separate "not listening", "listening but not 200" and "200 with failing logs" using local commands only.',
+        `Task
+A lab API should serve GET /health on 127.0.0.1:8080. The overnight check failed. Find which layer broke.
+
+Sample input
+Case A: nothing bound to port 8080
+Case B: server listens, /health returns 503
+Case C: /health returns 200, JSON logs show 5 of 100 parcel lookups as 503
+
+Worked solution
+ss -ltnp "sport = :8080"     # or lsof -nP -iTCP:8080 -sTCP:LISTEN on macOS
+curl -sS --max-time 3 -o /dev/null -w "%{http_code}" http://127.0.0.1:8080/health
+jq -r 'select(.route == "/parcels/:id") | .status' lab.jsonl | sort | uniq -c
+
+Expected output
+A: empty listener list. Read startup logs. Do not blame DNS yet.
+B: listener present, HTTP 503. The process is up and not ready.
+C: HTTP 200, uniq -c shows 95 × 200 and 5 × 503. Health is not the user route.
+
+Subtle failure
+curl -f is omitted and the script treats any completed transfer as success. Case B looks green because curl exited 0 after receiving 503.
+
+Check the fix
+Require HTTP 200 and a 3-second timeout. Re-run all three cases. Case C still needs the log count even after /health is 200.
+
+Portfolio artefact
+The three command transcripts, the log counts, and check.sh with the captured exit code.
+
+Trade-off
+A process check is fast and misses a live 503. An HTTP check is closer to the user and still misses a healthy /health with a broken lookup route. Use both, then the route the user hits.`),
     ],
   },
   docker: {
@@ -55,6 +86,41 @@ export const cloudLessons: Record<string, SkillContent> = {
         'readinessProbe:\n  httpGet:\n    path: /health\n    port: 8080\n  periodSeconds: 5\n  failureThreshold: 2'),
       topic('rollout-undo', 'Recover a lab revision', 'Review the history of your local Deployment first. Undo the lab change only when the previous revision is known to work, then check the application response too.',
         'kubectl --context parcel-lab rollout history deployment/parcel\nkubectl --context parcel-lab rollout undo deployment/parcel\nkubectl --context parcel-lab rollout status deployment/parcel --timeout=90s'),
+      topic('worked-practice', 'Worked practice · Keep traffic off an unready pod',
+        'A new revision is Running and returns 503 on /health. Readiness should keep it out of Service endpoints. Liveness is a different decision. Source: Kubernetes probe docs. Practise with a local ready-set fixture if Minikube is unavailable; do not touch a shared cluster.',
+        `Task
+Two v1 pods are ready. A v2 pod starts, stays Running, and fails readiness. Sample reads through the Service must still succeed. Then roll back.
+
+Sample input
+v1-a ready 200
+v1-b ready 200
+v2-a running, /health 503
+Service selector app=parcel
+
+Worked solution
+Set a readinessProbe on /health. With default Service settings, the v2 endpoint can remain in an EndpointSlice with ready=false. Normal Service traffic skips it. Failing readiness alone does not restart the container.
+livenessProbe failures can restart the container. Do not point liveness at a shared database blip.
+In the local lab, confirm the previous revision is v1 before undoing the rollout.
+kubectl --context parcel-lab rollout history deployment/parcel
+kubectl --context parcel-lab rollout undo deployment/parcel
+kubectl --context parcel-lab rollout status deployment/parcel --timeout=60s
+
+Expected output
+Ready endpoints: v1-a, v1-b only
+Sample reads: 200 from v1
+After undo: two ready pods, /version v1
+
+Subtle failure
+The probe is configured as livenessProbe on /health. The kubelet restarts v2 in a loop. If maxUnavailable allows v1 to disappear, reads fail even though v2 never served traffic.
+
+Check the fix
+List EndpointSlices and ready conditions. Send 20 sample reads during the bad revision. After undo, confirm /version is v1 and reads still return 200.
+
+Portfolio artefact
+The probe YAML, endpoint listing, read counts, and the undo command with the lab context name.
+
+Trade-off
+A combined /health liveness+readiness check is short and restarts pods for temporary unreadiness. Split probes keep traffic away without killing a process that is still starting.`),
     ],
   },
   'aws-fundamentals': {
@@ -69,6 +135,41 @@ export const cloudLessons: Record<string, SkillContent> = {
         '30 days × 24 hours × 2 instances = 1,440 instance-hours\nAdd database hours, storage, load balancer, network transfer and log ingestion.'),
       topic('aws-alarms', 'Identify an actionable alarm', 'Compare target errors at the load balancer with application logs. A count needs the matching request volume to show how many people might be affected.',
         '5 target errors / 100 requests = 5%\n5 target errors / 10,000 requests = 0.05%'),
+      topic('worked-practice', 'Worked practice · Least-privilege label reads',
+        'Write a local IAM-style policy for a parcel API that only reads label objects. Evaluate allow and deny with a fixture. Do not create AWS resources or use real credentials. Source: AWS IAM best practices — grant only the permissions required for the task.',
+        `Task
+The API reads objects under s3://example-parcel-lab/labels/. It must not list every bucket or delete objects.
+
+Sample input
+Policy A (too wide):
+{"Effect":"Allow","Action":"s3:*","Resource":"*"}
+Policy B (least privilege):
+{"Effect":"Allow","Action":["s3:GetObject"],"Resource":"arn:aws:s3:::example-parcel-lab/labels/*"}
+Requests:
+1 GetObject labels/P7.txt
+2 ListAllMyBuckets
+3 DeleteObject labels/P7.txt
+4 GetObject secrets/db.txt
+
+Worked solution
+Evaluate action and resource together. Policy B allows request 1 only.
+Use a workload role for temporary credentials. Do not put access keys in the image.
+
+Expected output
+Policy A: requests 1–4 all allowed
+Policy B: 1 allow; 2, 3 and 4 deny
+
+Subtle failure
+The resource is arn:aws:s3:::example-parcel-lab/* so GetObject on secrets/db.txt succeeds. The action list looks tight and the resource is still too wide.
+
+Check the fix
+Run the four requests against Policy B and the wide-resource variant. Record allow/deny. Confirm no AWS CLI call left the machine.
+
+Portfolio artefact
+Both policy JSON files, the four-request table, and a note that this is a paper/local evaluation.
+
+Trade-off
+s3:* on * is quick in a lab and fails a design review. Least privilege takes a resource ARN and a short action list. Start wide only while you discover the calls, then cut back before anything is shared.`),
     ],
   },
   terraform: {

@@ -46,7 +46,18 @@ Recover the unused five-path lessons from learn-careers-ai on top of main's labs
 ### GitHot pilot · 25–31 December 2026
 Use two English whiteboard videos per day, mirrored in the chat, Gradland review and the HengentOS vault. Check the local copies, keep QA plays separate and assess any available completion data on 1 January before deciding on YouTube.
 
+## Learn · learn-role-practice · 25 December 2026
+
+1. Map the five junior paths to rendered `SKILL_CONTENT` lessons. Shared skills count once. Leave scoter labs and interview drills unchanged.
+2. Deepen three distinct lessons per path across stages, rewrite remaining generic web lessons, and keep topic IDs. Add local fixtures and regression tests for the worked results.
+3. Verify each expanded practice example at 375 px and 641 px. Wrap long instructions in PathTracker.tsx. Run the project gate with CI dummy variables and leave the work uncommitted for review. No deploy.
+
 ### GitHot video storage · githot-r2 · 25 December 2026
 1. Store private GitHot MP4 objects in Cloudflare R2 via an S3-compatible client (`@aws-sdk/client-s3`) and track verified metadata in Supabase (`supabase/047_githot_videos.sql`) with least-privilege RLS and column grants.
 2. Serve dated GitHot walkthroughs through a controlled same-origin streaming route (`/api/githot/videos/[slug]`) with byte-range seeking (`206`/`416`/`HEAD`), explicit `media-src 'self'` CSP, and automatic offline/pre-migration fallback to `public/githot/*.mp4`, keeping both Dec 25 recordings and archive links intact.
 3. Provide a dry-run-by-default idempotent local ingest CLI (`scripts/ingest-githot-videos.ts`) that checks file size and SHA-256/MD5 checksums against R2 before marking rows `ready`, plus `.env.example` and operational docs for sharing non-expiring URLs with HengentOS without storing credentials.
+
+## Learn · interactive revision of b5ffe4e5bc
+1. Promote AI Engineer on /learn and make the first screen a working visual explanation. Simulate retrieval, approval and evaluation with local data. Preserve the existing terminal on demand.
+2. Turn all 15 worked lessons into illustrated decisions with changing consequences, retry and optional worked examples. Keep checklist IDs and signed-out access.
+3. Test both branches, tracking, keyboard and mobile. Review at 375, 641 and desktop. No publication.

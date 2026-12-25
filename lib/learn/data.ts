@@ -42,6 +42,56 @@ SELECT s.order_id, s.gross + COALESCE(r.refund, 0)
 FROM sales_by_order s
 LEFT JOIN refunds_by_order r ON r.order_id = s.order_id;`,
       },
+      {
+        id: 'worked-practice',
+        text: 'Worked practice · Separate copies from conflicting refunds',
+        detail: 'A replayed till file can copy a row or change the amount. Count copies and distinct cents before you drop anything. Keep the raw table.',
+        example: `Task
+The raw refund feed was loaded twice. Produce one row per event_id only when every copy agrees. Stop if amounts conflict.
+
+Sample input
+event_id | cents | ingest_id
+R1       | -500  | 1
+R1       | -500  | 2
+R2       | -200  | 3
+R2       | -250  | 4
+R3       | -100  | 5
+
+Worked solution
+-- conflicts or missing amounts
+SELECT event_id, COUNT(*) AS copies
+FROM raw
+GROUP BY event_id
+HAVING COUNT(DISTINCT cents) > 1
+    OR COUNT(cents) < COUNT(*);
+-- R2 appears here. Stop the load.
+
+-- after conflicts are resolved, keep the first ingest
+WITH ranked AS (
+  SELECT event_id, cents,
+    ROW_NUMBER() OVER (PARTITION BY event_id ORDER BY ingest_id) AS rn
+  FROM raw
+)
+SELECT event_id, cents FROM ranked WHERE rn = 1;
+
+Expected output
+Conflict query: R2
+If R2 is repaired to two copies of -200:
+Deduped rows: R1 -500, R2 -200, R3 -100
+Net refund cents: -800
+
+Subtle failure
+SELECT DISTINCT event_id, cents leaves both R2 rows because their amounts differ. Summing those rows counts R2 twice. SUM(DISTINCT cents) also fails when two different refunds have the same amount.
+
+Check the fix
+Run the conflict query on the fixture. Confirm R2 is listed. Repair R2, rerun, and assert three rows and net -800. Keep the raw table unchanged.
+
+Portfolio artefact
+refunds.csv, both queries, the conflict output, and the repaired total.
+
+Trade-off
+DISTINCT is short and silent about conflicts. The grouped check is longer and stops a bad publish. For money, stop.`,
+      },
     ],
   },
   'python-data': {
@@ -160,6 +210,43 @@ path = f"raw/day={day}/till.csv"
         FROM checked_stage WHERE sale_day = ?
     """, (day,))`,
       },
+      {
+        id: 'worked-practice',
+        text: 'Worked practice · Rerun a day and accept a late row',
+        detail: 'Use the scheduled trading day, not today. A late refund that occurred on 2 July can arrive on 5 July. Recompute that day from raw arrivals. Airflow 3 default cron timetables can make data_interval_start equal the trigger time; if you need a full-day window, use a data-interval timetable. Source: Airflow Dag Runs docs.',
+        example: `Task
+Publish net cents for 2 July. The overnight run writes the day, then crashes before recording success. A late refund for 2 July arrives on 5 July. Rerunning must not double the day.
+
+Sample input
+2 July on-time: S1 +1000, S2 +500
+5 July late arrival: R9 -200 with sale_day 2026-07-02
+fact_event after first successful load: 1500
+
+Worked solution
+Bind the task to the run’s data interval, converted to Australia/Brisbane.
+Replace that sale_day in one transaction:
+  DELETE FROM fact_event WHERE sale_day = '2026-07-02';
+  INSERT ... SELECT ... FROM checked_stage WHERE sale_day = '2026-07-02';
+Include the late R9 in checked_stage for that day. A watermark that keeps only occurred_at > last_success drops R9.
+
+Expected output
+After first load: 1500
+After late file and rebuild: 1300
+After a second identical rebuild: 1300
+Row count for 2 July: 3
+
+Subtle failure
+The retry INSERTs without deleting the day. The crash recovery doubles S1 and S2. Net becomes 3000, then 2800 after the late refund is appended again.
+
+Check the fix
+Run the day twice on the same fixture. Assert 1500 then, after the late row, 1300 twice. Confirm a 1 July total is untouched.
+
+Portfolio artefact
+The fixture files named by sale_day, the transaction SQL, and the three published totals.
+
+Trade-off
+Appending is cheap and unsafe to retry. Delete-and-replace costs a rewrite of one day and makes the rerun idempotent. For a daily till, rewrite the day.`,
+      },
     ],
   },
   dbt: {
@@ -205,6 +292,51 @@ from {{ ref('expected_daily') }} e
 full outer join {{ ref('daily_net') }} a using (sale_day)
 where e.sale_day is null or a.sale_day is null
    or e.net_cents is distinct from a.net_cents`,
+      },
+      {
+        id: 'worked-practice',
+        text: 'Worked practice · Fail a duplicated event_id',
+        detail: 'dbt data tests return failing rows. unique and not_null on event_id catch copies and missing keys. A singular reconcile test catches a missing day. Source: dbt data tests docs.',
+        example: `Task
+fact_event must have a unique, non-null event_id. daily_net must match a hand-built expected_daily, including days that disappeared.
+
+Sample input
+fact_event
+E1  2026-07-02  1000
+E1  2026-07-02  1000
+E2  2026-07-02   500
+expected_daily
+2026-07-02  1500
+2026-07-03  -200
+
+Worked solution
+# schema.yml
+models:
+  - name: fact_event
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+
+-- tests/reconcile.sql returns failing days
+A unique test selects event_id values with count > 1. not_null selects null keys.
+The singular test full-outer-joins expected_daily to daily_net.
+
+Expected output
+unique fails on E1 (2 copies).
+After dropping the copy, unique and not_null pass.
+If daily_net has only 2 July, reconcile fails on 3 July even if 2 July totals match.
+
+Subtle failure
+A test sums daily_net and compares the grand total to 1300. If 2 July is undercounted at 1300 and 3 July is missing, the total still matches 1500 − 200 = 1300. The dashboard loses a refund day and the test stays green.
+
+Check the fix
+Insert the duplicate, run the unique query, see E1. Remove it. Delete 3 July from daily_net, run reconcile, see 3 July. Restore the day and confirm zero failing rows.
+
+Portfolio artefact
+schema.yml, reconcile.sql, the failing query output, and the green rerun.
+
+Trade-off
+A grand-total check is easy to write and misses offsetting gaps. Per-day reconcile is stricter and needs a trusted expected seed.`,
       },
     ],
   },

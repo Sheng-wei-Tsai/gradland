@@ -1,0 +1,229 @@
+[
+  {
+    "step": "signin-before-cookies",
+    "cookie": true,
+    "sheet": true
+  },
+  {
+    "step": "hub-375",
+    "overflow": 0,
+    "cookie": false
+  },
+  {
+    "step": "hub-641",
+    "overflow": 0,
+    "cookie": false
+  },
+  {
+    "step": "hub-1280",
+    "overflow": -15,
+    "cookie": false
+  },
+  {
+    "step": "junior-frontend-375",
+    "opened": {
+      "ok": true,
+      "usedExpand": false
+    },
+    "scrolled": {
+      "inView": true,
+      "top": 81.171875
+    },
+    "hasSample": true,
+    "hasSolution": true,
+    "hasExpected": true,
+    "hasFailure": true,
+    "hasCheck": true,
+    "hasArtefact": true,
+    "hasTradeoff": true,
+    "overflow": 0,
+    "cookie": false
+  },
+  {
+    "step": "junior-frontend-641",
+    "opened": {
+      "ok": true,
+      "usedExpand": false
+    },
+    "scrolled": {
+      "inView": true,
+      "top": 85.53125
+    },
+    "hasSample": true,
+    "hasSolution": true,
+    "hasExpected": true,
+    "hasFailure": true,
+    "hasCheck": true,
+    "hasArtefact": true,
+    "hasTradeoff": true,
+    "overflow": 0,
+    "cookie": false
+  },
+  {
+    "step": "junior-fullstack-375",
+    "opened": {
+      "ok": true,
+      "usedExpand": false
+    },
+    "scrolled": {
+      "inView": true,
+      "top": 85.578125
+    },
+    "hasSample": true,
+    "hasSolution": true,
+    "hasExpected": true,
+    "hasFailure": true,
+    "hasCheck": true,
+    "hasArtefact": true,
+    "hasTradeoff": true,
+    "overflow": 0,
+    "cookie": false
+  },
+  {
+    "step": "junior-fullstack-641",
+    "opened": {
+      "ok": true,
+      "usedExpand": false
+    },
+    "scrolled": {
+      "inView": true,
+      "top": 86.3125
+    },
+    "hasSample": true,
+    "hasSolution": true,
+    "hasExpected": true,
+    "hasFailure": true,
+    "hasCheck": true,
+    "hasArtefact": true,
+    "hasTradeoff": true,
+    "overflow": 0,
+    "cookie": false
+  },
+  {
+    "step": "junior-backend-375",
+    "opened": {
+      "ok": true,
+      "usedExpand": false
+    },
+    "scrolled": {
+      "inView": true,
+      "top": 85.734375
+    },
+    "hasSample": true,
+    "hasSolution": true,
+    "hasExpected": true,
+    "hasFailure": true,
+    "hasCheck": true,
+    "hasArtefact": true,
+    "hasTradeoff": true,
+    "overflow": 0,
+    "cookie": false
+  },
+  {
+    "step": "junior-backend-641",
+    "opened": {
+      "ok": true,
+      "usedExpand": false
+    },
+    "scrolled": {
+      "inView": true,
+      "top": 86.390625
+    },
+    "hasSample": true,
+    "hasSolution": true,
+    "hasExpected": true,
+    "hasFailure": true,
+    "hasCheck": true,
+    "hasArtefact": true,
+    "hasTradeoff": true,
+    "overflow": 0,
+    "cookie": false
+  },
+  {
+    "step": "junior-data-engineer-375",
+    "opened": {
+      "ok": true,
+      "usedExpand": false
+    },
+    "scrolled": {
+      "inView": true,
+      "top": 86.296875
+    },
+    "hasSample": true,
+    "hasSolution": true,
+    "hasExpected": true,
+    "hasFailure": true,
+    "hasCheck": true,
+    "hasArtefact": true,
+    "hasTradeoff": true,
+    "overflow": 0,
+    "cookie": false
+  },
+  {
+    "step": "junior-data-engineer-641",
+    "opened": {
+      "ok": true,
+      "usedExpand": false
+    },
+    "scrolled": {
+      "inView": true,
+      "top": 75.359375
+    },
+    "hasSample": true,
+    "hasSolution": true,
+    "hasExpected": true,
+    "hasFailure": true,
+    "hasCheck": true,
+    "hasArtefact": true,
+    "hasTradeoff": true,
+    "overflow": 0,
+    "cookie": false
+  },
+  {
+    "step": "junior-devops-375",
+    "opened": {
+      "ok": true,
+      "usedExpand": false
+    },
+    "scrolled": {
+      "inView": true,
+      "top": 68.4375
+    },
+    "hasSample": true,
+    "hasSolution": true,
+    "hasExpected": true,
+    "hasFailure": true,
+    "hasCheck": true,
+    "hasArtefact": true,
+    "hasTradeoff": true,
+    "overflow": 0,
+    "cookie": false
+  },
+  {
+    "step": "junior-devops-641",
+    "opened": {
+      "ok": true,
+      "usedExpand": false
+    },
+    "scrolled": {
+      "inView": true,
+      "top": 86.09375
+    },
+    "hasSample": true,
+    "hasSolution": true,
+    "hasExpected": true,
+    "hasFailure": true,
+    "hasCheck": true,
+    "hasArtefact": true,
+    "hasTradeoff": true,
+    "overflow": 0,
+    "cookie": false
+  },
+  {
+    "step": "junior-data-engineer-1280",
+    "scrolled": {
+      "inView": true,
+      "top": 87.671875
+    }
+  }
+]

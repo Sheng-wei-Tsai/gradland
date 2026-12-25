@@ -9,6 +9,7 @@ import {
   scheduleReview, clearReview, requestPermission, fireIfDue,
 } from '@/lib/review-notifications';
 import Practice from './Practice';
+import WorkedPractice from '../WorkedPractice';
 import type { Lab } from '@/lib/learn-labs';
 import MermaidDiagram from '@/components/MermaidDiagram';
 
@@ -228,6 +229,29 @@ export default function PathTracker({ path, project, milestones }: { path: Skill
   };
 
   const allSkills  = path.phases.flatMap(ph => ph.skills);
+  const decisions = allSkills.filter(skill => SKILL_CONTENT[skill.id]?.topics.some(t => t.id === 'worked-practice'));
+  const [solved, setSolved] = useState<string[]>([]);
+  const decisionKey = 'gradland:decisions:v1:' + path.id;
+  useEffect(() => {
+    try {
+      const ids = JSON.parse(localStorage.getItem(decisionKey) ?? '[]');
+      setSolved(Array.isArray(ids) ? [...new Set<string>(ids.filter(id => typeof id === 'string'))] : []);
+    } catch { setSolved([]); }
+  }, [decisionKey]);
+  function solve(id: string) {
+    if (solved.includes(id)) return;
+    const next = [...solved, id];
+    setSolved(next);
+    try { localStorage.setItem(decisionKey, JSON.stringify(next)); } catch { /* Session only */ }
+  }
+  function showDecision(id: string) {
+    setExpanded(id);
+    requestAnimationFrame(() => {
+      const lab = document.getElementById('practice-' + id);
+      lab?.focus({ preventScroll: true });
+      lab?.scrollIntoView?.({ block: 'start' });
+    });
+  }
   const total      = allSkills.length;
   const mastered   = allSkills.filter(s => getStatus(s.id) === 'mastered').length;
   const inProgress = allSkills.filter(s => ['learning', 'needs_review'].includes(getStatus(s.id))).length;
@@ -296,6 +320,16 @@ export default function PathTracker({ path, project, milestones }: { path: Skill
         </div>
       )}
 
+      {decisions.length > 0 && <div className="practice-menu">
+        <strong>Try a decision · {decisions.filter(s => solved.includes(s.id)).length}/{decisions.length} solved</strong>
+        <div className="lesson-actions">
+          {decisions.map(skill => (
+            <button key={skill.id} type="button" onClick={() => showDecision(skill.id)}>
+              {solved.includes(skill.id) ? '✓ ' : ''}{skill.name} →
+            </button>
+          ))}
+        </div>
+      </div>}
       {project}
 
       {/* Auth nudge */}
@@ -337,6 +371,7 @@ export default function PathTracker({ path, project, milestones }: { path: Skill
               const isDone  = status === 'mastered';
               const isDue   = status === 'needs_review';
               const rich    = SKILL_CONTENT[skill.id];
+              const nextDecision = decisions.find(s => s.id !== skill.id && !solved.includes(s.id));
 
               return (
                 <div key={skill.id} style={{
@@ -562,7 +597,11 @@ export default function PathTracker({ path, project, milestones }: { path: Skill
                                   </div>
 
                                   {/* Code example */}
-                                  {topic.example && (
+                                  {topic.example && topic.id === 'worked-practice' ? (
+                                    <WorkedPractice id={skill.id} example={topic.example}
+                                      onSolve={() => solve(skill.id)}
+                                      next={nextDecision ? () => showDecision(nextDecision.id) : undefined} />
+                                  ) : topic.example && (
                                     <div style={{ marginLeft: '1.65rem' }}>
                                       <pre style={{
                                         background: 'var(--brown-dark)',
