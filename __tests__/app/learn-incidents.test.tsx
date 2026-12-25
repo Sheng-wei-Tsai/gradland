@@ -11,11 +11,11 @@ vi.mock('@/components/AuthProvider', () => ({ useAuth: () => ({ user: null }) })
 vi.mock('@/lib/supabase', () => ({ supabase: {} }));
 vi.mock('@/components/MermaidDiagram', () => ({ default: () => null }));
 
-it('opens a linked phase and shows only the second phase experiment', () => {
-  window.history.replaceState(null,'','#case-1');
+it.each([0,1,2])('opens linked phase %i with the right experiment', phase => {
+  window.history.replaceState(null,'','#case-'+phase);
   const {container} = render(<PathTracker path={SKILL_PATHS[0]} milestones={labs.frontend}
     project={null} cases={incidentsByRole.frontend}/>);
-  const panel = container.querySelector<HTMLDetailsElement>('#case-1')!;
+  const panel = container.querySelector<HTMLDetailsElement>('#case-'+phase)!;
   expect(panel.open).toBe(true);
   expect(panel.querySelector('summary')).toHaveFocus();
   const ui = within(panel);
@@ -23,6 +23,7 @@ it('opens a linked phase and shows only the second phase experiment', () => {
     fireEvent.click(ui.getByText(name,{selector:'button'}));
   }
   expect(ui.getByRole('slider')).toBeVisible();
+  expect(!!panel.querySelector('.compare-run')).toBe(phase!==1);
   window.history.replaceState(null,'','#case-0');
   window.dispatchEvent(new Event('hashchange'));
   expect(container.querySelector('#case-0 summary')).toHaveFocus();
@@ -42,8 +43,8 @@ it('serves distinct cases to each of all six paths in phase order', () => {
 
 for (const [role, cases] of Object.entries(incidentsByRole)) {
   it.each(cases!)(role+' · $title', item => {
-    const experiment = cases![1]===item ? role : undefined;
-    const { container } = render(<IncidentLab experiment={experiment} item={item} id="test-case" />);
+    const phase = cases!.indexOf(item);
+    const { container } = render(<IncidentLab role={role} phase={phase} item={item} id="test-case" />);
     fireEvent.click(container.querySelector('summary')!);
     const ui = within(container);
     const click = (name:string) => fireEvent.click(ui.getByText(name,{selector:'button'}));
@@ -81,19 +82,28 @@ for (const [role, cases] of Object.entries(incidentsByRole)) {
       expect(container.textContent).toContain(item.trace[i]);
     }
     if (item.outcome) expect(container.textContent).toContain(item.outcome);
-    if (!experiment && !item.aiLab) expect(ui.queryByRole('slider')).toBeNull();
-    else {
+    {
       const slider = ui.getByRole('slider') as HTMLInputElement;
       const initial = container.querySelector('output')!.textContent;
+      if (phase!==1 && !item.aiLab) {
+        const presets = container.querySelectorAll('.compare-presets button');
+        expect(presets).toHaveLength(3);
+        for (const button of presets) {
+          fireEvent.click(button);
+          expect(button).toHaveAttribute('aria-pressed','true');
+        }
+        click('Reset experiment');
+        expect(container.querySelector('output')!.textContent).toBe(initial);
+      }
       fireEvent.change(slider,{target:{value:slider.value===slider.min ? slider.max : slider.min}});
       expect(container.querySelector('output')!.textContent).not.toBe(initial);
-      if (role==='frontend') {
+      if (phase===1 && role==='frontend') {
         fireEvent.change(slider,{target:{value:'199'}});
         expect(container.querySelector('output')!.textContent).toContain('1 ms before switch');
         fireEvent.change(slider,{target:{value:'200'}});
         expect(container.querySelector('output')!.textContent).toContain('At switch → City changed');
       }
-      if (role==='backend') {
+      if (phase===1 && role==='backend') {
         expect(container.querySelector('output')!.textContent).toContain('1 seat → Final 8/8');
         fireEvent.change(slider,{target:{value:'3'}});
         expect(container.querySelector('output')!.textContent).toContain('Final 7/8');

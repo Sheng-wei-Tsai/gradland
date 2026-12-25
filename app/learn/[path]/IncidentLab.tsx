@@ -46,7 +46,7 @@ function Decision({step, advance, label, state, update}: {
   </>;
 }
 
-export default function IncidentLab({ item, id, experiment }: { item: Incident; id: string; experiment?: string }) {
+export default function IncidentLab({ item, id, role, phase }: { item: Incident; id: string; role: string; phase: number }) {
   const panel = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     const openLinkedCase = () => {
@@ -103,7 +103,7 @@ export default function IncidentLab({ item, id, experiment }: { item: Incident; 
         </>}
         <h5>Prove it holds</h5>
         <p>{item.verify}</p>
-        {!item.aiLab && experiment && <Experiment role={experiment} />}
+        {!item.aiLab && <Experiment role={role} phase={phase} />}
         <label htmlFor={id+'-prediction'}><strong>Change the constraints</strong><br/>{item.stretch}</label>
         <textarea id={id+'-prediction'} value={prediction} rows={4} maxLength={1800}
           onChange={e => write(e.target.value)} placeholder="What would you change, and how would you test it?" />

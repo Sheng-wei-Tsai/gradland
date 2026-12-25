@@ -388,7 +388,7 @@ export default function PathTracker({ path, project, milestones, cases }: { case
 
           <div style={{ display: 'flex', flexDirection: 'column' }}>
             <Practice lab={milestones[phaseIndex]} />
-            {cases?.[phaseIndex] && <IncidentLab experiment={phaseIndex===1 ? path.id.replace(/^junior-/, '') : undefined} id={'case-'+phaseIndex} item={cases[phaseIndex]} />}
+            {cases?.[phaseIndex] && <IncidentLab role={path.id.replace(/^junior-/, '')} phase={phaseIndex} id={'case-'+phaseIndex} item={cases[phaseIndex]} />}
             <h3>Skill lessons</h3>
             {phase.skills.map((skill, i) => {
               const status  = getStatus(skill.id);

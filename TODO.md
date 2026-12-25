@@ -3839,3 +3839,5 @@ The 2026-12-02 analyst ran against either an in-flight branch that never merged 
 - [x] Learn · Integrate five advanced tracks with interactive diagnosis, repair and transfer checks in app/learn/[path], app/globals.css, lib/learn and __tests__/app.
 
 - [x] Learn · AI Engineer · Add three advanced incidents and interactive experiments for evaluation, retrieval and release decisions. Files in lib/learn, app/learn/[path], __tests__/app, docs/proof and app/globals.css.
+
+- [x] Learn · Complete hands-on experiments for the five remaining roles in lib/learn, app/learn/[path], app/globals.css, __tests__/app and docs/proof. Let learners compare the failure and repair using the same inputs.

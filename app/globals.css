@@ -3861,3 +3861,21 @@ article.githot-issue blockquote:has(> ol:only-child) {
 @media (max-width:640px) {
   .audit-tiles { grid-template-columns:repeat(5,minmax(0,1fr)); }
 }
+
+/* Compare the same input before and after an incident repair. */
+.compare-run h5 { margin:.4rem 0; }
+.compare-control { display:flex; justify-content:space-between; gap:.4rem; flex-wrap:wrap; font-weight:600; }
+.compare-control b { color:var(--jade); font-variant-numeric:tabular-nums; }
+.compare-run .compare-presets { margin-top:0; }
+.compare-run .compare-presets button { flex:1 1 auto; min-width:0; padding:.4rem .5rem; overflow-wrap:break-word; }
+.compare-grid, .compare-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; text-align:center; }
+.compare-grid { margin:1.1rem 0; font-size:.92rem; }
+.compare-grid > b:last-of-type, .compare-node:last-child { color:var(--jade); }
+.compare-pair { grid-column:1 / -1; }
+.compare-node { position:relative; display:grid; align-content:center; min-height:4.5rem; border:var(--panel-border); border-radius:.8rem; background:var(--warm-white); padding:.65rem .4rem; font-weight:600; line-height:1.35; }
+.compare-node small { font-size:.75rem; font-weight:500; color:var(--text-secondary); margin-bottom:.25rem; }
+.compare-pair + .compare-pair { margin-top:.8rem; }
+.compare-arrow { position:absolute; top:-1.55rem; left:0; right:0; font-size:1.2rem; }
+.compare-pair:last-child .compare-node { border-color:var(--terracotta); background:color-mix(in srgb,var(--terracotta) 7%,var(--warm-white)); }
+.compare-pair:last-child .compare-node:last-child { border-color:var(--jade); background:color-mix(in srgb,var(--jade) 8%,var(--warm-white)); }
+.compare-why { display:block; line-height:1.6; }
