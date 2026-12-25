@@ -7,6 +7,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { supabase } from '@/lib/supabase';
 import type { SkillPath } from '@/lib/skill-paths';
 import { guides } from '@/lib/learn-hiring';
+import { Glyph } from './Flow';
 import PathArt from './PathArt';
 import PathProgress from './PathProgress';
 
@@ -118,7 +119,7 @@ export default function LearnPageClient({ paths }: { paths: SkillPath[] }) {
   return (
     <div className="guide-page learn-index">
       <SectionIntro title="Choose a career path" scene="hills">
-        Compare {paths.length} paths for junior IT roles in Australia. Build one job tracker from five angles with short videos, practical labs and interview drills.
+        Explore {paths.length} junior IT paths and a hands-on AI Engineer lab. Try a real task before choosing what to study.
         <span className="learn-shortcuts">
           <a href="#study-tools" onClick={event => {
             const panel = tools.current;
@@ -134,6 +135,11 @@ export default function LearnPageClient({ paths }: { paths: SkillPath[] }) {
           <Link href="/interview-prep">Practise an interview <span aria-hidden="true">→</span></Link>
         </span>
       </SectionIntro>
+      <Link className="engineer-entry" href="/learn/ai-engineer">
+        <span className="engineer-preview" aria-hidden="true"><Glyph icon="message"/>→<Glyph icon="search"/>→<Glyph icon="check"/></span>
+        <span><strong>AI Engineer</strong><span>Fix a job assistant that gives the wrong answer. Try three visual labs and 15 terminal missions.</span></span>
+        <b>Open lab →</b>
+      </Link>
       {sharedLessons.length > 0 && (
         <details className="learn-common">
           <summary>Combining paths? Reuse {sharedLessons.length} shared lessons</summary>

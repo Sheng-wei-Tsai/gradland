@@ -17,6 +17,40 @@ export const backendLessons: Record<string, SkillContent> = {
         'import json\nfrom pathlib import Path\ntry:\n    rows = json.loads(Path("roster.json").read_text(encoding="utf-8"))\nexcept json.JSONDecodeError as err:\n    raise SystemExit(f"Invalid JSON on line {err.lineno}")'),
       topic('fixture-test', 'Pin down the boundary', 'Keep input and expected output together in a small test. An empty roster should lead to a valid empty result.',
         'self.assertEqual(clean([]), [])\nself.assertEqual(clean([True, 1, 0, 1]), [1])'),
+      topic('worked-practice', 'Worked practice · Reject a boolean shift ID',
+        'Treat True as a bad ID even though bool is a subclass of int. Keep the fixture, the failing assertion and the cleaned list together.',
+        `Task
+Clean a roster export. Keep only positive integer shift IDs. A JSON true must not become shift 1.
+
+Sample input
+[8, true, 1, 0, 1, "8"]
+
+Worked solution
+def valid_id(value):
+    return type(value) is int and value > 0
+
+def clean(rows):
+    return [row for row in rows if valid_id(row)]
+
+Python docs: bool is a subclass of int, so isinstance(True, int) is True. Use type(value) is int.
+
+Expected output
+[8, 1, 1]
+Rejected: true, 0, "8"
+
+Subtle failure
+A patch uses isinstance(value, int) and value > 0. True passes and the roster gains a fake shift 1.
+
+Check the fix
+assert clean([8, True, 1, 0, 1, "8"]) == [8, 1, 1]
+assert clean([]) == []
+assert valid_id(True) is False
+
+Portfolio artefact
+roster.json, clean.py, and a unittest that fails on the isinstance patch.
+
+Trade-off
+Coercing "8" to 8 would accept a spreadsheet export and hide type bugs. Rejecting strings is stricter and needs a separate import step. For a booking ID, reject first and convert only in a documented ingest.`),
     ],
   },
   'data-structures': {
@@ -43,6 +77,42 @@ export const backendLessons: Record<string, SkillContent> = {
         'r = client.post("/bookings", json={"shift_id": "8"})\nassert r.status_code == 422\nassert count_bookings() == 0'),
       topic('durable-work', 'Decide what can wait', 'An in-process background task can disappear if the service stops. Save work that must survive a restart in the booking transaction.',
         'Optional timing log → background task\nRequired confirmation → pending database row'),
+      topic('worked-practice', 'Worked practice · Validate a claim body',
+        'Give the booking endpoint a strict contract. Extra fields and string IDs must fail before any insert. Source: FastAPI request body docs and Pydantic extra="forbid".',
+        `Task
+POST /bookings accepts {"shift_id": 8} from a signed-in crew member. Reject a string ID, a zero, and an owner field supplied by the client.
+
+Sample input
+A {"shift_id": 8}
+B {"shift_id": "8"}
+C {"shift_id": 8, "owner_id": 99}
+D {"shift_id": 0}
+
+Worked solution
+from pydantic import BaseModel, ConfigDict, Field
+class Claim(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    shift_id: int = Field(strict=True, gt=0)
+
+FastAPI validates the body against Claim before the route runs. Identity comes from the session dependency, not from the JSON.
+
+Expected output
+A → 201 {"id": 42} if the shift is free
+B → 422, bookings table unchanged
+C → 422 extra_forbidden, bookings table unchanged
+D → 422, bookings table unchanged
+
+Subtle failure
+Without strict=True, Pydantic may coerce "8" to 8. The mobile client then ships a string ID and the bug stays hidden until a different client sends "08".
+
+Check the fix
+Start with an empty test database. POST B, C and D with TestClient. Assert 422 and zero bookings after each rejection. Then POST A and check for 201 and one booking. Compare the error locations with /openapi.json.
+
+Portfolio artefact
+openapi snippet, four request fixtures, and a test log showing the empty table after the rejected calls.
+
+Trade-off
+Coercion is convenient for query strings. A JSON body from two clients should stay strict so a type mistake is visible. Query parameters can stay looser if you document the conversion.`),
     ],
   },
   'nodejs-express': {
@@ -55,6 +125,40 @@ export const backendLessons: Record<string, SkillContent> = {
         'app.get("/shifts/:id", async (req, res) => {\n  const id = Number(req.params.id)\n  if (!Number.isSafeInteger(id) || id < 1) return res.sendStatus(400)\n  const shift = await findPublicShift(id)\n  if (!shift) return res.sendStatus(404)\n  res.json(shift)\n})'),
       topic('express-errors', 'Finish with error middleware', 'Register a four-argument handler last. Preserve known parser errors and test how a rejected database call reaches the generic response.',
         'app.use((err, req, res, next) => {\n  if (res.headersSent) return next(err)\n  if (err.type === "entity.too.large") return res.sendStatus(413)\n  if (err.type === "entity.parse.failed") return res.sendStatus(400)\n  res.status(500).json({ error: "Request failed" })\n})'),
+      topic('worked-practice', 'Worked practice · Separate 400, 404 and 500',
+        'A junior API ticket: one shift lookup must tell a bad URL, a missing shift and a down database apart. Keep internal errors out of the body.',
+        `Task
+GET /shifts/:id returns a public shift. The frontend needs a different recovery for each failure.
+
+Sample input
+GET /shifts/8     → shift 8 exists
+GET /shifts/0     → invalid
+GET /shifts/99    → no row
+GET /shifts/8     → database throws
+
+Worked solution
+Parse id with Number. Reject if it is not a safe integer >= 1 → 400.
+Look up public fields only. Missing row → 404.
+Catch storage errors in the last error middleware → 500 {"error":"Request failed"}.
+Do not send the SQL message.
+
+Expected output
+8 → 200 {"id":8,"title":"Wheel class"}
+0 → 400
+99 → 404
+database throw → 500 {"error":"Request failed"}
+
+Subtle failure
+The handler returns 404 for every falsy lookup, including a thrown timeout. The UI shows "Shift not found" and the volunteer stops retrying a live class.
+
+Check the fix
+Stub findPublicShift to resolve null, then to reject. Assert 404 versus 500. Confirm the 500 body has no stack or SQL text.
+
+Portfolio artefact
+Four curl transcripts, the error middleware, and a test that fails if a timeout becomes 404.
+
+Trade-off
+A single 400 for every failure is simpler for the client and hides whether a retry can help. Distinct codes cost a little routing logic and make the UI honest.`),
     ],
   },
   postgresql: {
@@ -69,6 +173,42 @@ export const backendLessons: Record<string, SkillContent> = {
         'SELECT s.id FROM shifts s\nLEFT JOIN bookings b ON b.shift_id = s.id\nWHERE b.id IS NULL ORDER BY s.id LIMIT 20;'),
       topic('outbox-transaction', 'Keep the event and booking together', 'Use one connection and transaction. If creating the event fails, roll back the booking and verify both tables stay unchanged.',
         'BEGIN → insert booking → if created, insert pending event → COMMIT\nOn error → ROLLBACK'),
+      topic('worked-practice', 'Worked practice · One insert wins the last place',
+        'Two phones submit the same free shift together. The database, not a prior SELECT, decides the winner. Source: PostgreSQL INSERT ... ON CONFLICT.',
+        `Task
+Shift 8 has one place. Priya and Sam both POST a booking at the same time. Exactly one booking row must exist.
+
+Sample input
+shifts: { id: 8 }
+bookings: empty, UNIQUE(shift_id)
+Request 1: owner 11, shift 8
+Request 2: owner 12, shift 8
+
+Worked solution
+INSERT INTO bookings (shift_id, owner_id)
+VALUES ($1, $2)
+ON CONFLICT (shift_id) DO NOTHING
+RETURNING id;
+
+A returned id means this request created the row. Zero rows means the place was already taken → 409.
+A SELECT available then INSERT leaves a gap: both reads can see the free shift.
+
+Expected output
+One INSERT returns an id. The other returns no row.
+SELECT count(*) FROM bookings WHERE shift_id = 8 → 1
+The losing request receives 409. The winning owner_id is whichever insert committed first.
+
+Subtle failure
+The API checks SELECT owner_id FROM bookings WHERE shift_id = 8, sees no row, then inserts without ON CONFLICT. Under concurrency the second insert raises a unique violation that the handler turns into 500.
+
+Check the fix
+Run two connections against a local Postgres or SQLite fixture with the unique constraint. Confirm one success, one conflict, and count = 1. Repeat the losing request and confirm it still does not create a second row.
+
+Portfolio artefact
+The schema, the two-connection script, and the before/after row counts.
+
+Trade-off
+Catching the unique violation also works and needs careful error mapping. ON CONFLICT DO NOTHING makes the conflict a normal empty result. Either way the constraint is the rule; the application check is only a hint.`),
     ],
   },
   'auth-security': {
@@ -121,6 +261,39 @@ export const backendLessons: Record<string, SkillContent> = {
         'A + key 17 + shift 3 → booking 91\nSame request again → booking 91\nA + key 17 + shift 4 → reject changed input'),
       topic('queue-delivery', 'Design for worker retries', 'A worker may finish a write and crash before acknowledging a message. Give the destination a unique event key and acknowledge only after commit.',
         'Deliver E7 → inbox count 1\nRedeliver E7 → inbox count 1\nDeliver E8 → inbox count 2'),
+      topic('worked-practice', 'Worked practice · Page a busy roster',
+        'A coordinator lists open shifts. OFFSET pages drift when a new shift is inserted. Practise keyset pagination on a local table and explain the trade-off.',
+        `Task
+Return 2 open shifts per page, ordered by id. After page 1, insert a new earlier shift and fetch page 2. The client must not skip or repeat a shift that was already listed.
+
+Sample input
+open shift ids: 10, 20, 30, 40
+page size 2
+After page 1, insert id 15.
+
+Worked solution
+Page 1: SELECT id FROM shifts WHERE open = 1 AND id > 0 ORDER BY id LIMIT 2;
+→ 10, 20. Next cursor = 20.
+Page 2: SELECT id FROM shifts WHERE open = 1 AND id > 20 ORDER BY id LIMIT 2;
+→ 30, 40.
+After inserting 15, the sorted list starts 10, 15, 20, 30. OFFSET 2 skips 10 and 15, so 20 appears on both pages.
+
+Expected output
+Page 1 before insert: 10, 20
+Page 2 after inserting 15: 30, 40
+No repeated id. Shift 15 is absent from page 2 because it sorts before the cursor; the coordinator can refresh from the start to see it.
+
+Subtle failure
+The API uses LIMIT 2 OFFSET 2 for page 2. After inserting id 15, page 2 becomes 20, 30. The coordinator sees shift 20 twice and never sees a stable list.
+
+Check the fix
+Replay the fixture with keyset pagination. Assert page 2 is 30, 40. Repeat with OFFSET and record the duplicate 20.
+
+Portfolio artefact
+The SQL fixture, both page outputs, and a short note on why OFFSET drifted.
+
+Trade-off
+OFFSET lets a UI jump to page 5. Keyset pagination needs a stable sort key and a saved cursor to jump directly to a later page. For a live roster, prefer the cursor.`),
     ],
   },
 };
