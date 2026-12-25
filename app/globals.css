@@ -3844,3 +3844,20 @@ article.githot-issue blockquote:has(> ol:only-child) {
 .case-experiment { border:var(--panel-border); border-radius:1rem; padding:1rem; background:var(--cream); }
 .case-experiment input { display:block; width:100%; min-height:44px; accent-color:var(--jade); }
 .case-experiment output strong { display:block; color:var(--jade); font-size:1.1rem; margin-bottom:.5rem; }
+
+/* AI incident experiments */
+.audit-lab output, .audit-pack { display:grid; gap:.5rem; margin-top:1rem; }
+.audit-lab .lesson-actions button { flex:1 1 3rem; padding:.5rem; }
+.audit-key { display:flex; flex-wrap:wrap; gap:.35rem .9rem; margin-bottom:1rem; font-size:.87rem; }
+.audit-tiles { display:grid; grid-template-columns:repeat(10,minmax(0,1fr)); gap:.2rem; }
+.audit-tiles b, .audit-bar span { display:grid; place-items:center; min-height:2rem; background:var(--warm-white); }
+.audit-bar { display:flex; background:var(--parchment); border-radius:.4rem; overflow:hidden; }
+.audit-bar span { font-weight:700; }
+.audit-tiles .kept, .audit-bar [data-id="D"] { color:var(--warm-white); background:var(--jade); }
+.audit-tiles .seen, .audit-bar [data-id="C"], .audit-bar [data-id="E"] { background:var(--ink); color:var(--warm-white); }
+.audit-tiles .missed, .audit-bar [data-id="A"], .audit-bar [data-id="B"] { color:var(--ink); background:color-mix(in srgb,var(--terracotta) 28%,var(--warm-white)); }
+.audit-bar span + span { border-left:2px solid var(--warm-white); }
+.audit-gate { padding:.5rem; border:var(--panel-border); background:var(--warm-white); border-radius:.5rem; }
+@media (max-width:640px) {
+  .audit-tiles { grid-template-columns:repeat(5,minmax(0,1fr)); }
+}

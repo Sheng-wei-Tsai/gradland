@@ -3837,3 +3837,5 @@ The 2026-12-02 analyst ran against either an in-flight branch that never merged 
 - [x] Learn · Diagnose and repair 15 incidents across frontend, fullstack, backend, data engineering and DevOps in lib/learn/depth-*.ts.
 
 - [x] Learn · Integrate five advanced tracks with interactive diagnosis, repair and transfer checks in app/learn/[path], app/globals.css, lib/learn and __tests__/app.
+
+- [x] Learn · AI Engineer · Add three advanced incidents and interactive experiments for evaluation, retrieval and release decisions. Files in lib/learn, app/learn/[path], __tests__/app, docs/proof and app/globals.css.
