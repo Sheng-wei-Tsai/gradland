@@ -3833,3 +3833,7 @@ The 2026-12-02 analyst ran against either an in-flight branch that never merged 
 - [x] Learn · b5ffe4e5bc revision · Turn dense examples into decisions with diagram feedback for five roles and an AI Engineer lab. Files in app/learn, app/globals.css, lib/learn/data.ts, __tests__/app and docs/proof/learn-role-practice.
 
 - [x] AI Engineer · sixth path · Teach a junior how to build, test and defend a job assistant. Add interactive coaching and a 20-second walkthrough. Files in app/learn, app/globals.css, lib/learn*, lib/skill-*, public/learn, __tests__ and docs/proof.
+
+- [x] Learn · Diagnose and repair 15 incidents across frontend, fullstack, backend, data engineering and DevOps in lib/learn/depth-*.ts.
+
+- [x] Learn · Integrate five advanced tracks with interactive diagnosis, repair and transfer checks in app/learn/[path], app/globals.css, lib/learn and __tests__/app.
