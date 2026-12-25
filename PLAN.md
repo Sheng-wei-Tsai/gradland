@@ -72,3 +72,6 @@ Give each phase one incident to diagnose and repair, with an experiment in the s
 
 ## AI Engineer advanced practice
 Use three linked job assistant incidents to teach group-aware evaluation, retrieval under a context budget, and release gates. Keep outcomes behind both decisions. Verify diagrams, experiments and standalone Python examples with synthetic inputs only.
+
+## Experiments for every career case
+Keep existing second-phase sliders and AI labs. Add ten live visual experiments to the first and third phases of the five other careers, with counterfactual comparisons. Test all 18 cases and their keyboard and mobile behaviour.
