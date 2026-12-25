@@ -4,7 +4,7 @@ import { Metadata } from 'next';
 
 export const metadata: Metadata = {
   title: 'GitHub Hot',
-  description: 'New open-source repos gaining GitHub stars fastest, filtered for the languages Australian tech employers hire for — with facts from the GitHub API and install steps copied from each README.',
+  description: 'Two popular agent-skills projects per issue, with video walkthroughs and commands you can try yourself.',
 };
 
 export default function GithotPage() {
@@ -27,8 +27,8 @@ export default function GithotPage() {
           marginBottom: '0.75rem',
         }} />
         <p className="animate-fade-up delay-1" style={{ color: 'var(--text-muted)', fontSize: '0.9rem', fontWeight: 500 }}>
-          New open-source repos with fast-growing GitHub stars. Each post says how its repos were picked;
-          star counts come from the GitHub API.
+          Two agent skills projects per issue. Watch the short demos, then try them yourself.
+          Earlier editions cover trending open-source projects.
         </p>
       </div>
 

@@ -36,3 +36,17 @@ Compare dated AU hiring signals. Connect all five existing paths to visual proje
 
 ## Learn · scoter · 25 December 2026
 Recover the unused five-path lessons from learn-careers-ai on top of main's labs. Deepen worked examples and AI review tasks, preserve progress IDs, check coverage and capture the rendered pages.
+
+## GitHot · volute · 25 December 2026
+
+1. Track the top 100 agent-skills repositories each Sunday. Exclude recent picks and review the actual instructions before choosing two for one task.
+2. Demonstrate the two checks in a disposable workspace. Embed captioned local recordings with reproducible commands and verify both videos on mobile and desktop.
+3. Keep local skill and plugin metadata out of Gradland. Route the adoption decision through the existing HengentOS board and hold publication for approval.
+
+### GitHot pilot · 25–31 December 2026
+Use two English whiteboard videos per day, mirrored in the chat, Gradland review and the HengentOS vault. Check the local copies, keep QA plays separate and assess any available completion data on 1 January before deciding on YouTube.
+
+### GitHot video storage · githot-r2 · 25 December 2026
+1. Store private GitHot MP4 objects in Cloudflare R2 via an S3-compatible client (`@aws-sdk/client-s3`) and track verified metadata in Supabase (`supabase/047_githot_videos.sql`) with least-privilege RLS and column grants.
+2. Serve dated GitHot walkthroughs through a controlled same-origin streaming route (`/api/githot/videos/[slug]`) with byte-range seeking (`206`/`416`/`HEAD`), explicit `media-src 'self'` CSP, and automatic offline/pre-migration fallback to `public/githot/*.mp4`, keeping both Dec 25 recordings and archive links intact.
+3. Provide a dry-run-by-default idempotent local ingest CLI (`scripts/ingest-githot-videos.ts`) that checks file size and SHA-256/MD5 checksums against R2 before marking rows `ready`, plus `.env.example` and operational docs for sharing non-expiring URLs with HengentOS without storing credentials.
