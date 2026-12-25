@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { Incident } from '@/lib/learn/incidents';
+import AIExperiment from './AIExperiment';
 import Experiment from './Experiment';
 import { Flow } from '../Flow';
 
@@ -89,11 +90,20 @@ export default function IncidentLab({ item, id, experiment }: { item: Incident; 
           ['filter','Process',item.flow[1],item.trace[1]],
           ['warning','Symptom',item.flow[2],item.trace[2]],
         ]}/>
-        <h5>Inspect the change</h5>
-        <pre><code>{item.patch}</code></pre>
+        {item.aiLab ? <>
+          <AIExperiment lab={item.aiLab}/>
+          <details>
+            <summary>Run the Python 3 example · {item.patch.trim().split('\n').length} lines</summary>
+            <p>Copy this into a local Python file. It uses only the standard library and sample data. Change one input and try to predict which assertion will fail.</p>
+            <pre><code>{item.patch}</code></pre>
+          </details>
+        </> : <>
+          <h5>Inspect the change</h5>
+          <pre><code>{item.patch}</code></pre>
+        </>}
         <h5>Prove it holds</h5>
         <p>{item.verify}</p>
-        {experiment && <Experiment role={experiment} />}
+        {!item.aiLab && experiment && <Experiment role={experiment} />}
         <label htmlFor={id+'-prediction'}><strong>Change the constraints</strong><br/>{item.stretch}</label>
         <textarea id={id+'-prediction'} value={prediction} rows={4} maxLength={1800}
           onChange={e => write(e.target.value)} placeholder="What would you change, and how would you test it?" />

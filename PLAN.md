@@ -69,3 +69,6 @@ Use two English whiteboard videos per day, mirrored in the chat, Gradland review
 
 ## Advanced practice · five career paths
 Give each phase one incident to diagnose and repair, with an experiment in the second phase and an independent transfer exercise in every case. Keep the five role modules in lib/learn and their shared interface in app/learn/[path]. Verify keyboard use, explanations and the regression examples before release.
+
+## AI Engineer advanced practice
+Use three linked job assistant incidents to teach group-aware evaluation, retrieval under a context budget, and release gates. Keep outcomes behind both decisions. Verify diagrams, experiments and standalone Python examples with synthetic inputs only.

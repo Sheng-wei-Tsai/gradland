@@ -29,15 +29,15 @@ it('opens a linked phase and shows only the second phase experiment', () => {
   window.history.replaceState(null,'','/');
 });
 
-it('serves distinct cases to each of the five original paths in phase order', () => {
-  expect(Object.keys(incidentsByRole)).toHaveLength(5);
+it('serves distinct cases to each of all six paths in phase order', () => {
+  expect(Object.keys(incidentsByRole)).toHaveLength(6);
   const titles = new Set<string>();
-  for (const path of SKILL_PATHS.slice(0,5)) {
+  for (const path of SKILL_PATHS) {
     const cases = incidentsByRole[path.id.replace(/^junior-/, '')]!;
     expect(cases.length).toBe(path.phases.length);
     for (const c of cases) titles.add(c.title);
   }
-  expect(titles.size).toBe(15);
+  expect(titles.size).toBe(18);
 });
 
 for (const [role, cases] of Object.entries(incidentsByRole)) {
@@ -81,7 +81,7 @@ for (const [role, cases] of Object.entries(incidentsByRole)) {
       expect(container.textContent).toContain(item.trace[i]);
     }
     if (item.outcome) expect(container.textContent).toContain(item.outcome);
-    if (!experiment) expect(ui.queryByRole('slider')).toBeNull();
+    if (!experiment && !item.aiLab) expect(ui.queryByRole('slider')).toBeNull();
     else {
       const slider = ui.getByRole('slider') as HTMLInputElement;
       const initial = container.querySelector('output')!.textContent;
