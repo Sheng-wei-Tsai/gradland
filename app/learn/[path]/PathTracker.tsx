@@ -574,7 +574,8 @@ export default function PathTracker({ path, project, milestones }: { path: Skill
                                         overflowX: 'auto',
                                         fontFamily: "'Courier New', Courier, monospace",
                                         margin: 0,
-                                        whiteSpace: 'pre',
+                                        whiteSpace: topic.format === 'interview' ? 'pre-wrap' : 'pre',
+                                        overflowWrap: 'anywhere',
                                       }}>
                                         <code>{topic.example}</code>
                                       </pre>
