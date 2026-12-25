@@ -1,8 +1,15 @@
+import { webLessons } from './learn/web';
+import { backendLessons } from './learn/backend';
+import { cloudLessons } from './learn/cloud';
+import { dataLessons } from './learn/data';
+import { aiLessons } from './learn/ai';
+
 // Rich educational content for each skill.
 // Topics have real explanations + concrete examples, not just names.
 // This sits separately from skill-paths.ts so the data file stays manageable.
 
 export type RichTopic = {
+  format?: 'interview'; // Wrap worked answers while keeping code and tables aligned.
   id:      string;
   text:    string;    // short label shown in the checklist
   detail:  string;    // 1–2 sentence explanation
@@ -16,10 +23,15 @@ export type SkillContent = {
 };
 
 export const SKILL_CONTENT: Record<string, SkillContent> = {
+  ...webLessons,
+  ...backendLessons,
+  ...dataLessons,
+  ...cloudLessons,
+  ...aiLessons,
 
   // ─── HTML ────────────────────────────────────────────────────
   'html-basics': {
-    realWorld: `At most companies you'll never write raw HTML from scratch — it comes from a component library or CMS. But you do read and debug it constantly. When a screen reader breaks, when Google can't crawl a page, when a form doesn't submit — it's almost always a semantic HTML problem.`,
+    realWorld: 'A workshop registration form looks complete, but pressing Enter skips validation and the fields have no accessible names. Inspect the rendered HTML, test the form without a mouse and compare what the browser announces with the visible labels.',
     takeaways: [
       'A div has no meaning. A nav, article, or section tells both browsers and screen readers what they\'re looking at.',
       'Forms without proper labels are inaccessible. Every input needs a <label for="..."> or aria-label.',
@@ -61,7 +73,7 @@ export const SKILL_CONTENT: Record<string, SkillContent> = {
 
   // ─── CSS FUNDAMENTALS ────────────────────────────────────────
   'css-fundamentals': {
-    realWorld: `A designer hands you a Figma file. You need to match it pixel-for-pixel in code. Every mismatch is a CSS problem — wrong spacing (box model), style getting overridden unexpectedly (specificity), or a hover state not working (pseudo-classes). These aren't framework problems, they're vanilla CSS.`,
+    realWorld: 'A design review flags cramped form labels when text is enlarged. Use the computed styles panel to find the winning rule, then compare spacing at the default font size and at 200% zoom.',
     takeaways: [
       'The box model means every element is a rectangle: content + padding + border + margin. Padding is inside the border, margin is outside.',
       'Specificity wins over source order. An ID selector (#id) always beats a class (.class), which always beats a tag (div). !important overrides everything and should almost never be used.',
@@ -103,7 +115,7 @@ export const SKILL_CONTENT: Record<string, SkillContent> = {
 
   // ─── CSS LAYOUT ──────────────────────────────────────────────
   'css-layout': {
-    realWorld: `Almost every interface you build uses both Flexbox and Grid. Flexbox is for one-dimensional layouts — a navbar, a row of cards, a form. Grid is for two-dimensional layouts — a page structure, a dashboard, an image gallery. Most devs use Flexbox by default and reach for Grid when they need rows AND columns.`,
+    realWorld: 'An events grid has to fit long venue names and a narrow phone. Use Grid for the page columns and Flexbox for actions inside a card. Try a single very long word before accepting the layout.',
     takeaways: [
       'Flexbox works on one axis at a time. The main axis is defined by flex-direction (row or column). justify-content controls the main axis, align-items controls the cross axis.',
       'Grid\'s repeat(auto-fill, minmax(200px, 1fr)) is one of the most useful CSS patterns — it creates a responsive grid with no media queries.',
@@ -139,7 +151,7 @@ export const SKILL_CONTENT: Record<string, SkillContent> = {
 
   // ─── JAVASCRIPT ──────────────────────────────────────────────
   'javascript-basics': {
-    realWorld: `Every bug report you ever investigate will involve JavaScript. It's the logic layer of the web. Reading someone else's codebase, adding a feature, writing a quick script to transform data — you do this in JavaScript. The array methods (map, filter, reduce) are used in React constantly to render lists from data.`,
+    realWorld: 'A suburb filter returns stale matches after the user changes the query. Follow the event handler through the array transformations and the asynchronous request before changing the rendering code.',
     takeaways: [
       'const doesn\'t mean the value is immutable — it means the variable binding can\'t be reassigned. const arr = [] lets you push to arr freely; you just can\'t do arr = [].',
       'Closures are why callbacks work. A function "closes over" variables from its outer scope, keeping them alive even after the outer function returns.',
@@ -181,7 +193,7 @@ export const SKILL_CONTENT: Record<string, SkillContent> = {
 
   // ─── REACT ───────────────────────────────────────────────────
   'react-fundamentals': {
-    realWorld: `React is a component factory. You define what a piece of UI looks like as a function, React figures out how to update the DOM efficiently. In a real codebase you'll have dozens of components composing together — a Button inside a Form inside a Modal inside a Page. Understanding when components re-render (and how to prevent it) is what separates junior from mid-level React devs.`,
+    realWorld: 'When an event list changes order, the expanded details should stay with the selected event. Decide which component owns the selected ID and check how stable keys affect local state.',
     takeaways: [
       'A component re-renders whenever its state or props change. That\'s it. If you\'re confused about why something re-rendered, ask: "did state or props change?"',
       'useEffect runs after render, not during. The dependency array controls when it runs: [] = once on mount, [value] = whenever value changes, nothing = every render (almost always a mistake).',
@@ -223,7 +235,7 @@ export const SKILL_CONTENT: Record<string, SkillContent> = {
 
   // ─── TYPESCRIPT ──────────────────────────────────────────────
   'typescript-basics': {
-    realWorld: `TypeScript errors are your first line of defence before runtime errors crash production. When you refactor a function name, TypeScript instantly shows every file that broke. When you call an API, you define what the response looks like and TypeScript will catch you if you try to access a field that doesn't exist.`,
+    realWorld: 'An events API sometimes returns a null venue. TypeScript can check your handling of a declared union, but you still need to validate unfamiliar data at runtime.',
     takeaways: [
       'TypeScript doesn\'t make JavaScript slower. It compiles away to JavaScript — at runtime, there is no TypeScript. It\'s a build-time tool only.',
       'Define types at boundaries: function parameters, API responses, component props. Inside a function body, let TypeScript infer types — you don\'t need to annotate every variable.',
@@ -259,7 +271,7 @@ export const SKILL_CONTENT: Record<string, SkillContent> = {
 
   // ─── GIT ─────────────────────────────────────────────────────
   'git-basics': {
-    realWorld: `On your first day at a company, you'll clone the repo, create a feature branch, push commits, and open a pull request — all before lunch. Git is not optional. The most common junior mistake is committing directly to main and losing someone else's work.`,
+    realWorld: 'Make a change on a branch, inspect the staged patch for unrelated files and write a pull request that explains how another developer can reproduce the original problem.',
     takeaways: [
       'Never commit directly to main on a shared project. Always branch → work → PR → merge.',
       'Commit messages should explain why, not what. "Fix login bug" is bad. "Fix session not persisting across page refreshes due to missing cookie options" is good.',
@@ -289,7 +301,7 @@ export const SKILL_CONTENT: Record<string, SkillContent> = {
 
   // ─── REST APIs ───────────────────────────────────────────────
   'rest-apis': {
-    realWorld: `Every button that loads data, every form submission, every "save to favourites" — these are REST API calls. In React, you fetch data in useEffect on mount, show a loading state while waiting, then display the result. Error handling isn't optional — APIs fail, networks drop out.`,
+    realWorld: 'A saved search needs separate states for a successful empty response, a server error and a slow connection. Design the response contract and test each state with fixtures.',
     takeaways: [
       'GET fetches data (no body). POST creates data (has body). PUT/PATCH updates. DELETE removes. These are conventions — not rules the browser enforces — but everyone follows them.',
       'Always handle the three states: loading, success, and error. A UI that silently fails is worse than one that shows an error message.',
@@ -313,7 +325,7 @@ export const SKILL_CONTENT: Record<string, SkillContent> = {
 
   // ─── NEXT.JS ─────────────────────────────────────────────────
   'nextjs': {
-    realWorld: `Next.js is what most Brisbane companies mean when they say "React experience required". It adds routing, server-side rendering, and API routes on top of React. The App Router (introduced in Next.js 13) is now the standard — Server Components run on the server with no JavaScript sent to the client, which makes pages load faster.`,
+    realWorld: 'A public event description can render on the server. A saved-events toggle needs user interaction. Keep that small interactive control separate and pass serialisable data to it.',
     takeaways: [
       'Server Components are the default in the App Router. They can\'t use useState, useEffect, or browser APIs. Add "use client" only when you need interactivity.',
       'Route handlers (app/api/route.ts) are serverless functions. Each one becomes an API endpoint automatically on deployment to Vercel.',
@@ -324,7 +336,7 @@ export const SKILL_CONTENT: Record<string, SkillContent> = {
         id: 'app-router',
         text: 'App Router — file-based routing',
         detail: 'In the App Router, the folder structure defines your URLs. A file at app/blog/[slug]/page.tsx becomes the route /blog/anything. Folders named in square brackets are dynamic segments.',
-        example: `app/\n├── page.tsx           → /\n├── about/\n│   └── page.tsx       → /about\n├── blog/\n│   ├── page.tsx       → /blog\n│   └── [slug]/\n│       └── page.tsx   → /blog/my-post\n└── api/\n    └── jobs/\n        └── route.ts   → /api/jobs (GET, POST)\n\n// Dynamic page — receives params\nexport default function BlogPost({\n  params\n}: {\n  params: { slug: string }\n}) {\n  return <h1>{params.slug}</h1>;\n}`,
+        example: `app/\n├── page.tsx           → /\n├── about/\n│   └── page.tsx       → /about\n├── blog/\n│   ├── page.tsx       → /blog\n│   └── [slug]/\n│       └── page.tsx   → /blog/my-post\n└── api/\n    └── jobs/\n        └── route.ts   → /api/jobs (GET, POST)\n\n// Dynamic page — receives params\nexport default async function BlogPost({\n  params\n}: {\n  params: Promise<{ slug: string }>\n}) {\n  const { slug } = await params;\n  return <h1>{slug}</h1>;\n}`,
       },
       {
         id: 'server-vs-client',

@@ -1,6 +1,6 @@
 # TODO — Gradland Feature Backlog
 
-**Last updated:** 2026-12-24
+**Last updated:** 2026-12-25
 **Product vision:** The definitive career platform for international IT graduates entering the Australian job market.
 **Single source of truth for:** what is done, what is next, and why.
 
@@ -8,6 +8,8 @@
 > Before building anything, add it here first (AGENTS.md §16). After shipping, mark ✅ Done and date it.
 
 ---
+- [x] Learn · scoter · 2026-12-25 · Give all five paths worked examples, AI verification and interview evidence to practise beyond the existing labs. Update lib/learn/, lib/skill-content.ts, lib/skill-paths.ts, app/learn/[path]/PathTracker.tsx, related tests and proof.
+
 
 - [x] Learn redesign ✅ 2026-12-24 (verified locally, pending approval) · Redesign the five career paths and six optional study tools on `/learn` so graduates can compare roles and resume study on mobile and desktop. Files in `app/learn/{LearnPageClient,PathArt,PathProgress}.tsx`, `app/globals.css`, learning tests in `__tests__/app/` and screenshots in `docs/proof/learn-mudskipper/`.
 
