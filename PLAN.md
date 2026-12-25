@@ -33,3 +33,6 @@ Add visual walkthroughs to the latest issue and generator, test sentence clippin
 
 ## Learn · 2026-12-25
 Compare dated AU hiring signals. Connect all five existing paths to visual project walkthroughs and staged interview practice. Preserve progress and verify responsive layouts and tests.
+
+## Learn · scoter · 25 December 2026
+Recover the unused five-path lessons from learn-careers-ai on top of main's labs. Deepen worked examples and AI review tasks, preserve progress IDs, check coverage and capture the rendered pages.
