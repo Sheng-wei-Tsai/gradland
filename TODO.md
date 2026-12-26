@@ -3841,3 +3841,46 @@ The 2026-12-02 analyst ran against either an in-flight branch that never merged 
 - [x] Learn · AI Engineer · Add three advanced incidents and interactive experiments for evaluation, retrieval and release decisions. Files in lib/learn, app/learn/[path], __tests__/app, docs/proof and app/globals.css.
 
 - [x] Learn · Complete hands-on experiments for the five remaining roles in lib/learn, app/learn/[path], app/globals.css, __tests__/app and docs/proof. Let learners compare the failure and repair using the same inputs.
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-26
+
+> Fresh scan — `tsc --noEmit` clean (exit 0), `npm audit --audit-level=moderate` clean (0 vulnerabilities). Source-level activity since the 2026-12-24 analyst run has been heavy (8 learn-feature commits: `c953b85`, `ed9efc8`, `5b2935b`, `2f973ec`, `e11bff7`, `f2e185f`, `e2530eb`, `8180c1b`, `65e11ad` plus the `6ee9a05` githot R2 pilot) but all land in the learn path with dedicated Vitest coverage: `__tests__/lib/learn-role-experiments.test.ts`, `__tests__/app/learn-incidents.test.tsx`, and `__tests__/app/learn-ai-experiments.test.tsx` all passing. Every open backlog item from the 2026-12-24 scan verified still live by direct source read:
+>
+> - `app/dashboard/page.tsx:129` still reads `if (results.some(result => result.error)) throw new Error();` — unnamed throw.
+> - `app/apple-icon.tsx:3` still exports `runtime = 'edge'`.
+> - `app/api/interview/share-card/route.tsx:4` still exports `runtime = 'edge'`.
+> - `app/dashboard/page.tsx:210` and `components/Header.tsx:304` both still render redundant `alt="avatar"`.
+> - `app/api/learn/videos/route.ts:65` still reads `const pageToken = req.nextUrl.searchParams.get('pageToken') ?? undefined;` with no validator.
+> - `app/api/interview/share-card/route.tsx:10-12` still runs `Math.min(100, Math.max(0, parseInt(...)))` on three numeric query params with no NaN guard; public OG image can render literal `NaN%`.
+> - `app/api/contact/route.ts:67` still interpolates name into subject with no `\r\n` strip.
+> - `app/api/log-error/route.ts:18-22` still calls `Sentry.captureMessage(message)` when `message` can be `''`.
+> - `app/admin/users/page.tsx:44-54`/`:56-63` still has unguarded `setRole`+`banUser` optimistic updates with no `try/finally` + no `res.ok` guard on `setRole`.
+>
+> **Today's sweep surfaces one new finding.** The 2026-12-02 wave 2 commit added `PATCH` and `DELETE` to `app/api/network/stories/[id]/route.ts` with non-trivial validation (UUID regex at line 18, city/channel allowlists at lines 29-40, 20-char minimum on `practical_steps` at line 43), but `__tests__/api/network-stories.test.ts` imports only `{ GET, POST } from '@/app/api/network/stories/route'` (confirmed at line 31) — the `[id]` route has zero API-level Vitest coverage, while every peer mutating `[id]` / `[profileId]` route in the codebase has one (`comments-id.test.ts`, `admin-users-id.test.ts`, `network-messages-thread.test.ts`). This is the lone untested API route that owns real validation logic; `admin/users/[id]`, `comments/[id]` and `githot/videos/[slug]` are the three other "NO TEST" grep hits but `admin-users-id.test.ts`+`comments-id.test.ts` cover the first two under hyphenated filenames, and the githot route is effectively covered because its body is `return handleGithotVideoRequest(slug, {...})` and `__tests__/lib/githot-videos.test.ts` has 13 tests against that function.
+>
+> Verifications done today:
+> - `npx tsc --noEmit` with dummy env vars: exit 0.
+> - `npm audit --audit-level=moderate`: 0 vulnerabilities.
+> - Every Claude/OpenAI SDK route re-verified with `requireSubscription()` + `checkEndpointRateLimit()`; every mutating handler asserts `assertSameOrigin()` except `account/delete` (CSRF-ordering outlier still tracked).
+> - No new raw `<img>` tags; no new `force-dynamic` regressions; no new hardcoded hex colours in production components (the OG-image renderers at `app/opengraph-image.tsx` and `app/apple-icon.tsx` remain documented exceptions because `next/og` cannot resolve CSS custom properties).
+> - The `console.log` hits in `app/learn/claude-code/ClaudeCodeGuide.tsx:1645-1952` are inside template-literal code-example strings rendered to users, not live calls — same ruling as the 2026-12-24 scan.
+> - No new `.single()` regressions where `.maybeSingle()` should be used; no new `pageToken`-style unvalidated query params; `.env.example` ↔ `process.env.*` grep still clean.
+> - The three new learn client files (`Experiment.tsx`, `AIExperiment.tsx`, `Compare.tsx`) use `useState` without a `'use client'` directive but each is imported only transitively from a `'use client'` module (`IncidentLab.tsx` and `Coach.tsx`), so they compile and render correctly — a stylistic drift from the AGENTS.md convention, not a bug; left untracked.
+
+### Tasks added to TODO.md
+
+### Tests (missing API-level coverage on network/stories/[id] mutating endpoints)
+- [ ] Add `__tests__/api/network-stories-id.test.ts` covering PATCH + DELETE of `app/api/network/stories/[id]/route.ts` — mirror the shape of `__tests__/api/comments-id.test.ts` (mock `@/lib/auth-server` for `createSupabaseService`/`createSupabaseServer`, mock `getUser`, construct `new NextRequest('http://localhost/api/network/stories/<uuid>', { method: 'PATCH', headers: { origin: 'http://localhost', 'content-type': 'application/json' }, body: JSON.stringify({...}) })`, pass `{ params: Promise.resolve({ id: '<uuid>' }) }` as the second arg). Cover six cases: (1) PATCH with non-UUID id → 400 `Invalid id`; (2) PATCH with no session → 401 `Unauthorized`; (3) PATCH with `city: 'InvalidCity'` → 400 `Invalid city` (enforcing the allowlist at route lines 29-34); (4) PATCH with `channel: 'linkedin'` → 400 `Invalid channel` (enforcing the allowlist at route lines 35-40); (5) PATCH with `practical_steps: 'too short'` (< 20 chars) → 400 `practical_steps must be at least 20 characters`; (6) DELETE with valid UUID + session → 200 `{ ok: true }`. Without this file, the UUID regex, both allowlists, and the 20-char minimum on practical_steps have ZERO regression coverage — a future validation-logic change could ship silently [tests]
+
+### Reminders (every open 2026-12-24 item still unfixed today — no new source commits touch these files)
+- 2026-12-19: dashboard `throw new Error()` at `app/dashboard/page.tsx:129` — still unfixed.
+- 2026-12-19: 2× `runtime = 'edge'` removals at `app/apple-icon.tsx:3` and `app/api/interview/share-card/route.tsx:4` — still unfixed.
+- 2026-12-08: redundant `alt="avatar"` at `app/dashboard/page.tsx:210` + `components/Header.tsx:304` — still unfixed.
+- 2026-12-06: `pageToken` validator on `app/api/learn/videos/route.ts:65` — still unfixed.
+- 2026-11-30: share-card `parseInt` → NaN at `app/api/interview/share-card/route.tsx:10-12` — now 27 days open.
+- 2026-11-29: contact-route subject CRLF at `app/api/contact/route.ts:67`; log-error empty-message at `app/api/log-error/route.ts:18` — both unfixed.
+- 2026-11-28: `setRole`+`banUser` try/finally + `res.ok` guard at `app/admin/users/page.tsx:44-63` — now 29 days open.
+- 2026-07-10 → 2026-07-04 (169-175 days): AI SDK + `/api/jobs` upstream timeout sweep at TODO lines 2826-2830, 2945-2947, 2982-2985 — single highest-value unfixed source batch, 20+ sites.
+- 2026-06-24 (185 days): `account/delete` CSRF-ordering (`assertSameOrigin` after `getUser`).
