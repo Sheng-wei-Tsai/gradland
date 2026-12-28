@@ -1,0 +1,63 @@
+---
+title: "Custom status line"
+date: "2026-12-28"
+excerpt: "You'll learn how to configure Claude Code's status line to display real-time project information and custom metrics. This keeps critical context visible during your workflow, reducing context switching and helping you make faster decisions while coding."
+tags: ["Claude Code", "AI Workflow", "settings"]
+topics: ["statusLine", "settings"]
+coverEmoji: "🌳"
+category: "settings"
+short_label: "Status"
+tier: 2
+position:
+  x: 1120
+  y: 320
+prerequisites:
+  - config-tune-claude-code
+docs_url: "https://code.claude.com/docs/en/settings"
+xp_reward: 40
+video_ids:
+  - O_z9vDLgvoY
+  - eMZmDH3T2bY
+auto_generated: true
+ai_enriched: true
+terminal_scenario:
+  prompt: 'Try the command for: Custom status line'
+  hint: 'Need a nudge? The command starts with the symbol shown in the title.'
+  match: 'exact'
+  expectedInput: 'statusLine'
+  successOutput: '✓ Recognised: statusLine
+Good. Review the gotchas above before you use this in a real session.'
+quiz: [{"q":"What is statusLine in settings.json?","options":["A shell command that executes to generate text displayed in the status bar","A JavaScript object configuring which built-in status indicators to enable","An API endpoint that Claude Code polls for status information","A list of files to monitor for changes"],"answer":0,"explanation":"statusLine accepts a shell command string that executes to generate output for the status bar display. Use /statusline-setup to configure it."},{"q":"Which would be a good candidate for a statusLine command?","options":["npm run dev - starts the development server","ps aux | grep node - lists all running processes","git rev-parse --short HEAD - displays the current commit hash","curl https://api.example.com/data - fetches data from external API"],"answer":2,"explanation":"The commit hash is fast to retrieve, self-contained, and displays as a single line. API calls and verbose commands cause UI lag and are unreadable in a status bar."},{"q":"What should you avoid in a statusLine command?","options":["Commands that produce multiple lines or take seconds to execute","Combining Git commands with other utilities in a pipeline","Running commands that modify project files","Displaying branch names instead of commit hashes"],"answer":0,"explanation":"Slow or multi-line commands cause noticeable UI lag and are illegible in the status bar. Aim for lightweight commands with concise, single-line output."}]
+---
+## What it does
+
+The `statusLine` setting in `settings.json` runs a shell command every few seconds and displays its output in the status bar at the bottom of Claude Code. This keeps project information visible while you work — your git branch, test status, or build state — without opening a separate terminal or running commands manually.
+
+Claude Code polls the command on a fixed interval (typically 2–5 seconds) in your project root directory. Whatever text your script outputs on `stdout` appears in the status bar. It's a lightweight way to stay aware of project state during active development.
+
+## When to use it
+
+A custom status line is useful when you're iterating on code that changes state frequently:
+
+- **Git branch and working tree state**: Show your current branch and whether you have uncommitted changes.
+- **Test results**: Poll your test runner and display pass/fail counts as you edit.
+- **Build status**: Monitor whether your app compiles, and show any warnings.
+- **Deployment or server state**: Check if a local server is running or if a deploy is in progress.
+
+Any shell command that outputs a single line of text in under 500ms works well. Use `/statusline-setup` to configure it interactively, or edit `settings.json` directly.
+
+## Try it yourself
+
+Run `/statusline-setup` in Claude Code — it guides you through writing a command and testing it. Start simple: try displaying your current git branch, then expand to include test status or build output. Test your command in a terminal first to ensure it runs fast and outputs clean text.
+
+## Gotchas
+
+**Performance is critical.** A slow status-line command will stutter the UI. Keep commands under 500ms. Avoid spawning many subprocesses or piping through multiple tools — prefer built-in git commands and direct file reads over grepping output.
+
+**No formatting.** ANSI color codes are stripped. Output plain text only.
+
+**Runs in project root.** Relative paths work, but absolute paths are safer. If your command reads files or scripts, make sure they exist where expected.
+
+**Errors blank the display.** If your command fails (non-zero exit), the status line disappears. Test edge cases like missing files or processes that hang. Wrap long-running commands with `timeout 1` and suppress errors with `2>/dev/null`.
+
+**It's read-only.** Don't use the status line to trigger side effects or write files. It's pure monitoring only.
