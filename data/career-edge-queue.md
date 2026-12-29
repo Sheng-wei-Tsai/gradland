@@ -32,7 +32,7 @@ Format: `- [ ] [pillar] Title — pathway:485|482|186|190 — cross_link:/path`
 - [x] 2026-12-13 [tools-deep-dive] MCP servers — the protocol every AU tech lead is suddenly asking about — pathway:485 — cross_link:/learn
 - [x] 2026-12-14 [fluency-without-debt] What "context engineering" means when an interviewer asks you about it — pathway:485 — cross_link:/learn
 - [x] 2026-12-15 [interview-defence] The "explain a feature you built end-to-end" question — STAR + AI specifics — pathway:485 — cross_link:/interview-prep
-- [ ] [job-applications] Australian junior developer resume — what earns its place in two pages — pathway:485 — cross_link:/dashboard/resume-analyser
+- [x] 2026-12-29 [job-applications] Australian junior developer resume — what earns its place in two pages — pathway:485 — cross_link:/dashboard/resume-analyser
 - [ ] [pr-pathway] Less than 12 months left on your 485 — three things to do first — pathway:485 — cross_link:/au-insights
 - [ ] [job-applications] Rewriting overseas experience as results an Australian employer can read — pathway:485 — cross_link:/dashboard/resume-analyser
 - [ ] [pr-pathway] Reading the 482 minimum salary — CSIT, SSIT and the market rate — pathway:482 — cross_link:/au-insights
