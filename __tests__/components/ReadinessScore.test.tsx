@@ -19,7 +19,7 @@ const mockSession = {
 
 const mockReadinessData = {
   score: 72,
-  band: 'Strong Candidate',
+  band: 'Steady practice progress',
   bandColor: '#22c55e',
   components: {
     resume:    { score: 80, detail: 'Analysed today' },
@@ -27,7 +27,7 @@ const mockReadinessData = {
     interview: { score: 70, detail: 'Level 2 · 200 XP' },
     quiz:      { score: 55, detail: '3 videos, avg 82%' },
   },
-  boostAction: { label: 'Take a YouTube learning quiz', href: '/learn/youtube', gain: '+5 pts' },
+  boostAction: { label: 'Take a learning quiz', href: '/learn/youtube', gain: 'practice' },
 };
 
 describe('ReadinessScore', () => {
@@ -62,7 +62,7 @@ describe('ReadinessScore', () => {
 
     await waitFor(() => {
       expect(screen.getByText('72')).toBeInTheDocument();
-      expect(screen.getByText('Strong Candidate')).toBeInTheDocument();
+      expect(screen.getByText('Steady practice progress')).toBeInTheDocument();
     });
   });
 
@@ -93,7 +93,7 @@ describe('ReadinessScore', () => {
     render(<ReadinessScore />);
 
     await waitFor(() => {
-      expect(screen.getByText(/Boost your score/i)).toBeInTheDocument();
+      expect(screen.getByText(/Next practice step/i)).toBeInTheDocument();
     });
   });
 });

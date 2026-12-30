@@ -16,6 +16,7 @@ export async function kvGet(key: string): Promise<string | null> {
     const res = await fetch(`${KV_URL}/get/${encodeURIComponent(key)}`, {
       headers: { Authorization: `Bearer ${KV_TOKEN}` },
       cache: 'no-store',
+      signal: AbortSignal.timeout(5_000),
     });
     if (!res.ok) return null;
     const body = await res.json() as UpstashGetResponse;
@@ -35,6 +36,7 @@ export async function kvSet(key: string, value: string, ttlSeconds = 86_400): Pr
         'Content-Type': 'application/json',
       },
       body: JSON.stringify([['SET', key, value, 'EX', String(ttlSeconds)]]),
+      signal: AbortSignal.timeout(5_000),
     }) as unknown as UpstashPipelineResponse[];
   } catch {
     // best-effort — KV write failure must not break the caller

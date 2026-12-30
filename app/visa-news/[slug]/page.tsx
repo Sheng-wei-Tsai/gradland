@@ -1,22 +1,21 @@
+import { Postcard } from '@/components/SectionIntro';
+import ReadingTools from '@/components/ReadingTools';
 import { getAllVisaNews, getVisaNewsBySlug } from '@/lib/posts';
 import { notFound } from 'next/navigation';
-import { MDXRemote } from 'next-mdx-remote/rsc';
+import GeneratedMarkdown from '@/components/GeneratedMarkdown';
 import { format } from 'date-fns';
 import Link from 'next/link';
 import { Metadata } from 'next';
+import type { ComponentProps } from 'react';
 import rehypePrettyCode from 'rehype-pretty-code';
 
-const mdxOptions = {
-  mdxOptions: {
-    rehypePlugins: [
-      [rehypePrettyCode, {
-        theme: { dark: 'github-dark-dimmed', light: 'github-light' },
-        keepBackground: false,
-        defaultLang: 'plaintext',
-      }],
-    ],
-  },
-};
+const rehypePlugins: ComponentProps<typeof GeneratedMarkdown>['rehypePlugins'] = [
+  [rehypePrettyCode, {
+    theme: { dark: 'github-dark-dimmed', light: 'github-light' },
+    keepBackground: false,
+    defaultLang: 'plaintext',
+  }],
+];
 
 const SOURCE_META: Record<string, { label: string; color: string; bg: string; border: string }> = {
   'home-affairs':        { label: 'Dept. of Home Affairs',  color: 'var(--jade)',      bg: 'rgba(30,122,82,0.10)',  border: 'rgba(30,122,82,0.25)' },
@@ -90,7 +89,7 @@ export default async function VisaNewsPostPage({ params }: { params: Promise<{ s
   return (
     <div style={{ maxWidth: '720px', margin: '0 auto', padding: '0 1.5rem' }}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
-      <div style={{ paddingTop: '3rem', paddingBottom: '1.5rem' }}>
+      <div style={{ paddingTop: '1.5rem', paddingBottom: '1rem' }}>
         <Link href="/posts/visa-news" style={{
           fontSize: '0.88rem', color: 'var(--text-muted)', textDecoration: 'none',
           display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginBottom: '2rem',
@@ -126,7 +125,7 @@ export default async function VisaNewsPostPage({ params }: { params: Promise<{ s
           </span>
         </div>
 
-        <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>{post.coverEmoji}</div>
+        <div className="story-art"><Postcard scene="sail" /></div>
 
         <h1 className="animate-fade-up" style={{
           fontFamily: "'Lora', serif",
@@ -186,8 +185,9 @@ export default async function VisaNewsPostPage({ params }: { params: Promise<{ s
         )}
       </div>
 
+      <ReadingTools />
       <article className="prose animate-fade-up delay-2" style={{ paddingBottom: '5rem' }}>
-        <MDXRemote source={post.content} {...(mdxOptions as object)} />
+        <GeneratedMarkdown source={post.content} rehypePlugins={rehypePlugins} />
       </article>
 
       <div style={{

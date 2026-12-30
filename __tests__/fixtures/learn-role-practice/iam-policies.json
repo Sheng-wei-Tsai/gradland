@@ -1,0 +1,23 @@
+{
+  "wide": {
+    "Effect": "Allow",
+    "Action": "s3:*",
+    "Resource": "*"
+  },
+  "least": {
+    "Effect": "Allow",
+    "Action": ["s3:GetObject"],
+    "Resource": "arn:aws:s3:::example-parcel-lab/labels/*"
+  },
+  "wideResource": {
+    "Effect": "Allow",
+    "Action": ["s3:GetObject"],
+    "Resource": "arn:aws:s3:::example-parcel-lab/*"
+  },
+  "requests": [
+    { "id": 1, "action": "s3:GetObject", "resource": "arn:aws:s3:::example-parcel-lab/labels/P7.txt" },
+    { "id": 2, "action": "s3:ListAllMyBuckets", "resource": "*" },
+    { "id": 3, "action": "s3:DeleteObject", "resource": "arn:aws:s3:::example-parcel-lab/labels/P7.txt" },
+    { "id": 4, "action": "s3:GetObject", "resource": "arn:aws:s3:::example-parcel-lab/secrets/db.txt" }
+  ]
+}

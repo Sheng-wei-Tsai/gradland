@@ -1,7 +1,8 @@
 import type { Metadata } from 'next';
+import { layoutTitle } from '@/lib/seo';
 
 export const metadata: Metadata = {
-  title: 'Dashboard — Gradland',
+  title: layoutTitle('Dashboard'),
   description: 'Your personalised Australian IT career dashboard — readiness score, job tracker, skill progress and onboarding checklist.',
 };
 

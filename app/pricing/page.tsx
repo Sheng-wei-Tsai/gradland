@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -8,7 +8,7 @@ const FREE_FEATURES = [
   'Browse all jobs with Sponsor visa filter',
   'Salary checker with TSMIT / CSIT compliance',
   'Save & track applications',
-  'Read AU Insights, visa news, blog',
+  'Read market data, visa news and articles',
   'Job alerts & comments',
 ];
 
@@ -27,6 +27,13 @@ export default function PricingPage() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
 
+  // Coming back from Stripe can restore this page with the button still disabled
+  useEffect(() => {
+    const reset = (e: PageTransitionEvent) => { if (e.persisted) setLoading(false); };
+    window.addEventListener('pageshow', reset);
+    return () => window.removeEventListener('pageshow', reset);
+  }, []);
+
   const subscribe = async () => {
     setLoading(true);
     try {
@@ -38,13 +45,13 @@ export default function PricingPage() {
       }
       if (!res.ok) {
         toast.error(data.error ?? 'Something went wrong. Please try again.');
+        setLoading(false);
         return;
       }
-      // Redirect to Stripe Checkout
-      router.push(data.url);
+      // Leave the button disabled while the browser moves to Stripe
+      window.location.assign(data.url);
     } catch {
       toast.error('Network error — please try again.');
-    } finally {
       setLoading(false);
     }
   };
@@ -59,8 +66,9 @@ export default function PricingPage() {
           Simple, honest pricing
         </h1>
         <p style={{ fontSize: '1rem', color: 'var(--text-secondary)', lineHeight: 1.7, maxWidth: '520px', margin: '0 auto' }}>
-          Free tools to land an AU IT job. Pro adds the visa-pathway intelligence
-          a migration agent would charge $300+ to give you. Cancel anytime.
+          Free tools to land an AU IT job. Pro unlocks the interactive visa-pathway
+          reference planner, AI interview practice, and resume coaching — general
+          information only, not migration advice. Cancel anytime.
         </p>
       </div>
 

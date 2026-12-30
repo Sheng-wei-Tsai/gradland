@@ -1,5 +1,8 @@
+import { incidentsByRole } from '@/lib/learn/incidents';
 import { notFound } from 'next/navigation';
 import { getPathById, SKILL_PATHS } from '@/lib/skill-paths';
+import Project from './Project';
+import { labs } from '@/lib/learn-labs';
 import PathTracker from './PathTracker';
 
 export function generateStaticParams() {
@@ -20,5 +23,6 @@ export default async function LearnPathPage({ params }: { params: Promise<{ path
   const { path } = await params;
   const skillPath = getPathById(path);
   if (!skillPath) notFound();
-  return <PathTracker path={skillPath} />;
+  const role = skillPath.id.replace(/^junior-/, '');
+  return <PathTracker cases={incidentsByRole[role]} path={skillPath} milestones={labs[role]} project={<Project role={role} phaseIds={skillPath.phases.map(phase => phase.id)} />} />;
 }

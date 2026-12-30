@@ -1,15 +1,15 @@
-name: Daily Claude Code News
+name: Weekly Claude Code News
 
 # Pulls latest Claude / Anthropic announcements + new Claude Code docs pages
 # from anthropic.com/news (HTML scrape), anthropic.com/rss.xml, and
 # code.claude.com sitemap diff. Output: content/claude-code/YYYY-MM-DD-*.md.
 # Surfaces at /posts/claude-code.
 #
-# Cron: 22:00 UTC — own slot between idle-posts (18:30) and diagrams (23:00).
+# Cron: Friday 22:00 UTC, weekly. The script looks back 7 days to match.
 
 on:
   schedule:
-    - cron: '0 22 * * *'
+    - cron: '0 22 * * 5'
   workflow_dispatch:
 
 permissions:

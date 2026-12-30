@@ -7,12 +7,13 @@ export async function GET() {
   const { data: { user } } = await sb.auth.getUser();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-  const { data } = await sb
+  const { data, error } = await sb
     .from('visa_tracker')
     .select('employer, occupation, started_at, steps')
     .eq('user_id', user.id)
     .maybeSingle();
 
+  if (error) return NextResponse.json({ error: 'Failed to load tracker' }, { status: 500 });
   return NextResponse.json(data ?? { employer: '', occupation: '', started_at: null, steps: {} });
 }
 
@@ -28,8 +29,9 @@ export async function POST(req: NextRequest) {
   try { body = await req.json(); }
   catch { return NextResponse.json({ error: 'Bad request' }, { status: 400 }); }
 
-  const startedAt = body.started_at ?? null;
-  if (startedAt !== null && !/^\d{4}-\d{2}-\d{2}$/.test(startedAt)) {
+  const rawStartedAt = typeof body.started_at === 'string' ? body.started_at.trim() : body.started_at;
+  const startedAt = rawStartedAt === '' || rawStartedAt === undefined ? null : rawStartedAt;
+  if (startedAt !== null && (typeof startedAt !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(startedAt))) {
     return NextResponse.json({ error: 'Invalid started_at format' }, { status: 400 });
   }
 

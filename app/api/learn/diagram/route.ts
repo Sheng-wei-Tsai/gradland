@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) return NextResponse.json({ error: 'OpenAI API not configured' }, { status: 503 });
 
-  const client = new OpenAI({ apiKey });
+  const client = new OpenAI({ apiKey, timeout: 25_000, maxRetries: 1 });
   const topicList = topics.length > 0 ? topics.join(', ') : skillName;
 
   const systemPrompt = `You are an editorial technical diagram generator following the diagram-design system. Output ONLY valid Mermaid diagram code — no markdown fences, no explanation, no prose. Start directly with the diagram type keyword.`;

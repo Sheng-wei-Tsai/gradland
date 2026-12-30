@@ -53,7 +53,7 @@ export default function ContactForm() {
       setEmail('');
       setMessage('');
       setTopic('general');
-      toast.success('Message sent — we&apos;ll reply within 2 business days.');
+      toast.success("Message sent — we'll reply within 2 business days.");
     } catch {
       toast.error('Network error. Please email us directly.');
     } finally {

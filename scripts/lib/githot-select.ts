@@ -200,31 +200,21 @@ export function clipToSentence(text: string, max: number): string {
   const t = text.trim();
   if (t.length <= max) return t;
   const head = t.slice(0, max);
-  const lastEnd = Math.max(...['. ', '! ', '? '].map(p => head.lastIndexOf(p)));
+  const boundaries = head.matchAll(/(?<!\b(?:e\.g|i\.e|etc|vs|Dr|Mr|Ms))[.!?](?=\s)/gi);
+  let lastEnd = -1;
+  for (const match of boundaries) lastEnd = match.index;
   if (lastEnd >= max * 0.3) return head.slice(0, lastEnd + 1);
   const lastSpace = head.slice(0, max - 1).lastIndexOf(' ');
   return (lastSpace > 0 ? head.slice(0, lastSpace) : head.slice(0, max - 1)).replace(/[,;:\s]+$/, '') + '…';
 }
 
-/** A backtick fence longer than any backtick run inside `code`, so README code that itself contains ``` can't close it early. */
-export function fenceFor(code: string): string {
-  const longest = Math.max(0, ...(code.match(/`+/g) ?? []).map(r => r.length));
-  return '`'.repeat(Math.max(3, longest + 1));
-}
-
-/**
- * Posts are rendered as MDX, where a bare "<6" or "{" in prose is parsed as JSX/an expression and
- * fails the whole page (2026-12-17 returned HTTP 500 on "(<6 ms"). Escape them outside inline code.
- */
-export function mdxSafe(text: string): string {
-  const escape = (prose: string) =>
-    prose.replace(/(?<!\\)[<{}]/g, c => ({ '<': '&lt;', '{': '&#123;', '}': '&#125;' })[c] as string);
-  // Code spans open and close with the same number of backticks (`a`, ``a ` b``): copy those verbatim.
-  let out = '';
-  let last = 0;
-  for (const m of text.matchAll(/(`+)[^\n]*?(?<!`)\1(?!`)/g)) {
-    out += escape(text.slice(last, m.index)) + m[0];
-    last = m.index + m[0].length;
-  }
-  return out + escape(text.slice(last));
+/** Keep the example atomic. An incomplete workflow is less useful than the prose fallback. */
+export function workflowMarkdown(steps: unknown): string {
+  if (!Array.isArray(steps) || steps.length !== 3) return '';
+  const clean = steps.map(step => typeof step === 'string' ? step.trim() : '');
+  if (clean.some(step => !step || step.length > 105 || /[\r\n<>]/.test(step))) return '';
+  const labels = ['Start with', 'Try', 'Check'];
+  return clean.map((step, i) =>
+    `> ${i + 1}. **${labels[i]}** ${step.replace(/[\\`*_[\]~]/g, '\\$&')}`
+  ).join('\n');
 }

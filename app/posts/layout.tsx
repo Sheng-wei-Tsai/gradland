@@ -1,4 +1,5 @@
-import { getAllPosts, getAllDigests, getAllGithot, getAllAINews, getAllVisaNews } from '@/lib/posts';
+import SectionIntro from '@/components/SectionIntro';
+import { getAllPosts, getAllDigests, getAllGithot, getAllAINews, getAllVisaNews, getAllCareerEdge, getAllClaudeCode } from '@/lib/posts';
 import { STARTER_DIAGRAMS } from '@/data/starter-diagrams';
 import PostsTabs from '@/components/PostsTabs';
 
@@ -9,10 +10,14 @@ export default function PostsLayout({ children }: { children: React.ReactNode })
   const ainews   = getAllAINews();
   const visanews = getAllVisaNews();
 
-  const total = posts.length + digests.length + githot.length + ainews.length + visanews.length;
+  const careerEdge = getAllCareerEdge();
+
+  const total = posts.length + digests.length + githot.length + ainews.length + visanews.length + careerEdge.length + getAllClaudeCode().length;
 
   const counts = {
-    '/posts':           total,
+    '/posts':           careerEdge.length + visanews.length,
+    '/posts/all':       total,
+    '/posts/career-edge': careerEdge.length,
     '/posts/blog':      posts.length,
     '/posts/diagram':   STARTER_DIAGRAMS.length,
     '/posts/research':  digests.length,
@@ -22,21 +27,10 @@ export default function PostsLayout({ children }: { children: React.ReactNode })
   };
 
   return (
-    <div style={{ maxWidth: '720px', margin: '0 auto', padding: '0 1.5rem' }}>
-      <div style={{ paddingTop: '3.5rem', paddingBottom: '2rem' }}>
-        <h1 style={{
-          fontFamily: "'Lora', serif",
-          fontSize: 'clamp(2.4rem, 6vw, 3.4rem)',
-          fontWeight: 700, color: 'var(--brown-dark)',
-          marginBottom: '0.6rem', letterSpacing: '-0.03em', lineHeight: 1.1,
-        }}>
-          All Posts
-        </h1>
-        <div style={{ width: '48px', height: '4px', borderRadius: '2px', background: 'var(--vermilion)', boxShadow: '2px 2px 0 rgba(20,10,5,0.2)', marginBottom: '0.75rem' }} />
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', fontWeight: 500 }}>
-          {total} pieces of content
-        </p>
-      </div>
+    <div className="guide-page">
+      <SectionIntro title="The Gradland journal" scene="wattle">
+        Career articles and visa news for IT job seekers in Australia. AI and developer stories have their own tabs.
+      </SectionIntro>
 
       <PostsTabs counts={counts} />
 

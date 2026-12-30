@@ -2,8 +2,9 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
+import UpgradeCTA from '@/components/UpgradeCTA';
 import { supabase } from '@/lib/supabase';
-import { InterviewRole, getLevelFromXp, XP_LEVELS, STAGE_XP_VALUES } from '@/lib/interview-roles';
+import { InterviewRole, getLevelFromXp, STAGE_XP_VALUES } from '@/lib/interview-roles';
 import { formatSuperRate } from '@/lib/au-facts';
 
 // ── Types ──────────────────────────────────────────────────────────────────
@@ -46,9 +47,9 @@ const STAGE_LABELS: Record<Stage, string> = {
 };
 
 const TYPE_BADGE: Record<QuestionType, { label: string; color: string; bg: string }> = {
-  mcq:  { label: 'Multiple Choice', color: 'var(--jade)', bg: 'rgba(30,122,82,0.08)' },
-  code: { label: 'Coding',          color: 'var(--jade)', bg: 'rgba(30,122,82,0.08)' },
-  text: { label: 'Open-ended',      color: 'var(--gold)', bg: 'rgba(200,138,20,0.08)' },
+  mcq:  { label: 'Multiple Choice', color: 'var(--jade)', bg: 'var(--tint)' },
+  code: { label: 'Coding',          color: 'var(--jade)', bg: 'var(--tint)' },
+  text: { label: 'Open-ended',      color: 'var(--gold)', bg: 'color-mix(in srgb, var(--gold) 8%, transparent)' },
 };
 
 const MCQ_XP_CORRECT = 30;
@@ -99,6 +100,8 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
   const [loadingQ, setLoadingQ]     = useState(true);
   const [fromCache, setFromCache]   = useState(false);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [needsPro, setNeedsPro]     = useState(false);
+  const [needsAuth, setNeedsAuth]   = useState(false);
 
   // Progress — persisted to localStorage so tab crash doesn't lose work
   const sessionKey = `interview-session-${role.id}`;
@@ -136,8 +139,6 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
   // XP
   const [sessionXp, setSessionXp] = useState(0);
   const [totalXp, setTotalXp]     = useState(0);
-  const [xpFlash, setXpFlash]     = useState<number | null>(null);
-  const xpFlashTimer              = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Session complete
   const [sessionDone, setSessionDone] = useState(false);
@@ -163,6 +164,8 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
   const fetchQuestions = useCallback(async (forceRefresh = false) => {
     setLoadingQ(true);
     setFetchError(null);
+    setNeedsPro(false);
+    setNeedsAuth(false);
 
     if (!forceRefresh) {
       const cached = loadCachedQuestions(role.id);
@@ -190,8 +193,10 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ roleId: role.id }),
       });
+      if (res.status === 401) { setNeedsAuth(true); return; }
+      if (res.status === 403) { setNeedsPro(true); return; }
       const data = await res.json();
-      if (data.error) throw new Error(data.error);
+      if (!res.ok || data.error) throw new Error(data.error ?? 'Failed to load questions');
       const qs = data.questions ?? [];
       saveCachedQuestions(role.id, qs);
       setQuestions(qs);
@@ -248,7 +253,6 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
   }, [chatMessages]);
 
   useEffect(() => () => {
-    if (xpFlashTimer.current) clearTimeout(xpFlashTimer.current);
     mentorAbortRef.current?.abort();
   }, []);
 
@@ -310,9 +314,6 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
   function awardXp(amount: number) {
     setSessionXp(prev => prev + amount);
     setTotalXp(prev => prev + amount);
-    if (xpFlashTimer.current) clearTimeout(xpFlashTimer.current);
-    setXpFlash(amount);
-    xpFlashTimer.current = setTimeout(() => setXpFlash(null), 1500);
   }
 
   async function saveProgressToDb(q: Question, earnedScore: number | null, newTotalXp: number) {
@@ -531,7 +532,6 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
   // ── Level info ──────────────────────────────────────────────────────────
 
   const levelInfo = getLevelFromXp(totalXp);
-  const nextLevel = levelInfo.next ?? XP_LEVELS[XP_LEVELS.length - 1];
 
   // ── Loading / error states ──────────────────────────────────────────────
 
@@ -544,13 +544,43 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
     );
   }
 
+  if (needsAuth) {
+    return (
+      <div style={{ maxWidth: '580px', margin: '0 auto', padding: '4.5rem 1.5rem', textAlign: 'center' }}>
+        <p role="alert" style={{ color: 'var(--text-primary)', fontSize: '0.95rem', marginBottom: '1rem' }}>
+          Please sign in to practise {role.title} interview sessions.
+        </p>
+        <div style={{ display: 'flex', justifyContent: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <Link href={`/login?next=/interview-prep/${role.id}`} style={{ color: 'var(--jade)', fontWeight: 600, fontSize: '0.9rem' }}>
+            Sign in →
+          </Link>
+          <Link href="/interview-prep" style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>← Back to roles</Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (needsPro) {
+    return (
+      <div style={{ maxWidth: '640px', margin: '0 auto', padding: '3rem 1.5rem' }}>
+        <UpgradeCTA
+          headline="Interview prep with Alex is a Pro feature"
+          body="Upgrade to Pro for role-specific AU IT interview questions, guided coaching and AI feedback on your answers."
+        />
+        <p style={{ textAlign: 'center', marginTop: '1rem' }}>
+          <Link href="/interview-prep" style={{ color: 'var(--jade)', fontSize: '0.9rem' }}>← Back to roles</Link>
+        </p>
+      </div>
+    );
+  }
+
   if (fetchError || questions.length === 0) {
     return (
       <div style={{ maxWidth: '700px', margin: '0 auto', padding: '4.5rem 1.5rem', textAlign: 'center' }}>
-        <p style={{ color: 'var(--terracotta)', fontSize: '0.9rem', marginBottom: '1rem' }}>
+        <p style={{ color: 'var(--jade)', fontSize: '0.9rem', marginBottom: '1rem' }}>
           {fetchError ?? 'No questions generated.'}
         </p>
-        <Link href="/interview-prep" style={{ color: 'var(--terracotta)', fontSize: '0.9rem' }}>← Back to roles</Link>
+        <Link href="/interview-prep" style={{ color: 'var(--jade)', fontSize: '0.9rem' }}>← Back to roles</Link>
       </div>
     );
   }
@@ -561,12 +591,9 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
     return <PostInterviewToolkit
       role={role}
       sessionXp={sessionXp}
-      totalXp={totalXp}
       levelInfo={levelInfo}
-      nextLevel={nextLevel}
       questionScores={questionScores}
       onPracticeAgain={() => { clearCachedQuestions(role.id); localStorage.removeItem(sessionKey); window.location.href = `/interview-prep/${role.id}`; }}
-      sessionKey={sessionKey}
     />;
   }
 
@@ -581,7 +608,7 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
 
       {/* Cached questions banner */}
       {fromCache && (
-        <div style={{ background: 'rgba(30,122,82,0.06)', border: '1px solid rgba(30,122,82,0.2)', borderRadius: '10px', padding: '0.65rem 1rem', marginTop: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', fontSize: '0.85rem', color: 'var(--jade)' }}>
+        <div style={{ background: 'var(--tint)', border: '1px solid color-mix(in srgb, var(--jade) 20%, transparent)', borderRadius: '10px', padding: '0.65rem 1rem', marginTop: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', fontSize: '0.85rem', color: 'var(--jade)' }}>
           <span>⚡ Questions loaded instantly from cache.</span>
           <button onClick={() => fetchQuestions(true)}
             style={{ background: 'none', border: 'none', color: 'var(--jade)', cursor: 'pointer', fontSize: '0.82rem', textDecoration: 'underline', whiteSpace: 'nowrap', fontFamily: 'inherit' }}>
@@ -592,7 +619,7 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
 
       {/* Resume-session banner */}
       {sessionRestored && currentIndex > 0 && stage !== 'scene' && (
-        <div style={{ background: 'rgba(30,122,82,0.06)', border: '1px solid rgba(30,122,82,0.25)', borderRadius: '10px', padding: '0.65rem 1rem', marginTop: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', fontSize: '0.85rem', color: 'var(--jade)' }}>
+        <div style={{ background: 'var(--tint)', border: '1px solid color-mix(in srgb, var(--jade) 25%, transparent)', borderRadius: '10px', padding: '0.65rem 1rem', marginTop: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1rem', fontSize: '0.85rem', color: 'var(--jade)' }}>
           <span>↩ Session restored — you were on Q{currentIndex + 1}, {STAGE_LABELS[stage]} stage.</span>
           <button onClick={() => { try { localStorage.removeItem(sessionKey); } catch { /**/ } setCurrentIndex(0); setStage('scene'); setCompletedStages(new Set()); }}
             style={{ background: 'none', border: 'none', color: 'var(--jade)', cursor: 'pointer', fontSize: '0.82rem', textDecoration: 'underline', whiteSpace: 'nowrap' }}>
@@ -607,32 +634,17 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
           <Link href="/interview-prep" style={{ fontSize: '0.78rem', color: 'var(--text-muted)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '0.3rem', marginBottom: '0.4rem' }}>
             ← Interview Prep
           </Link>
-          <h2 style={{ fontFamily: "'Lora', serif", fontSize: '1.1rem', fontWeight: 700, color: 'var(--brown-dark)' }}>
+          <h2 style={{ fontFamily: "'Lora', serif", fontSize: '1.1rem', fontWeight: 700, color: 'var(--ink)' }}>
             {role.emoji} {role.title}
           </h2>
         </div>
 
-        {/* XP badge */}
-        <div style={{ position: 'relative' }}>
-          <div style={{ background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '99px', padding: '0.35rem 1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span style={{ fontSize: '1rem' }}>{levelInfo.current.emoji}</span>
-            <div>
-              <div style={{ fontSize: '0.7rem', color: 'var(--text-muted)', lineHeight: 1 }}>{levelInfo.current.title}</div>
-              <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--brown-dark)', lineHeight: 1.2 }}>{totalXp} XP</div>
-            </div>
-          </div>
-          {xpFlash !== null && (
-            <div style={{ position: 'absolute', top: '-1.5rem', right: 0, color: 'var(--terracotta)', fontWeight: 700, fontSize: '0.85rem', whiteSpace: 'nowrap', pointerEvents: 'none' }}>
-              +{xpFlash} XP
-            </div>
-          )}
-        </div>
       </div>
 
       {/* Mobile progress dots */}
       <div className="mobile-only" style={{ gap: '0.4rem', marginBottom: '1.25rem', alignItems: 'center' }}>
         {questions.map((_, i) => (
-          <div key={i} style={{ width: i === currentIndex ? '20px' : '8px', height: '8px', borderRadius: '99px', background: qStatus(i) === 'complete' ? 'var(--terracotta)' : i === currentIndex ? 'var(--brown-dark)' : 'var(--parchment)', transition: 'all 0.2s' }} />
+          <div key={i} style={{ width: i === currentIndex ? '20px' : '8px', height: '8px', borderRadius: '99px', background: qStatus(i) === 'complete' ? 'var(--jade)' : i === currentIndex ? 'var(--ink)' : 'var(--parchment)', transition: 'all 0.2s' }} />
         ))}
         <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginLeft: '0.4rem' }}>{currentIndex + 1} / {questions.length}</span>
       </div>
@@ -650,10 +662,10 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
             const isCurrent = i === currentIndex;
             const qt        = (q.questionType ?? 'text') as QuestionType;
             return (
-              <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', padding: '0.45rem 0.5rem', borderRadius: '8px', marginBottom: '0.15rem', background: isCurrent ? 'rgba(192,40,28,0.07)' : 'transparent' }}>
-                <div style={{ width: '8px', height: '8px', borderRadius: '50%', flexShrink: 0, marginTop: '3px', background: status === 'complete' ? 'var(--jade)' : status === 'in-progress' ? 'var(--terracotta)' : 'var(--parchment)', border: status === 'not-started' ? '1.5px solid rgba(0,0,0,0.15)' : 'none' }} />
+              <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.5rem', padding: '0.45rem 0.5rem', borderRadius: '8px', marginBottom: '0.15rem', background: isCurrent ? 'var(--tint)' : 'transparent' }}>
+                <div style={{ width: '8px', height: '8px', borderRadius: '50%', flexShrink: 0, marginTop: '3px', background: status === 'complete' ? 'var(--jade)' : status === 'in-progress' ? 'var(--ink)' : 'var(--parchment)', border: status === 'not-started' ? '1.5px solid color-mix(in srgb, var(--ink) 15%, transparent)' : 'none' }} />
                 <div style={{ overflow: 'hidden' }}>
-                  <div style={{ fontSize: '0.72rem', fontWeight: isCurrent ? 700 : 400, color: isCurrent ? 'var(--brown-dark)' : 'var(--text-secondary)', lineHeight: 1.2 }}>Q{i + 1}</div>
+                  <div style={{ fontSize: '0.72rem', fontWeight: isCurrent ? 700 : 400, color: isCurrent ? 'var(--ink)' : 'var(--text-secondary)', lineHeight: 1.2 }}>Q{i + 1}</div>
                   <div style={{ fontSize: '0.6rem', color: TYPE_BADGE[qt].color, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {status === 'complete' ? '✓ Done' : isCurrent ? STAGE_LABELS[stage] : TYPE_BADGE[qt].label}
                   </div>
@@ -672,7 +684,7 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
               const done   = completedStages.has(`${currentIndex}-${s}`);
               const active = s === stage;
               return (
-                <div key={s} style={{ padding: '0.3rem 0.75rem', borderRadius: '99px', fontSize: '0.75rem', fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0, background: active ? 'var(--brown-dark)' : done ? 'var(--terracotta)' : 'var(--parchment)', color: active || done ? 'white' : 'var(--text-muted)' }}>
+                <div key={s} style={{ padding: '0.3rem 0.75rem', borderRadius: '99px', fontSize: '0.75rem', fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0, background: active ? 'var(--ink)' : done ? 'var(--ink)' : 'var(--parchment)', color: active || done ? 'var(--cream)' : 'var(--text-muted)' }}>
                   {done && !active ? '✓ ' : `${i + 1}. `}{STAGE_LABELS[s]}
                 </div>
               );
@@ -692,7 +704,7 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
                 {typeBadge.label}
               </span>
             </div>
-            <h2 style={{ fontFamily: "'Lora', serif", fontSize: '1.1rem', fontWeight: 700, color: 'var(--brown-dark)', lineHeight: 1.5, marginBottom: '1.5rem' }}>
+            <h2 style={{ fontFamily: "'Lora', serif", fontSize: '1.1rem', fontWeight: 700, color: 'var(--ink)', lineHeight: 1.5, marginBottom: '1.5rem' }}>
               {currentQ.text}
             </h2>
 
@@ -700,12 +712,12 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
             {isMentorStage && (
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '1rem' }}>
-                  <div style={{ width: '36px', height: '36px', borderRadius: '50%', flexShrink: 0, background: 'var(--terracotta)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700, fontSize: '0.9rem' }}>A</div>
+                  <div style={{ width: '36px', height: '36px', borderRadius: '50%', flexShrink: 0, background: 'var(--jade)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--cream)', fontWeight: 700, fontSize: '0.9rem' }}>A</div>
                   <div>
-                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--brown-dark)', lineHeight: 1.2 }}>Alex Chen</div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>ex-Atlassian · Senior Dev · 8 yrs</div>
+                    <div style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--ink)', lineHeight: 1.2 }}>Alex Chen</div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>AI practice coach</div>
                   </div>
-                  <div style={{ marginLeft: 'auto', fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: stage === 'scene' ? 'var(--jade)' : stage === 'why' ? 'var(--gold)' : 'var(--jade)', background: stage === 'scene' ? 'rgba(30,122,82,0.06)' : stage === 'why' ? 'rgba(200,138,20,0.06)' : 'rgba(30,122,82,0.06)', padding: '0.2em 0.6em', borderRadius: '4px' }}>
+                  <div style={{ marginLeft: 'auto', fontSize: '0.65rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: stage === 'why' ? 'var(--gold)' : 'var(--jade)', background: stage === 'why' ? 'color-mix(in srgb, var(--gold) 6%, transparent)' : 'var(--tint)', padding: '0.2em 0.6em', borderRadius: '4px' }}>
                     {stage === 'scene' ? 'Setting the scene' : stage === 'why' ? 'The why' : 'The approach'}
                   </div>
                 </div>
@@ -720,7 +732,7 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
                 )}
 
                 {mentorText && (
-                  <div style={{ color: 'var(--text-secondary)', fontSize: '0.93rem', lineHeight: 1.8, padding: '0.75rem 1rem', background: 'rgba(253,245,228,0.6)', borderRadius: '8px', borderLeft: '3px solid var(--terracotta)' }}>
+                  <div style={{ color: 'var(--text-secondary)', fontSize: '0.93rem', lineHeight: 1.8, padding: '0.75rem 1rem', background: 'var(--cream)', borderRadius: '8px', borderLeft: '3px solid var(--jade)' }}>
                     {mentorText}
                     {mentorStreaming && <span className="stream-cursor" />}
                   </div>
@@ -740,12 +752,12 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
                     const isCorrect  = i === currentQ.correctIndex;
                     let bg = 'var(--parchment)';
                     let border = '1.5px solid transparent';
-                    let color = 'var(--brown-dark)';
+                    let color = 'var(--ink)';
                     if (mcqSubmitted) {
-                      if (isCorrect)       { bg = 'rgba(30,122,82,0.09)'; border = '1.5px solid var(--jade)'; color = 'var(--jade)'; }
-                      else if (isSelected) { bg = 'rgba(192,40,28,0.07)'; border = '1.5px solid var(--terracotta)'; color = 'var(--terracotta)'; }
+                      if (isCorrect)       { bg = 'var(--tint)'; border = '1.5px solid var(--jade)'; color = 'var(--jade)'; }
+                      else if (isSelected) { bg = 'color-mix(in srgb, var(--vermilion) 7%, transparent)'; border = '1.5px solid var(--vermilion)'; color = 'var(--vermilion)'; }
                     } else if (isSelected) {
-                      bg = 'rgba(192,40,28,0.08)'; border = '1.5px solid var(--terracotta)'; color = 'var(--brown-dark)';
+                      bg = 'var(--tint)'; border = '1.5px solid var(--jade)'; color = 'var(--ink)';
                     }
                     return (
                       <button
@@ -761,7 +773,7 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
                           transition: 'all 0.15s',
                         }}
                       >
-                        <span style={{ width: '22px', height: '22px', borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 700, background: isSelected || (mcqSubmitted && isCorrect) ? 'var(--terracotta)' : 'rgba(0,0,0,0.08)', color: isSelected || (mcqSubmitted && isCorrect) ? 'white' : 'var(--text-muted)' }}>
+                        <span style={{ width: '22px', height: '22px', borderRadius: '50%', flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.72rem', fontWeight: 700, background: isSelected || (mcqSubmitted && isCorrect) ? 'var(--jade)' : 'color-mix(in srgb, var(--ink) 8%, transparent)', color: isSelected || (mcqSubmitted && isCorrect) ? 'var(--cream)' : 'var(--text-muted)' }}>
                           {mcqSubmitted && isCorrect ? '✓' : String.fromCharCode(65 + i)}
                         </span>
                         <span style={{ fontSize: '0.9rem', lineHeight: 1.6, color }}>{opt}</span>
@@ -787,11 +799,9 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
                 </div>
                 <div style={{ position: 'relative' }}>
                   {/* Editor header bar */}
-                  <div style={{ background: '#1a1a2e', borderRadius: '10px 10px 0 0', padding: '0.5rem 0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-                    <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ff5f57' }} />
-                    <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#ffbd2e' }} />
-                    <div style={{ width: '10px', height: '10px', borderRadius: '50%', background: '#28c940' }} />
-                    <span style={{ marginLeft: '0.5rem', fontSize: '0.7rem', color: 'rgba(255,255,255,0.4)', fontFamily: 'monospace' }}>solution</span>
+                  <div style={{ background: 'var(--parchment)', borderRadius: '10px 10px 0 0', padding: '0.5rem 0.85rem', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                    <span style={{ marginLeft: '0.5rem', fontSize: '0.7rem', color: 'var(--text-secondary)', fontFamily: 'monospace' }}>solution</span>
+                    <span style={{ marginLeft: 'auto', fontSize: '0.68rem', color: 'var(--text-secondary)' }}>AI-reviewed · not executed</span>
                   </div>
                   <textarea
                     value={userAnswer}
@@ -805,7 +815,7 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
                       padding: '1rem', margin: 0,
                       borderRadius: '0 0 10px 10px',
                       border: 'none',
-                      background: '#0d1117', color: '#e6edf3',
+                      background: 'var(--cream)', color: 'var(--ink)',
                       fontSize: '0.875rem', lineHeight: 1.7, resize: 'vertical',
                       fontFamily: "'Fira Code', 'Cascadia Code', 'JetBrains Mono', 'Courier New', monospace",
                       display: 'block',
@@ -836,10 +846,10 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
                   placeholder="Type your answer here… (Cmd+Enter to submit)"
                   aria-label="Your answer"
                   rows={6}
-                  style={{ width: '100%', boxSizing: 'border-box', padding: '0.9rem 1rem', borderRadius: '10px', border: '1.5px solid var(--parchment)', background: 'var(--cream)', color: 'var(--brown-dark)', fontSize: '0.9rem', lineHeight: 1.7, resize: 'vertical', fontFamily: 'inherit' }}
+                  style={{ width: '100%', boxSizing: 'border-box', padding: '0.9rem 1rem', borderRadius: '10px', border: '1.5px solid var(--parchment)', background: 'var(--cream)', color: 'var(--ink)', fontSize: '0.9rem', lineHeight: 1.7, resize: 'vertical', fontFamily: 'inherit' }}
                 />
                 {evalError && (
-                  <p style={{ color: 'var(--terracotta)', fontSize: '0.85rem', marginTop: '0.5rem' }}>{evalError}</p>
+                  <p style={{ color: 'var(--jade)', fontSize: '0.85rem', marginTop: '0.5rem' }}>{evalError}</p>
                 )}
               </div>
             )}
@@ -849,11 +859,11 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
               <div>
                 {/* Result header */}
                 {mcqSelected !== null && (
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem', padding: '0.9rem 1.1rem', borderRadius: '10px', background: mcqSelected === currentQ.correctIndex ? 'rgba(30,122,82,0.08)' : 'rgba(192,40,28,0.06)', border: `1.5px solid ${mcqSelected === currentQ.correctIndex ? 'var(--jade)' : 'var(--terracotta)'}` }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1.25rem', padding: '0.9rem 1.1rem', borderRadius: '10px', background: mcqSelected === currentQ.correctIndex ? 'var(--tint)' : 'color-mix(in srgb, var(--vermilion) 6%, transparent)', border: `1.5px solid ${mcqSelected === currentQ.correctIndex ? 'var(--jade)' : 'var(--vermilion)'}` }}>
                     <span style={{ fontSize: '1.4rem' }}>{mcqSelected === currentQ.correctIndex ? '✅' : '❌'}</span>
                     <div>
-                      <div style={{ fontSize: '0.9rem', fontWeight: 700, color: mcqSelected === currentQ.correctIndex ? 'var(--jade)' : 'var(--terracotta)' }}>
-                        {mcqSelected === currentQ.correctIndex ? `Correct! +${MCQ_XP_CORRECT} XP` : `Incorrect — +${MCQ_XP_WRONG} XP for trying`}
+                      <div style={{ fontSize: '0.9rem', fontWeight: 700, color: mcqSelected === currentQ.correctIndex ? 'var(--jade)' : 'var(--vermilion)' }}>
+                        {mcqSelected === currentQ.correctIndex ? 'Correct' : 'Review this answer'}
                       </div>
                       {mcqSelected !== currentQ.correctIndex && (
                         <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', marginTop: '0.2rem' }}>
@@ -899,22 +909,21 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
                   <>
                     {score !== null && (() => {
                       const band = score >= 90
-                        ? { label: 'Exceptional',                  color: 'var(--jade)',      bg: 'rgba(30,122,82,0.12)',  icon: '🏆' }
+                        ? { label: 'Clear practice answer',         color: 'var(--jade)',      bg: 'var(--tint)',  icon: '🏆' }
                         : score >= 75
-                        ? { label: 'Strong candidate',             color: 'var(--jade)',      bg: 'rgba(30,122,82,0.08)',  icon: '✓' }
+                        ? { label: 'Solid practice answer',         color: 'var(--jade)',      bg: 'var(--tint)',  icon: '✓' }
                         : score >= 60
-                        ? { label: 'Interview-ready with some gaps', color: 'var(--gold)',   bg: 'rgba(200,138,20,0.12)', icon: '~' }
-                        : { label: 'More preparation needed',      color: 'var(--vermilion)', bg: 'rgba(192,40,28,0.12)', icon: '↻' };
+                        ? { label: 'Practice answer with gaps',     color: 'var(--gold)',   bg: 'color-mix(in srgb, var(--gold) 12%, transparent)', icon: '~' }
+                        : { label: 'More practice needed',          color: 'var(--vermilion)', bg: 'color-mix(in srgb, var(--vermilion) 12%, transparent)', icon: '↻' };
                       return (
                         <div style={{ marginBottom: '1rem' }}>
                           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', background: band.bg, color: band.color, borderRadius: '99px', padding: '0.3rem 0.9rem', fontSize: '0.9rem', fontWeight: 700 }}>
                             {band.icon} Score: {score}/100
-                            {score >= 90 && <span style={{ fontSize: '0.75rem', fontWeight: 600 }}> +25 bonus XP!</span>}
                           </div>
                           <div style={{ marginTop: '0.4rem', fontSize: '0.8rem', color: band.color, fontWeight: 600 }}>
                             {band.label}
                             <span style={{ color: 'var(--text-muted)', fontWeight: 400, marginLeft: '0.5rem' }}>
-                              {score >= 90 ? '(top 10% of candidates)' : score >= 75 ? '(likely to pass most interviews)' : score >= 60 ? '(review the guide stage and try again)' : '(spend more time on the Guide stage)'}
+                              (practice feedback for this answer — not a hiring prediction)
                             </span>
                           </div>
                         </div>
@@ -927,14 +936,14 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
                 )}
 
                 {user && evalError && !feedback && (
-                  <p style={{ color: 'var(--terracotta)', fontSize: '0.85rem' }}>{evalError}</p>
+                  <p style={{ color: 'var(--jade)', fontSize: '0.85rem' }}>{evalError}</p>
                 )}
 
                 {/* Follow-up question from Alex */}
                 {user && (followUpText || followUpStreaming) && (
-                  <div style={{ marginTop: '1.25rem', background: 'rgba(30,122,82,0.06)', border: '1px solid rgba(30,122,82,0.25)', borderRadius: '10px', padding: '1rem 1.1rem' }}>
+                  <div style={{ marginTop: '1.25rem', background: 'var(--tint)', border: '1px solid color-mix(in srgb, var(--jade) 25%, transparent)', borderRadius: '10px', padding: '1rem 1.1rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
-                      <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'var(--jade)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700, fontSize: '0.65rem', flexShrink: 0 }}>A</div>
+                      <div style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'var(--jade)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--cream)', fontWeight: 700, fontSize: '0.65rem', flexShrink: 0 }}>A</div>
                       <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--jade)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Alex would follow up</span>
                     </div>
                     {followUpStreaming && !followUpText ? (
@@ -957,16 +966,15 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
               {/* Mentor stages */}
               {isMentorStage && (
                 <button type="button" onClick={advanceStage} disabled={!mentorText && mentorStreaming}
-                  style={{ background: mentorText || !mentorStreaming ? 'var(--terracotta)' : 'var(--parchment)', color: mentorText || !mentorStreaming ? 'white' : 'var(--text-muted)', border: 'none', borderRadius: '99px', padding: '0.6rem 1.5rem', fontSize: '0.9rem', fontWeight: 600, cursor: mentorText || !mentorStreaming ? 'pointer' : 'default' }}>
+                  style={{ background: mentorText || !mentorStreaming ? 'var(--ink)' : 'var(--parchment)', color: mentorText || !mentorStreaming ? 'var(--cream)' : 'var(--text-muted)', border: 'none', borderRadius: '99px', padding: '0.6rem 1.5rem', fontSize: '0.9rem', fontWeight: 600, cursor: mentorText || !mentorStreaming ? 'pointer' : 'default' }}>
                   {STAGE_LABELS[STAGES[STAGES.indexOf(stage) + 1]]} →{' '}
-                  <span style={{ fontSize: '0.78rem', opacity: 0.85 }}>+{STAGE_XP_VALUES[stage]} XP</span>
                 </button>
               )}
 
               {/* MCQ practice — before submit */}
               {stage === 'practice' && qType === 'mcq' && !mcqSubmitted && (
                 <button type="button" onClick={submitMCQ} disabled={mcqSelected === null}
-                  style={{ background: mcqSelected !== null ? 'var(--terracotta)' : 'var(--parchment)', color: mcqSelected !== null ? 'white' : 'var(--text-muted)', border: 'none', borderRadius: '99px', padding: '0.6rem 1.5rem', fontSize: '0.9rem', fontWeight: 600, cursor: mcqSelected !== null ? 'pointer' : 'default' }}>
+                  style={{ background: mcqSelected !== null ? 'var(--ink)' : 'var(--parchment)', color: mcqSelected !== null ? 'var(--cream)' : 'var(--text-muted)', border: 'none', borderRadius: '99px', padding: '0.6rem 1.5rem', fontSize: '0.9rem', fontWeight: 600, cursor: mcqSelected !== null ? 'pointer' : 'default' }}>
                   Submit Answer
                 </button>
               )}
@@ -974,7 +982,7 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
               {/* MCQ practice — after submit, advance to debrief */}
               {stage === 'practice' && qType === 'mcq' && mcqSubmitted && (
                 <button type="button" onClick={advanceFromMCQ}
-                  style={{ background: 'var(--terracotta)', color: 'white', border: 'none', borderRadius: '99px', padding: '0.6rem 1.5rem', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer' }}>
+                  style={{ background: 'var(--ink)', color: 'var(--cream)', border: 'none', borderRadius: '99px', padding: '0.6rem 1.5rem', fontSize: '0.9rem', fontWeight: 600, cursor: 'pointer' }}>
                   See Explanation →
                 </button>
               )}
@@ -982,7 +990,7 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
               {/* Code / Text practice */}
               {stage === 'practice' && qType !== 'mcq' && (
                 <button type="button" onClick={submitAnswer} disabled={!userAnswer.trim() || evaluating}
-                  style={{ background: userAnswer.trim() && !evaluating ? 'var(--terracotta)' : 'var(--parchment)', color: userAnswer.trim() && !evaluating ? 'white' : 'var(--text-muted)', border: 'none', borderRadius: '99px', padding: '0.6rem 1.5rem', fontSize: '0.9rem', fontWeight: 600, cursor: userAnswer.trim() && !evaluating ? 'pointer' : 'default' }}>
+                  style={{ background: userAnswer.trim() && !evaluating ? 'var(--ink)' : 'var(--parchment)', color: userAnswer.trim() && !evaluating ? 'var(--cream)' : 'var(--text-muted)', border: 'none', borderRadius: '99px', padding: '0.6rem 1.5rem', fontSize: '0.9rem', fontWeight: 600, cursor: userAnswer.trim() && !evaluating ? 'pointer' : 'default' }}>
                   {evaluating ? 'Evaluating…' : qType === 'code' ? 'Submit Code' : 'Submit for Feedback'}
                 </button>
               )}
@@ -990,8 +998,7 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
               {/* Debrief — next question */}
               {stage === 'debrief' && (
                 <button type="button" onClick={nextQuestion} disabled={evaluating}
-                  style={{ background: !evaluating ? 'var(--terracotta)' : 'var(--parchment)', color: !evaluating ? 'white' : 'var(--text-muted)', border: 'none', borderRadius: '99px', padding: '0.6rem 1.5rem', fontSize: '0.9rem', fontWeight: 600, cursor: !evaluating ? 'pointer' : 'default' }}>
-                  {currentIndex >= questions.length - 1 ? 'Finish Session 🎉' : 'Next Question →'}
+                  style={{ background: !evaluating ? 'var(--ink)' : 'var(--parchment)', color: !evaluating ? 'var(--cream)' : 'var(--text-muted)', border: 'none', borderRadius: '99px', padding: '0.6rem 1.5rem', fontSize: '0.9rem', fontWeight: 600, cursor: !evaluating ? 'pointer' : 'default' }}>
                 </button>
               )}
             </div>
@@ -1002,16 +1009,16 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
       {/* ── Floating mentor chat ───────────────────────────────────────────── */}
 
       <button type="button" onClick={() => setChatOpen(o => !o)}
-        style={{ position: 'fixed', bottom: '5.5rem', right: '1.25rem', width: '50px', height: '50px', borderRadius: '50%', background: chatOpen ? 'var(--brown-dark)' : 'var(--terracotta)', color: 'white', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.3rem', boxShadow: '0 4px 16px rgba(44,31,20,0.25)', zIndex: 80 }}
+        style={{ position: 'fixed', bottom: '5.5rem', right: '1.25rem', width: '50px', height: '50px', borderRadius: '50%', background: chatOpen ? 'var(--ink)' : 'var(--jade)', color: 'var(--cream)', border: 'none', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.3rem', boxShadow: '0 4px 16px color-mix(in srgb, var(--ink) 25%, transparent)', zIndex: 80 }}
         title="AI Mentor">
         {chatOpen ? '✕' : '💬'}
       </button>
 
       {chatOpen && (
-        <div style={{ position: 'fixed', bottom: '7.5rem', right: '1.25rem', width: 'min(360px, calc(100vw - 2.5rem))', background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '16px', boxShadow: '0 8px 32px rgba(44,31,20,0.15)', display: 'flex', flexDirection: 'column', maxHeight: '420px', zIndex: 80, overflow: 'hidden' }}>
+        <div style={{ position: 'fixed', bottom: '7.5rem', right: '1.25rem', width: 'min(360px, calc(100vw - 2.5rem))', background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '16px', boxShadow: '0 8px 32px color-mix(in srgb, var(--ink) 15%, transparent)', display: 'flex', flexDirection: 'column', maxHeight: '420px', zIndex: 80, overflow: 'hidden' }}>
           <div style={{ padding: '0.8rem 1rem', borderBottom: '1px solid var(--parchment)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <div style={{ width: '24px', height: '24px', borderRadius: '50%', background: 'var(--terracotta)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'white', fontWeight: 700, fontSize: '0.7rem' }}>A</div>
-            <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--brown-dark)' }}>Ask Alex</span>
+            <div style={{ width: '24px', height: '24px', borderRadius: '50%', background: 'var(--jade)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--cream)', fontWeight: 700, fontSize: '0.7rem' }}>A</div>
+            <span style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--ink)' }}>Ask Alex</span>
           </div>
 
           <div style={{ flex: 1, overflowY: 'auto', padding: '0.75rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
@@ -1021,7 +1028,7 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
               </p>
             )}
             {chatMessages.map((msg, i) => (
-              <div key={i} style={{ alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start', maxWidth: '85%', background: msg.role === 'user' ? 'var(--terracotta)' : 'var(--parchment)', color: msg.role === 'user' ? 'white' : 'var(--brown-dark)', borderRadius: msg.role === 'user' ? '12px 12px 3px 12px' : '12px 12px 12px 3px', padding: '0.55rem 0.85rem', fontSize: '0.83rem', lineHeight: 1.6 }}>
+              <div key={i} style={{ alignSelf: msg.role === 'user' ? 'flex-end' : 'flex-start', maxWidth: '85%', background: msg.role === 'user' ? 'var(--ink)' : 'var(--parchment)', color: msg.role === 'user' ? 'var(--cream)' : 'var(--ink)', borderRadius: msg.role === 'user' ? '12px 12px 3px 12px' : '12px 12px 12px 3px', padding: '0.55rem 0.85rem', fontSize: '0.83rem', lineHeight: 1.6 }}>
                 {msg.content || '…'}
               </div>
             ))}
@@ -1033,11 +1040,11 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
               onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMessage(); } }}
               placeholder="Ask Alex…"
               aria-label="Ask Alex (AI interview coach)"
-              style={{ flex: 1, padding: '0.5rem 0.75rem', borderRadius: '99px', border: '1.5px solid var(--parchment)', background: 'var(--cream)', color: 'var(--brown-dark)', fontSize: '0.83rem', fontFamily: 'inherit' }}
+              style={{ flex: 1, padding: '0.5rem 0.75rem', borderRadius: '99px', border: '1.5px solid var(--parchment)', background: 'var(--cream)', color: 'var(--ink)', fontSize: '0.83rem', fontFamily: 'inherit' }}
             />
             <button type="button" onClick={sendChatMessage} disabled={!chatInput.trim() || chatLoading}
               aria-label="Send message"
-              style={{ background: chatInput.trim() && !chatLoading ? 'var(--terracotta)' : 'var(--parchment)', color: chatInput.trim() && !chatLoading ? 'white' : 'var(--text-muted)', border: 'none', borderRadius: '99px', padding: '0.5rem 0.9rem', fontSize: '0.83rem', fontWeight: 600, cursor: chatInput.trim() && !chatLoading ? 'pointer' : 'default' }}>
+              style={{ background: chatInput.trim() && !chatLoading ? 'var(--ink)' : 'var(--parchment)', color: chatInput.trim() && !chatLoading ? 'var(--cream)' : 'var(--text-muted)', border: 'none', borderRadius: '99px', padding: '0.5rem 0.9rem', fontSize: '0.83rem', fontWeight: 600, cursor: chatInput.trim() && !chatLoading ? 'pointer' : 'default' }}>
               {chatLoading ? '…' : '↑'}
             </button>
           </div>
@@ -1050,7 +1057,7 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
 const whatNowLinkStyle: React.CSSProperties = {
   display: 'flex', alignItems: 'center', gap: '0.75rem',
   padding: '0.65rem 0.8rem', borderRadius: '8px',
-  background: 'white', border: '1px solid var(--parchment)',
+  background: 'var(--warm-white)', border: '1px solid var(--parchment)',
   textDecoration: 'none', color: 'inherit',
 };
 
@@ -1058,17 +1065,14 @@ const whatNowLinkStyle: React.CSSProperties = {
 
 type ToolkitTab = 'summary' | 'email' | 'rejection' | 'negotiation';
 
-function PostInterviewToolkit({
-  role, sessionXp, totalXp, levelInfo, nextLevel, questionScores, onPracticeAgain, sessionKey,
+export function PostInterviewToolkit({
+  role, sessionXp, levelInfo, questionScores, onPracticeAgain,
 }: {
   role: InterviewRole;
   sessionXp: number;
-  totalXp: number;
   levelInfo: ReturnType<typeof getLevelFromXp>;
-  nextLevel: { title: string; xpRequired: number; emoji: string; level: number };
   questionScores: Array<{ text: string; score: number | null }>;
   onPracticeAgain: () => void;
-  sessionKey: string;
 }) {
   const [tab, setTab] = React.useState<ToolkitTab>('summary');
   const [copied, setCopied] = React.useState<string | null>(null);
@@ -1080,8 +1084,9 @@ function PostInterviewToolkit({
     });
   }
 
-  const avgScore = questionScores.length
-    ? Math.round(questionScores.reduce((s, q) => s + (q.score ?? 0), 0) / questionScores.length)
+  const scores = questionScores.flatMap(q => q.score === null ? [] : [q.score]);
+  const avgScore = scores.length
+    ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length)
     : null;
 
   const weakQuestions = questionScores.filter(q => q.score !== null && q.score < 70);
@@ -1134,23 +1139,12 @@ I'm very open to discussing the full package — I want to find something that w
     <div style={{ maxWidth: '680px', margin: '0 auto', padding: '3rem 1.5rem 6rem' }}>
       {/* Header */}
       <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-        <div style={{ fontSize: '2.5rem', marginBottom: '0.75rem' }}>🎉</div>
-        <h1 style={{ fontFamily: "'Lora', serif", fontSize: '1.7rem', fontWeight: 700, color: 'var(--brown-dark)', marginBottom: '0.4rem' }}>
-          Session Complete
+        <h1 style={{ fontFamily: "'Lora', serif", fontSize: '1.7rem', fontWeight: 700, color: 'var(--ink)', marginBottom: '0.4rem' }}>
+          Session review
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem' }}>
-          +<strong style={{ color: 'var(--terracotta)' }}>{sessionXp} XP</strong> earned · {levelInfo.current.emoji} {levelInfo.current.title}
+          Review your practice feedback for {role.title}. These scores do not predict hiring decisions.
         </p>
-        {levelInfo.next && (
-          <div style={{ maxWidth: '300px', margin: '0.75rem auto 0' }}>
-            <div style={{ background: 'var(--parchment)', borderRadius: '99px', height: '6px', overflow: 'hidden' }}>
-              <div style={{ height: '100%', borderRadius: '99px', background: 'var(--terracotta)', width: `${levelInfo.progress}%`, transition: 'width 0.8s ease' }} />
-            </div>
-            <p style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '0.35rem' }}>
-              {totalXp} / {nextLevel.xpRequired} XP to {levelInfo.next.title}
-            </p>
-          </div>
-        )}
       </div>
 
       {/* Toolkit tabs */}
@@ -1159,7 +1153,7 @@ I'm very open to discussing the full package — I want to find something that w
         <div style={{ display: 'flex', borderBottom: '1px solid var(--parchment)', overflowX: 'auto' }}>
           {TABS.map(t => (
             <button key={t.id} onClick={() => setTab(t.id)}
-              style={{ flex: 1, minWidth: '80px', padding: '0.75rem 0.5rem', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.78rem', fontWeight: 600, whiteSpace: 'nowrap', background: tab === t.id ? 'var(--warm-white)' : 'var(--cream)', color: tab === t.id ? 'var(--terracotta)' : 'var(--text-muted)', borderBottom: tab === t.id ? '2px solid var(--terracotta)' : '2px solid transparent', transition: 'all 0.15s' }}>
+              style={{ flex: 1, minWidth: '80px', padding: '0.75rem 0.5rem', border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: '0.78rem', fontWeight: 600, whiteSpace: 'nowrap', background: tab === t.id ? 'var(--warm-white)' : 'var(--cream)', color: tab === t.id ? 'var(--jade)' : 'var(--text-muted)', borderBottom: tab === t.id ? '2px solid var(--jade)' : '2px solid transparent', transition: 'all 0.15s' }}>
               {t.emoji} {t.label}
             </button>
           ))}
@@ -1177,15 +1171,15 @@ I'm very open to discussing the full package — I want to find something that w
                 <div style={{ display: 'flex', gap: '1rem', marginBottom: '1.25rem', flexWrap: 'wrap' }}>
                   <div style={{ flex: 1, minWidth: '120px', background: 'var(--cream)', borderRadius: '10px', padding: '0.9rem', textAlign: 'center' }}>
                     <div style={{ fontSize: '1.6rem', fontWeight: 700, color: avgScore >= 75 ? 'var(--jade)' : avgScore >= 60 ? 'var(--gold)' : 'var(--vermilion)' }}>{avgScore}</div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Avg score /100</div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Practice average /100</div>
                   </div>
                   <div style={{ flex: 1, minWidth: '120px', background: 'var(--cream)', borderRadius: '10px', padding: '0.9rem', textAlign: 'center' }}>
-                    <div style={{ fontSize: '1.6rem', fontWeight: 700, color: 'var(--terracotta)' }}>+{sessionXp}</div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>XP earned</div>
+                    <div style={{ fontSize: '1.6rem', fontWeight: 700, color: 'var(--jade)' }}>{scores.length}/{questionScores.length}</div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Answers scored</div>
                   </div>
                   <div style={{ flex: 1, minWidth: '120px', background: 'var(--cream)', borderRadius: '10px', padding: '0.9rem', textAlign: 'center' }}>
-                    <div style={{ fontSize: '1.6rem', fontWeight: 700, color: 'var(--brown-dark)' }}>{questionScores.filter(q => (q.score ?? 0) >= 75).length}/{questionScores.length}</div>
-                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Strong answers</div>
+                    <div style={{ fontSize: '1.6rem', fontWeight: 700, color: 'var(--ink)' }}>{scores.filter(score => score >= 75).length}/{scores.length}</div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>Scores of 75 or more</div>
                   </div>
                 </div>
               )}
@@ -1199,7 +1193,7 @@ I'm very open to discussing the full package — I want to find something that w
                       <div key={i} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.55rem 0.75rem', background: 'var(--cream)', borderRadius: '8px' }}>
                         <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)', flexShrink: 0, width: '20px' }}>Q{i + 1}</span>
                         <span style={{ flex: 1, fontSize: '0.82rem', color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{q.text}</span>
-                        <span style={{ fontSize: '0.82rem', fontWeight: 700, color, flexShrink: 0 }}>{s !== null ? `${s}/100` : 'MCQ'}</span>
+                        <span style={{ fontSize: '0.82rem', fontWeight: 700, color, flexShrink: 0 }}>{s !== null ? `${s}/100` : 'Unscored'}</span>
                       </div>
                     );
                   })}
@@ -1207,7 +1201,7 @@ I'm very open to discussing the full package — I want to find something that w
               )}
 
               {weakQuestions.length > 0 && (
-                <div style={{ background: 'rgba(200,138,20,0.08)', border: '1px solid rgba(200,138,20,0.3)', borderRadius: '10px', padding: '0.9rem 1rem' }}>
+                <div style={{ background: 'color-mix(in srgb, var(--gold) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--gold) 30%, transparent)', borderRadius: '10px', padding: '0.9rem 1rem' }}>
                   <p style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--gold)', marginBottom: '0.5rem' }}>Revisit these questions</p>
                   {weakQuestions.map((q, i) => (
                     <p key={i} style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.5 }}>• {q.text}</p>
@@ -1221,14 +1215,14 @@ I'm very open to discussing the full package — I want to find something that w
                   <a
                     href={`/api/interview/share-card?role=${encodeURIComponent(role.title)}&score=${avgScore}&xp=${sessionXp}&level=${levelInfo.current.level}&levelTitle=${encodeURIComponent(levelInfo.current.title)}`}
                     download={`gradland-${role.id}-${avgScore}.png`}
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.45rem 0.95rem', background: 'var(--terracotta)', color: 'white', borderRadius: '99px', fontSize: '0.82rem', fontWeight: 600, textDecoration: 'none' }}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.45rem 0.95rem', background: 'var(--ink)', color: 'var(--cream)', borderRadius: '99px', fontSize: '0.82rem', fontWeight: 600, textDecoration: 'none' }}
                   >
                     ⬇ Download card
                   </a>
                   <a
                     href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(`${process.env.NEXT_PUBLIC_APP_URL ?? 'https://gradland.au'}/interview-prep/${role.id}`)}`}
                     target="_blank" rel="noopener noreferrer"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.45rem 0.95rem', background: '#0077b5', color: 'white', borderRadius: '99px', fontSize: '0.82rem', fontWeight: 600, textDecoration: 'none' }}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', padding: '0.45rem 0.95rem', background: 'var(--ink)', color: 'var(--cream)', borderRadius: '99px', fontSize: '0.82rem', fontWeight: 600, textDecoration: 'none' }}
                   >
                     Share on LinkedIn
                   </a>
@@ -1248,17 +1242,17 @@ I'm very open to discussing the full package — I want to find something that w
                   {followUpEmailTemplate}
                 </pre>
                 <button onClick={() => copyToClipboard(followUpEmailTemplate, 'email')}
-                  style={{ position: 'absolute', top: '0.6rem', right: '0.6rem', background: copied === 'email' ? 'var(--jade)' : 'var(--warm-white)', color: copied === 'email' ? 'white' : 'var(--text-muted)', border: '1px solid var(--parchment)', borderRadius: '6px', padding: '0.3rem 0.7rem', fontSize: '0.72rem', cursor: 'pointer', fontFamily: 'inherit' }}>
+                  style={{ position: 'absolute', top: '0.6rem', right: '0.6rem', background: copied === 'email' ? 'var(--jade)' : 'var(--warm-white)', color: copied === 'email' ? 'var(--cream)' : 'var(--text-muted)', border: '1px solid var(--parchment)', borderRadius: '6px', padding: '0.3rem 0.7rem', fontSize: '0.72rem', cursor: 'pointer', fontFamily: 'inherit' }}>
                   {copied === 'email' ? '✓ Copied' : 'Copy'}
                 </button>
               </div>
-              <div style={{ background: 'rgba(30,122,82,0.06)', border: '1px solid rgba(30,122,82,0.25)', borderRadius: '8px', padding: '0.75rem 1rem' }}>
+              <div style={{ background: 'var(--tint)', border: '1px solid color-mix(in srgb, var(--jade) 25%, transparent)', borderRadius: '8px', padding: '0.75rem 1rem' }}>
                 <p style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--jade)', marginBottom: '0.4rem' }}>AU etiquette tips</p>
                 <p style={{ fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
                   • Send within 24h — next day is fine, same evening is eager but acceptable<br/>
                   • Connect on LinkedIn with a personalised note referencing the interview<br/>
                   • If you don't hear back within their stated timeline, one polite follow-up is fine<br/>
-                  • Avoid being overly formal — Australian workplaces are relatively casual
+                  • Match the tone of the messages you received from the team
                 </p>
               </div>
             </div>
@@ -1267,10 +1261,10 @@ I'm very open to discussing the full package — I want to find something that w
           {/* ── Rejection handling tab ── */}
           {tab === 'rejection' && (
             <div>
-              <div style={{ background: 'rgba(30,122,82,0.06)', border: '1px solid rgba(30,122,82,0.2)', borderRadius: '10px', padding: '0.9rem 1rem', marginBottom: '1.25rem' }}>
-                <p style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--jade)', marginBottom: '0.3rem' }}>The numbers are normal</p>
+              <div style={{ background: 'var(--tint)', border: '1px solid color-mix(in srgb, var(--jade) 20%, transparent)', borderRadius: '10px', padding: '0.9rem 1rem', marginBottom: '1.25rem' }}>
+                <p style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--jade)', marginBottom: '0.3rem' }}>Keep a personal record</p>
                 <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-                  Australian IT grads typically apply to <strong>40–60 roles</strong> before landing their first offer. International graduates often need <strong>20–30% more applications</strong> due to visa considerations. Every rejection is data, not a verdict.
+                  Note the role, the questions you found hard, and whether you asked for feedback. A rejection is one employer&rsquo;s decision on that application, not a verdict on your whole search.
                 </p>
               </div>
 
@@ -1280,7 +1274,7 @@ I'm very open to discussing the full package — I want to find something that w
                   {feedbackRequestTemplate}
                 </pre>
                 <button onClick={() => copyToClipboard(feedbackRequestTemplate, 'rejection')}
-                  style={{ position: 'absolute', top: '0.6rem', right: '0.6rem', background: copied === 'rejection' ? 'var(--jade)' : 'var(--warm-white)', color: copied === 'rejection' ? 'white' : 'var(--text-muted)', border: '1px solid var(--parchment)', borderRadius: '6px', padding: '0.3rem 0.7rem', fontSize: '0.72rem', cursor: 'pointer', fontFamily: 'inherit' }}>
+                  style={{ position: 'absolute', top: '0.6rem', right: '0.6rem', background: copied === 'rejection' ? 'var(--jade)' : 'var(--warm-white)', color: copied === 'rejection' ? 'var(--cream)' : 'var(--text-muted)', border: '1px solid var(--parchment)', borderRadius: '6px', padding: '0.3rem 0.7rem', fontSize: '0.72rem', cursor: 'pointer', fontFamily: 'inherit' }}>
                   {copied === 'rejection' ? '✓ Copied' : 'Copy'}
                 </button>
               </div>
@@ -1288,10 +1282,10 @@ I'm very open to discussing the full package — I want to find something that w
               <p style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '0.6rem' }}>After rejection: what to do</p>
               {[
                 { step: '1', text: 'Wait 24h before responding to a rejection — reply too fast and it reads as desperation' },
-                { step: '2', text: 'Send the feedback request email — about 30% of AU companies will respond with useful detail' },
+                { step: '2', text: 'If you want feedback, send the optional request below. Some employers reply; many do not.' },
                 { step: '3', text: 'Note which questions you struggled with and add them to your practice list' },
                 { step: '4', text: 'You can reapply to most AU companies after 6–12 months — not all close the door permanently' },
-                { step: '5', text: 'Keep the hiring manager on LinkedIn — future roles at the same company are common' },
+                { step: '5', text: 'Ask whether you can stay in touch about future roles' },
               ].map(item => (
                 <div key={item.step} style={{ display: 'flex', gap: '0.75rem', marginBottom: '0.55rem', alignItems: 'flex-start' }}>
                   <span style={{ width: '22px', height: '22px', borderRadius: '50%', background: 'var(--parchment)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', flexShrink: 0 }}>{item.step}</span>
@@ -1304,32 +1298,22 @@ I'm very open to discussing the full package — I want to find something that w
           {/* ── Negotiation tab ── */}
           {tab === 'negotiation' && (
             <div>
-              <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', padding: '0.9rem 1rem', background: 'rgba(200,138,20,0.07)', border: '1px solid rgba(200,138,20,0.25)', borderRadius: '10px' }}>
+              <div style={{ display: 'flex', gap: '0.75rem', marginBottom: '1.25rem', padding: '0.9rem 1rem', background: 'color-mix(in srgb, var(--gold) 7%, transparent)', border: '1px solid color-mix(in srgb, var(--gold) 25%, transparent)', borderRadius: '10px' }}>
                 <div>
-                  <p style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--gold)', marginBottom: '0.3rem' }}>AU salary benchmark for {role.title}</p>
-                  <p style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--brown-dark)', marginBottom: '0.2rem' }}>{role.salaryRange} base</p>
-                  <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>+ {formatSuperRate()} superannuation on top · quoted exclusive of super</p>
+                  <p style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--gold)', marginBottom: '0.3rem' }}>Know your number first</p>
+                  <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', lineHeight: 1.6, margin: 0 }}>
+                    Find two or three current ads for {role.title} roles in your city that show pay. Check whether each figure includes super ({formatSuperRate()}).{' '}
+                    <Link href="/au-insights?tab=salary" style={{ color: 'var(--jade)' }}>Compare your offer</Link>
+                  </p>
                 </div>
               </div>
 
-              <p style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '0.75rem' }}>What's negotiable in Australia</p>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))', gap: '0.5rem', marginBottom: '1.25rem' }}>
-                {[
-                  { item: 'Base salary', yes: true },
-                  { item: `Superannuation (${formatSuperRate()})`, yes: false },
-                  { item: 'WFH / flexible hours', yes: true },
-                  { item: 'Learning & conf budget', yes: true },
-                  { item: 'Extra annual leave', yes: true },
-                  { item: 'Visa sponsorship', yes: true },
-                  { item: 'Start date', yes: true },
-                  { item: 'Title / seniority', yes: true },
-                ].map(n => (
-                  <div key={n.item} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.45rem 0.65rem', background: 'var(--cream)', borderRadius: '7px' }}>
-                    <span style={{ fontSize: '0.8rem', color: n.yes ? 'var(--jade)' : 'var(--terracotta)' }}>{n.yes ? '✓' : '✗'}</span>
-                    <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>{n.item}</span>
-                  </div>
-                ))}
-              </div>
+              <p style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '0.75rem' }}>Questions for the employer</p>
+              <ul style={{ color: 'var(--text-secondary)', lineHeight: 1.6, marginBottom: '1rem' }}>
+                <li>What is included in the base salary and the total package?</li>
+                <li>Can we discuss the start date, working arrangements and learning budget?</li>
+                <li>What work rights do you require for this role and for how long?</li>
+              </ul>
 
               <p style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.07em', marginBottom: '0.6rem' }}>Negotiation script</p>
               <div style={{ position: 'relative', marginBottom: '1rem' }}>
@@ -1337,7 +1321,7 @@ I'm very open to discussing the full package — I want to find something that w
                   {negotiationScript}
                 </pre>
                 <button onClick={() => copyToClipboard(negotiationScript, 'negotiation')}
-                  style={{ position: 'absolute', top: '0.6rem', right: '0.6rem', background: copied === 'negotiation' ? 'var(--jade)' : 'var(--warm-white)', color: copied === 'negotiation' ? 'white' : 'var(--text-muted)', border: '1px solid var(--parchment)', borderRadius: '6px', padding: '0.3rem 0.7rem', fontSize: '0.72rem', cursor: 'pointer', fontFamily: 'inherit' }}>
+                  style={{ position: 'absolute', top: '0.6rem', right: '0.6rem', background: copied === 'negotiation' ? 'var(--jade)' : 'var(--warm-white)', color: copied === 'negotiation' ? 'var(--cream)' : 'var(--text-muted)', border: '1px solid var(--parchment)', borderRadius: '6px', padding: '0.3rem 0.7rem', fontSize: '0.72rem', cursor: 'pointer', fontFamily: 'inherit' }}>
                   {copied === 'negotiation' ? '✓ Copied' : 'Copy'}
                 </button>
               </div>
@@ -1352,13 +1336,13 @@ I'm very open to discussing the full package — I want to find something that w
       {/* Actions */}
       <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
         <button onClick={onPracticeAgain}
-          style={{ background: 'var(--terracotta)', color: 'white', padding: '0.6rem 1.4rem', borderRadius: '99px', border: 'none', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600, fontFamily: 'inherit' }}>
+          style={{ background: 'var(--ink)', color: 'var(--cream)', padding: '0.6rem 1.4rem', borderRadius: '99px', border: 'none', cursor: 'pointer', fontSize: '0.9rem', fontWeight: 600, fontFamily: 'inherit' }}>
           Practice again
         </button>
-        <Link href="/interview-prep" style={{ background: 'var(--parchment)', color: 'var(--brown-dark)', padding: '0.6rem 1.4rem', borderRadius: '99px', textDecoration: 'none', fontSize: '0.9rem', fontWeight: 600 }}>
+        <Link href="/interview-prep" style={{ background: 'var(--parchment)', color: 'var(--ink)', padding: '0.6rem 1.4rem', borderRadius: '99px', textDecoration: 'none', fontSize: '0.9rem', fontWeight: 600 }}>
           Try another role
         </Link>
-        <Link href="/dashboard/resume-analyser" style={{ background: 'var(--parchment)', color: 'var(--brown-dark)', padding: '0.6rem 1.4rem', borderRadius: '99px', textDecoration: 'none', fontSize: '0.9rem', fontWeight: 600 }}>
+        <Link href="/dashboard/resume-analyser" style={{ background: 'var(--parchment)', color: 'var(--ink)', padding: '0.6rem 1.4rem', borderRadius: '99px', textDecoration: 'none', fontSize: '0.9rem', fontWeight: 600 }}>
           Analyse resume →
         </Link>
       </div>

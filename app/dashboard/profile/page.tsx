@@ -4,6 +4,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
+import ManageSubscriptionRow from '@/components/ManageSubscriptionRow';
 import ReadinessScore from '@/components/ReadinessScore';
 import { supabase } from '@/lib/supabase';
 
@@ -26,6 +27,11 @@ type NetworkProfile = {
   hired_company: string | null;
   hired_skills:  string[];
   hired_message: string | null;
+  show_visa?: boolean;
+  help_intent?: string;
+  willing_answer?: boolean;
+  willing_review_work?: boolean;
+  willing_help_job?: boolean;
 };
 
 const VISA_OPTIONS = [
@@ -40,7 +46,7 @@ const VISA_OPTIONS = [
 const CITY_OPTIONS = ['Sydney', 'Melbourne', 'Brisbane', 'Perth', 'Adelaide', 'Canberra', 'Other'];
 
 export default function ProfilePage() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, reopenOnboarding } = useAuth();
   const router = useRouter();
   const [onboardingRole, setOnboardingRole] = useState<string | null>(null);
   const [memberSince, setMemberSince]       = useState<string>('');
@@ -48,6 +54,8 @@ export default function ProfilePage() {
   // Community network state
   const [networkProfile, setNetworkProfile]   = useState<NetworkProfile | null>(null);
   const [networkLoading, setNetworkLoading]   = useState(true);
+  const [networkLoadError, setNetworkLoadError] = useState(false);
+  const [networkRetry, setNetworkRetry]       = useState(0);
   const [showNetworkForm, setShowNetworkForm] = useState(false);
   const [networkSaving, setNetworkSaving]     = useState(false);
   const [networkError, setNetworkError]       = useState('');
@@ -63,6 +71,11 @@ export default function ProfilePage() {
   const [nHiredCompany, setNHiredCompany] = useState('');
   const [nHiredSkills,  setNHiredSkills]  = useState('');
   const [nHiredMessage, setNHiredMessage] = useState('');
+  const [nShowVisa, setNShowVisa] = useState(false);
+  const [nHelpIntent, setNHelpIntent] = useState('open');
+  const [nWillingAnswer, setNWillingAnswer] = useState(true);
+  const [nWillingReview, setNWillingReview] = useState(false);
+  const [nWillingHelpJob, setNWillingHelpJob] = useState(false);
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -93,15 +106,24 @@ export default function ProfilePage() {
 
   useEffect(() => {
     if (!user) return;
+    let active = true;
+    setNetworkLoading(true);
+    setNetworkLoadError(false);
     fetch('/api/network/profile')
-      .then(r => r.ok ? r.json() : null)
+      .then(async r => {
+        if (r.status === 404) return null;
+        if (!r.ok) throw new Error('load failed');
+        return r.json() as Promise<NetworkProfile | null>;
+      })
       .then((data: NetworkProfile | null) => {
+        if (!active) return;
         setNetworkProfile(data);
         if (data) populateForm(data);
       })
-      .catch(() => {})
-      .finally(() => setNetworkLoading(false));
-  }, [user]);
+      .catch(() => { if (active) setNetworkLoadError(true); })
+      .finally(() => { if (active) setNetworkLoading(false); });
+    return () => { active = false; };
+  }, [user, networkRetry]);
 
   function populateForm(p: NetworkProfile) {
     setNRole(p.role_title);
@@ -112,6 +134,11 @@ export default function ProfilePage() {
     setNHiredCompany(p.hired_company ?? '');
     setNHiredSkills((p.hired_skills ?? []).join(', '));
     setNHiredMessage(p.hired_message ?? '');
+    setNShowVisa(p.show_visa === true);
+    setNHelpIntent(p.help_intent ?? 'open');
+    setNWillingAnswer(p.willing_answer !== false);
+    setNWillingReview(p.willing_review_work === true);
+    setNWillingHelpJob(p.willing_help_job === true);
   }
 
   async function handleSaveNetwork(e: React.FormEvent) {
@@ -146,6 +173,11 @@ export default function ProfilePage() {
           hired_company: nIsHired ? nHiredCompany.trim().slice(0, 100) || null : null,
           hired_skills:  nIsHired ? hired_skills : [],
           hired_message: nIsHired ? nHiredMessage.trim().slice(0, 280) || null : null,
+          show_visa: nShowVisa,
+          help_intent: nHelpIntent,
+          willing_answer: nWillingAnswer,
+          willing_review_work: nWillingReview,
+          willing_help_job: nWillingHelpJob,
         }),
       });
       if (!res.ok) throw new Error('save failed');
@@ -160,15 +192,18 @@ export default function ProfilePage() {
   }
 
   async function handleLeaveNetwork() {
+    setNetworkError('');
     setNetworkSaving(true);
     try {
-      await fetch('/api/network/profile', { method: 'DELETE' });
+      const res = await fetch('/api/network/profile', { method: 'DELETE' });
+      if (!res.ok) throw new Error('delete failed');
       setNetworkProfile(null);
       setShowNetworkForm(false);
       setNRole(''); setNVisa('485'); setNSkills(''); setNCity('Sydney');
       setNIsHired(false); setNHiredCompany(''); setNHiredSkills(''); setNHiredMessage('');
+      setNShowVisa(false); setNHelpIntent('open'); setNWillingAnswer(true); setNWillingReview(false); setNWillingHelpJob(false);
     } catch {
-      // silently ignore — profile still visible until next load
+      setNetworkError('Could not leave the network. Please try again.');
     } finally {
       setNetworkSaving(false);
     }
@@ -226,7 +261,16 @@ export default function ProfilePage() {
 
         <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--parchment)', display: 'flex', gap: '1.5rem', flexWrap: 'wrap' }}>
           <Stat label="Member since" value={memberSince || '—'} />
-          <Stat label="Auth provider" value={user.app_metadata?.provider === 'google' ? 'Google' : 'Email'} />
+          <Stat
+            label="Auth provider"
+            value={
+              user.app_metadata?.provider === 'github'
+                ? 'GitHub'
+                : user.app_metadata?.provider === 'google'
+                  ? 'Google'
+                  : 'Email'
+            }
+          />
         </div>
       </div>
 
@@ -253,17 +297,29 @@ export default function ProfilePage() {
           )}
         </div>
         <p style={{ fontSize: '0.85rem', color: 'var(--text-muted)', margin: '0 0 1rem' }}>
-          Share your role, visa, skills, and city anonymously so other seekers can find you — no name, no email.
+          Share your role, skills, and city anonymously so other seekers can find you — no name, no email. Visa type stays hidden unless you opt in.
         </p>
 
         {networkLoading ? (
           <div style={{ height: 36, background: 'var(--parchment)', borderRadius: 8, opacity: 0.45 }} />
 
+        ) : networkLoadError ? (
+          <div role="alert" style={{ fontSize: '0.85rem', color: 'var(--vermilion)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.75rem', flexWrap: 'wrap' }}>
+            <span>Could not load your network profile.</span>
+            <button
+              type="button"
+              onClick={() => setNetworkRetry(n => n + 1)}
+              style={{ padding: '0.35rem 0.8rem', borderRadius: '8px', border: '1px solid var(--vermilion)', background: 'var(--warm-white)', color: 'var(--vermilion)', fontSize: '0.82rem', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
+            >
+              Try again
+            </button>
+          </div>
+
         ) : networkProfile && !showNetworkForm ? (
           <>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '0.45rem 1.5rem', marginBottom: '0.9rem' }}>
               <NetworkChip label="Role"   value={networkProfile.role_title} />
-              <NetworkChip label="Visa"   value={networkProfile.visa_type.toUpperCase()} />
+              <NetworkChip label="Visa"   value={networkProfile.show_visa ? networkProfile.visa_type.toUpperCase() : 'Hidden'} />
               <NetworkChip label="City"   value={networkProfile.city} />
               <NetworkChip
                 label="Skills"
@@ -282,9 +338,12 @@ export default function ProfilePage() {
                 )}
               </div>
             )}
+            {networkError && (
+              <p role="alert" style={{ fontSize: '0.83rem', color: 'var(--vermilion)', margin: '0 0 0.75rem' }}>{networkError}</p>
+            )}
             <div style={{ display: 'flex', gap: '0.55rem' }}>
               <button
-                onClick={() => { populateForm(networkProfile); setShowNetworkForm(true); }}
+                onClick={() => { populateForm(networkProfile); setNetworkError(''); setShowNetworkForm(true); }}
                 style={{ padding: '0.45rem 0.9rem', borderRadius: '8px', border: '1.5px solid var(--parchment)', background: 'var(--warm-white)', color: 'var(--text-primary)', fontSize: '0.85rem', cursor: 'pointer', fontFamily: 'inherit' }}
               >
                 Edit
@@ -353,6 +412,36 @@ export default function ProfilePage() {
               </div>
             </div>
 
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer' }}>
+              <input type="checkbox" checked={nShowVisa} onChange={e => setNShowVisa(e.target.checked)} />
+              <span style={{ fontSize: '0.88rem' }}>Show my visa type on the network</span>
+            </label>
+
+            <div>
+              <label htmlFor="np-help" style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: '0.3rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Help intent
+              </label>
+              <select id="np-help" className="search-select" value={nHelpIntent} onChange={e => setNHelpIntent(e.target.value)} style={{ width: '100%' }}>
+                <option value="open">Open to a conversation</option>
+                <option value="ask_role">Happy to answer role questions</option>
+                <option value="practice">Happy to practise interviews</option>
+                <option value="portfolio">Happy to look at a project</option>
+                <option value="offer_help">Offering career help</option>
+              </select>
+            </div>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <input type="checkbox" checked={nWillingAnswer} onChange={e => setNWillingAnswer(e.target.checked)} />
+              <span>Willing to answer a question</span>
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <input type="checkbox" checked={nWillingReview} onChange={e => setNWillingReview(e.target.checked)} />
+              <span>Willing to look at a project</span>
+            </label>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+              <input type="checkbox" checked={nWillingHelpJob} onChange={e => setNWillingHelpJob(e.target.checked)} />
+              <span>May help with a specific advertised role</span>
+            </label>
+
             <div>
               <label htmlFor="np-skills" style={{ fontSize: '0.78rem', color: 'var(--text-muted)', display: 'block', marginBottom: '0.3rem', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
                 Skills <span style={{ textTransform: 'none', fontStyle: 'italic' }}>(comma-separated)</span>
@@ -386,11 +475,11 @@ export default function ProfilePage() {
                   style={{ width: 16, height: 16, cursor: 'pointer', accentColor: 'var(--gold)' }}
                 />
                 <span style={{ fontSize: '0.88rem', fontWeight: 600, color: 'var(--text-primary)' }}>
-                  I got hired — post a referral card
+                  I got hired — offer career help
                 </span>
               </label>
               <p style={{ fontSize: '0.78rem', color: 'var(--text-muted)', margin: '0.4rem 0 0 1.6rem' }}>
-                Help others by appearing on the Referral Board. Your employer and message are shown; your identity stays anonymous.
+                Appear as someone who may answer a question or look at a project. A shared skill is not a referral. Your identity stays anonymous.
               </p>
 
               {nIsHired && (
@@ -478,8 +567,20 @@ export default function ProfilePage() {
           Account
         </h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-          <ActionRow href="/onboarding" label="Update career goal & role" />
-          <ActionRow href="/pricing" label="Manage subscription" />
+          <button
+            type="button"
+            onClick={reopenOnboarding}
+            style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              padding: '0.6rem 0', border: 'none', borderBottom: '1px solid var(--parchment)',
+              background: 'transparent', color: 'var(--text-primary)', fontSize: '0.9rem',
+              cursor: 'pointer', fontFamily: 'inherit', width: '100%', textAlign: 'left',
+            }}
+          >
+            Update career goal &amp; role
+            <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>→</span>
+          </button>
+          <ManageSubscriptionRow />
           <ActionRow href="/dashboard/account/delete" label="Delete account" />
         </div>
       </div>

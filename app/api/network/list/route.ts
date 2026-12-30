@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
 
   let query = sb
     .from('anonymous_profiles')
-    .select('id, role_title, visa_type, skills, city, created_at')
+    .select('id, role_title, visa_type:public_visa_type, skills, city, created_at, show_visa, help_intent, willing_answer, willing_review_work, willing_help_job')
     .order('updated_at', { ascending: false })
     .limit(200);
 
@@ -30,7 +30,7 @@ export async function GET(req: NextRequest) {
     query = query.eq('city', city);
   }
   if (visa && (VALID_VISAS as readonly string[]).includes(visa)) {
-    query = query.eq('visa_type', visa);
+    query = query.eq('public_visa_type', visa);
   }
   if (role) {
     query = query.ilike('role_title', `%${escapeLikeNeedle(role)}%`);
@@ -39,7 +39,27 @@ export async function GET(req: NextRequest) {
   const { data, error } = await query;
 
   if (error) {
-    return NextResponse.json({ error: 'Failed to load profiles' }, { status: 500 });
+    let fallback = sb
+      .from('anonymous_profiles')
+      .select('id, role_title, skills, city, created_at')
+      .order('updated_at', { ascending: false })
+      .limit(200);
+    if (city && (VALID_CITIES as readonly string[]).includes(city)) {
+      fallback = fallback.eq('city', city);
+    }
+    if (role) {
+      fallback = fallback.ilike('role_title', `%${escapeLikeNeedle(role)}%`);
+    }
+    const retry = await fallback;
+    if (retry.error) {
+      return NextResponse.json({ error: 'Failed to load profiles' }, { status: 500 });
+    }
+    const hiddenVisa = (retry.data ?? []).map(row => ({
+      ...row,
+      visa_type: null,
+      show_visa: false,
+    }));
+    return NextResponse.json(hiddenVisa);
   }
 
   return NextResponse.json(data ?? []);

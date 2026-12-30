@@ -1,4 +1,6 @@
+import { ANALYTICS_OPT_IN, CONSENT_COOKIE } from '@/lib/analytics-consent';
 import type { Metadata, Viewport } from 'next';
+import { FEED, SHARE_IMAGE } from '@/lib/seo';
 import { Space_Grotesk, Lora, Caveat } from 'next/font/google';
 import { cookies } from 'next/headers';
 import './globals.css';
@@ -45,34 +47,31 @@ export const viewport: Viewport = {
   // with `env(safe-area-inset-*)` in components that sit at screen edges.
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#fdf5e4' },
-    { media: '(prefers-color-scheme: dark)',  color: '#07050f' },
+    { media: '(prefers-color-scheme: light)', color: '#fffaf0' },
+    { media: '(prefers-color-scheme: dark)',  color: '#102928' },
   ],
 };
 
+const HOME_TITLE = 'Australian IT Jobs by Work Rights, and Market Data · Gradland';
+const HOME_DESCRIPTION = 'For international students and 485, 482 and PR applicants in IT. Browse Australian IT jobs by the work rights each ad states, and read market figures with their sources.';
+
 export const metadata: Metadata = {
   metadataBase: new URL(BASE_URL),
-  title: { default: 'Gradland — Career tools for international IT grads', template: '%s · Gradland' },
-  description: 'Resume analyser, AI interview prep, visa tracker, salary checker, and learning paths — built for international IT graduates in Australia.',
-  alternates: {
-    types: {
-      'application/rss+xml': [
-        { url: '/feed.xml', title: 'Gradland — RSS Feed' },
-      ],
-    },
-  },
+  title: { default: HOME_TITLE, template: '%s · Gradland' },
+  description: HOME_DESCRIPTION,
+  alternates: { types: FEED },
   openGraph: {
-    title: 'Gradland — Career tools for international IT grads in Australia',
-    description: 'Resume analyser, AI interview prep, visa tracker, salary checker, and learning paths — built for international IT graduates in Australia.',
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
     type: 'website',
     url: BASE_URL,
-    images: [{ url: '/opengraph-image.png', width: 1200, height: 630, alt: 'Gradland' }],
+    images: [SHARE_IMAGE],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Gradland — Career tools for international IT grads in Australia',
-    description: 'Resume analyser, AI interview prep, visa tracker, salary checker, and learning paths.',
-    images: ['/opengraph-image.png'],
+    title: HOME_TITLE,
+    description: HOME_DESCRIPTION,
+    images: [SHARE_IMAGE.url],
   },
   robots: { index: true, follow: true },
   appleWebApp: {
@@ -85,11 +84,12 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const cookieStore = await cookies();
-  const analyticsConsented = cookieStore.get('cookies-consent')?.value === 'accepted';
+  const analyticsConsented = cookieStore.get(CONSENT_COOKIE)?.value === ANALYTICS_OPT_IN;
 
   return (
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       data-theme="light"
       suppressHydrationWarning
       className={`${spaceGrotesk.variable} ${lora.variable} ${caveat.variable}`}
@@ -104,8 +104,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <LangProvider>
           <a href="#main-content" className="skip-to-content">Skip to content</a>
           <Analytics initialConsent={analyticsConsented} />
-          <CookieConsent />
           <Header />
+          <CookieConsent />
           <Breadcrumb />
           <main id="main-content" style={{ minHeight: '70vh' }}>
             {children}

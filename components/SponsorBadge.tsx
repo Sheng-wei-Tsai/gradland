@@ -20,20 +20,8 @@ export default function SponsorBadge({ signal }: Props) {
   if (!signal) return null;
   return (
     <span
+      className="tag tag-positive"
       title="Known visa sponsor, or the listing mentions sponsorship (482 / SID). Not a guarantee for this role: confirm with the employer before applying."
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        gap: '0.25em',
-        padding: '0.18rem 0.55rem',
-        borderRadius: '99px',
-        fontSize: '0.72rem',
-        fontWeight: 700,
-        color: 'var(--jade)',
-        background: 'rgba(30,122,82,0.08)',
-        border: '1px solid rgba(30,122,82,0.3)',
-        lineHeight: 1.4,
-      }}
     >
       <span aria-hidden="true">✓</span>
       Likely sponsor

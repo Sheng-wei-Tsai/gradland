@@ -1,3 +1,5 @@
+import { Postcard } from '@/components/SectionIntro';
+import ReadingTools from '@/components/ReadingTools';
 import { getAllCareerEdge, getCareerEdgeBySlug } from '@/lib/posts';
 import { notFound } from 'next/navigation';
 import { MDXRemote } from 'next-mdx-remote/rsc';
@@ -19,6 +21,8 @@ const mdxOptions = {
 };
 
 const PILLAR_META: Record<string, { label: string; color: string; bg: string; border: string }> = {
+  'job-applications':     { label: 'Resumes and Applications', color: 'var(--jade)',     bg: 'var(--tint)',           border: 'var(--jade)' },
+  'job-market':           { label: 'Job Market',            color: 'var(--jade)',          bg: 'var(--tint)',           border: 'var(--jade)' },
   'ai-screening':         { label: 'AI Screening Defence',  color: 'var(--vermilion)',     bg: 'rgba(192,40,28,0.08)',  border: 'rgba(192,40,28,0.25)' },
   'fluency-without-debt': { label: 'AI Fluency',            color: 'var(--jade)',          bg: 'rgba(30,122,82,0.08)',  border: 'rgba(30,122,82,0.25)' },
   'eval-driven-projects': { label: 'Eval-Driven Projects',  color: 'var(--gold)',          bg: 'rgba(200,138,20,0.08)', border: 'rgba(200,138,20,0.25)' },
@@ -31,7 +35,7 @@ const TOOL_LABELS: Record<string, string> = {
   '/dashboard/resume-analyser': 'Resume Analyser',
   '/interview-prep': 'Interview Prep',
   '/learn':          'Learning Paths',
-  '/au-insights':    'AU Insights',
+  '/au-insights':    'Australian IT market',
   '/jobs':           'Job Search',
   '/dashboard':      'Dashboard',
 };
@@ -73,7 +77,7 @@ export default async function CareerEdgePostPage({ params }: { params: Promise<{
 
   return (
     <div style={{ maxWidth: '720px', margin: '0 auto', padding: '0 1.5rem' }}>
-      <div style={{ paddingTop: '3rem', paddingBottom: '1.5rem' }}>
+      <div style={{ paddingTop: '1.5rem', paddingBottom: '1rem' }}>
         <Link href="/posts/career-edge" style={{
           fontSize: '0.88rem', color: 'var(--text-muted)', textDecoration: 'none',
           display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginBottom: '2rem',
@@ -107,7 +111,7 @@ export default async function CareerEdgePostPage({ params }: { params: Promise<{
           </div>
         )}
 
-        <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>{post.coverEmoji}</div>
+        <div className="story-art"><Postcard scene="hills" /></div>
 
         <h1 className="animate-fade-up" style={{
           fontFamily: "'Lora', serif",
@@ -129,6 +133,7 @@ export default async function CareerEdgePostPage({ params }: { params: Promise<{
         </div>
       </div>
 
+      <ReadingTools />
       <article className="prose animate-fade-up delay-2" style={{ paddingBottom: '2rem' }}>
         <MDXRemote source={post.content} {...(mdxOptions as object)} />
       </article>

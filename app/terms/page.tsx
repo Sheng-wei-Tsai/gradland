@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title:       'Terms of Service — Gradland',
+  title:       'Terms of Service',
   description: 'Service terms, acceptable-use policy, subscription, refund and dispute resolution rules for the Gradland career platform.',
   alternates:  { canonical: '/terms' },
 };

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  assessRepo, rankByStarsPerDay, recentlyFeaturedRepos, extractQuickStart, factsLine, repoFacts, clipToSentence, fenceFor, mdxSafe,
+  assessRepo, rankByStarsPerDay, recentlyFeaturedRepos, extractQuickStart, factsLine, repoFacts, clipToSentence, workflowMarkdown,
   type GithubRepo,
 } from '@/scripts/lib/githot-select';
 
@@ -133,34 +133,14 @@ describe('blocklist precision', () => {
   });
 });
 
-describe('fenceFor', () => {
-  it('uses three backticks for ordinary code', () => {
-    expect(fenceFor('npm i -g acme')).toBe('```');
-  });
-
-  it('uses a longer fence when the code itself contains backtick fences (review finding)', () => {
-    const code = 'cat > README.md <<EOF\n```js\nconsole.log(1)\n```\nEOF';
-    expect(fenceFor(code)).toBe('````');
-    expect(fenceFor('x ````` y')).toBe('``````');
-  });
+it('does not end a clipped portfolio suggestion at an abbreviation', () => {
+  expect(clipToSentence('Build a tool. Test inputs (e.g. empty folders and files).', 40)).toBe('Build a tool.');
 });
 
-describe('mdxSafe', () => {
-  it('escapes characters MDX would parse as JSX or expressions (2026-12-17 page returned HTTP 500 on "(<6 ms")', () => {
-    expect(mdxSafe('a credible benchmark story (<6 ms capture)')).toBe('a credible benchmark story (&lt;6 ms capture)');
-    expect(mdxSafe('config like {"a": 1}')).toBe('config like &#123;"a": 1&#125;');
-  });
-
-  it('leaves inline code untouched, where MDX does not parse', () => {
-    expect(mdxSafe('run `if (a < b) { go() }` then <3')).toBe('run `if (a < b) { go() }` then &lt;3');
-  });
-
-  it('leaves double-backtick code spans untouched too (review finding on #859)', () => {
-    expect(mdxSafe('use ``a < b`` and `x` then <3')).toBe('use ``a < b`` and `x` then &lt;3');
-    expect(mdxSafe('``const { a } = b``')).toBe('``const { a } = b``');
-  });
-
-  it('leaves characters the writer already escaped with a backslash alone', () => {
-    expect(mdxSafe('fewer than \\<3 rivals')).toBe('fewer than \\<3 rivals');
-  });
+it('renders a complete workflow and rejects broken diagrams', () => {
+  expect(workflowMarkdown(['A file', 'Edit', 'Compare'])).toBe(
+    '> 1. **Start with** A file\n> 2. **Try** Edit\n> 3. **Check** Compare');
+  for (const bad of [null, [], ['A', 'B'], ['A', '  ', 'C'], ['A', 'B\n# heading', 'C']]) {
+    expect(workflowMarkdown(bad)).toBe('');
+  }
 });

@@ -234,101 +234,133 @@ export default function LearnIBMPage() {
   const [guideError,   setGuideError]   = useState('');
   const [questions,   setQuestions]   = useState<QuizQuestion[]>([]);
   const [quizLoading, setQuizLoading] = useState(false);
-  const sessionRef = useRef<Video | null>(null);
+  const [videoError, setVideoError] = useState(false);
+  const [progressError, setProgressError] = useState('');
+  const [quizError, setQuizError] = useState('');
+  const sessionRef = useRef(0);
 
   useEffect(() => {
-    loadVideos();
+    const controller = new AbortController();
+    loadVideos(undefined, controller.signal);
     fetch('/api/learn/progress?channel=ibm')
-      .then(r => r.json())
+      .then(r => {
+        if (!r.ok) throw new Error();
+        return r.json();
+      })
       .then(d => {
         const map: Record<string, Progress> = {};
         (d.progress ?? []).forEach((p: Progress) => { map[p.video_id] = p; });
-        setProgress(map);
+        if (!controller.signal.aborted) setProgress(prev => ({ ...map, ...prev }));
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!controller.signal.aborted) setProgressError('Saved progress is unavailable. You can still study.');
+      });
+    return () => { controller.abort(); sessionRef.current++; };
   }, []);
 
-  const loadVideos = async (pageToken?: string) => {
+  const loadVideos = async (pageToken?: string, signal?: AbortSignal) => {
     setLoading(true);
-    const url = `/api/learn/videos${pageToken ? `?pageToken=${pageToken}` : ''}`;
-    const res = await fetch(url);
-    const data = await res.json();
-    setVideos(prev => pageToken ? [...prev, ...(data.videos ?? [])] : (data.videos ?? []));
-    setNextToken(data.nextPageToken ?? null);
-    setLoading(false);
+    setVideoError(false);
+    try {
+      const query = pageToken ? `?pageToken=${encodeURIComponent(pageToken)}` : '';
+      const res = await fetch(`/api/learn/videos${query}`, { signal });
+      if (!res.ok) throw new Error();
+      const data = await res.json();
+      if (!Array.isArray(data.videos)) throw new Error();
+      if (signal?.aborted) return;
+      setVideos(prev => pageToken ? [...prev, ...data.videos] : data.videos);
+      setNextToken(data.nextPageToken ?? null);
+    } catch {
+      if (!signal?.aborted) setVideoError(true);
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
   };
 
   const openVideo = async (video: Video) => {
+    const session = ++sessionRef.current;
     setSelected(video);
-    sessionRef.current = video;
     setGuide(null);
     setGuideError('');
     setGuideLoading(true);
+    setQuizLoading(false);
+    setQuizError('');
     setTab('guide');
     setQuestions([]);
-
-    // Stream analysis — Gemini reads the video URL directly
-    const res = await fetch('/api/learn/analyse', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ videoId: video.id, videoTitle: video.title }),
-    });
-
-    if (!res.ok) { setGuideError('Analysis failed.'); setGuideLoading(false); return; }
-
-    // Collect streamed text
-    const reader = res.body!.getReader();
-    const decoder = new TextDecoder();
-    let accumulated = '';
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      accumulated += decoder.decode(value, { stream: true });
+    try {
+      const res = await fetch('/api/learn/analyse', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ videoId: video.id, videoTitle: video.title }),
+      });
+      if (!res.ok) throw new Error();
+      // Both cached JSON and streamed guides may contain a provider error.
+      const match = (await res.text()).match(/\{[\s\S]*\}/);
+      if (!match) throw new Error();
+      const data: StudyGuide = JSON.parse(match[0]);
+      if (typeof data.summary !== 'string' || !Array.isArray(data.keyConcepts)
+        || !Array.isArray(data.coreInsights)) throw new Error();
+      if (session === sessionRef.current) setGuide(data);
+    } catch {
+      if (session === sessionRef.current) setGuideError('Could not load the study guide.');
+    } finally {
+      if (session === sessionRef.current) setGuideLoading(false);
     }
-
-    const match = accumulated.match(/\{[\s\S]*\}/);
-    if (match) {
-      try {
-        setGuide(JSON.parse(match[0]));
-      } catch { setGuideError('Could not parse study guide.'); }
-    } else {
-      setGuideError('Study guide generation failed.');
-    }
-    setGuideLoading(false);
   };
 
   const loadQuiz = async () => {
-    if (!guide || !selected) return;
+    if (!guide || !selected || quizLoading) return;
+    const session = sessionRef.current;
     setQuizLoading(true);
+    setQuizError('');
     setTab('quiz');
-    const res = await fetch('/api/learn/quiz', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ videoId: selected.id, videoTitle: selected.title, studyGuide: guide }),
-    });
-    const data = await res.json();
-    setQuestions(data.questions ?? []);
-    setQuizLoading(false);
+    try {
+      const res = await fetch('/api/learn/quiz', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ videoId: selected.id, videoTitle: selected.title, studyGuide: guide }),
+      });
+      if (!res.ok) throw new Error();
+      const { questions: items } = await res.json();
+      if (!Array.isArray(items) || !items.length || !items.every((item: QuizQuestion) =>
+        typeof item.q === 'string' && Array.isArray(item.options) && item.options.length >= 2 &&
+        Number.isInteger(item.answer) && item.answer >= 0 && item.answer < item.options.length
+      )) throw new Error();
+      if (session === sessionRef.current) setQuestions(items);
+    } catch {
+      if (session === sessionRef.current) setQuizError('Could not load the quiz.');
+    } finally {
+      if (session === sessionRef.current) setQuizLoading(false);
+    }
   };
 
   const onQuizComplete = async (score: number) => {
     if (!selected) return;
-    setProgress(prev => ({
-      ...prev,
-      [selected.id]: { ...(prev[selected.id] ?? { video_id: selected.id, completed: false }), quiz_score: score, quiz_taken: true },
-    }));
-    await fetch('/api/learn/progress', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ videoId: selected.id, videoTitle: selected.title, quizScore: score, completed: score >= 60 }),
-    }).catch(() => {});
+    setProgressError('');
+    try {
+      const res = await fetch('/api/learn/progress', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ videoId: selected.id, videoTitle: selected.title, quizScore: score, completed: score >= 60 }),
+      });
+      if (!res.ok) {
+        setProgressError(res.status === 401 ? 'Sign in to save quiz scores.' : 'Your score could not be saved.');
+        return;
+      }
+      setProgress(prev => ({
+        ...prev,
+        [selected.id]: { video_id: selected.id, completed: score >= 60, quiz_score: score, quiz_taken: true },
+      }));
+    } catch {
+      setProgressError('Your score could not be saved.');
+    }
   };
 
   /* ── Video session view ── */
   if (selected) {
     return (
       <div style={{ maxWidth: '860px', margin: '0 auto', padding: '2rem 1.5rem 5rem' }}>
-        <button onClick={() => setSelected(null)} style={{
+        <button onClick={() => { sessionRef.current++; setSelected(null); }} style={{
           background: 'none', border: 'none', color: 'var(--terracotta)',
           cursor: 'pointer', fontSize: '0.88rem', marginBottom: '1.5rem', padding: 0,
         }}>
@@ -338,7 +370,7 @@ export default function LearnIBMPage() {
         <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: '2rem' }}>
           {/* Video embed */}
           <div style={{ position: 'relative', paddingBottom: '56.25%', borderRadius: '12px', overflow: 'hidden', background: '#000' }}>
-            <iframe
+            <iframe title={selected.title}
               src={`https://www.youtube.com/embed/${selected.id}`}
               style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 'none' }}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -351,10 +383,11 @@ export default function LearnIBMPage() {
               {selected.title}
             </h2>
 
+            {progressError && <p role="alert">{progressError}</p>}
             {/* Tabs */}
             <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.5rem', borderBottom: '2px solid var(--parchment)', paddingBottom: '0.1rem' }}>
               {(['guide', 'quiz'] as const).map(t => (
-                <button key={t} onClick={() => { if (t === 'quiz' && questions.length === 0) loadQuiz(); else setTab(t); }}
+                <button key={t} disabled={t === 'quiz' && (!guide || quizLoading)} onClick={() => { if (t === 'quiz' && questions.length === 0) loadQuiz(); else setTab(t); }}
                   style={{
                     padding: '0.45rem 1rem', border: 'none', background: 'none', cursor: 'pointer',
                     fontSize: '0.88rem', fontWeight: tab === t ? 700 : 400,
@@ -374,7 +407,7 @@ export default function LearnIBMPage() {
                   Analysing video with Gemini…
                 </div>
               ) : guideError ? (
-                <p style={{ color: 'var(--vermilion)', fontSize: '0.88rem' }}>{guideError}</p>
+                <p role="alert">{guideError} <button onClick={() => openVideo(selected)}>Retry guide</button></p>
               ) : guide ? (
                 <StudyGuideView guide={guide} />
               ) : null
@@ -383,6 +416,8 @@ export default function LearnIBMPage() {
             {tab === 'quiz' && (
               quizLoading ? (
                 <div style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>Generating quiz…</div>
+              ) : quizError ? (
+                <p role="alert">{quizError} <button onClick={loadQuiz}>Retry quiz</button></p>
               ) : questions.length > 0 ? (
                 <Quiz questions={questions} onComplete={onQuizComplete} />
               ) : null
@@ -406,11 +441,14 @@ export default function LearnIBMPage() {
           Learn with IBM 🎥
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: '0.95rem', lineHeight: 1.7, maxWidth: '52ch' }}>
-          Pick a video → get a Claude-generated study guide → take the quiz.
+          Pick a video → get a personalised study guide → take the quiz.
           Cloud, AI, DevOps, and distributed systems explained clearly.
         </p>
       </section>
 
+      {progressError && <p role="alert">{progressError}</p>}
+      {videoError && <p role="alert">Could not load videos. Please try again.</p>}
+      {!loading && !videoError && !videos.length && <p role="status">No videos available yet.</p>}
       {loading && videos.length === 0 ? (
         <div style={{ color: 'var(--text-muted)', padding: '3rem 0', textAlign: 'center' }}>Loading videos…</div>
       ) : (
@@ -448,12 +486,12 @@ export default function LearnIBMPage() {
             })}
           </div>
 
-          {nextToken && (
+          {(nextToken || videoError) && (
             <div style={{ textAlign: 'center', paddingBottom: '4rem' }}>
-              <button onClick={() => loadVideos(nextToken)} disabled={loading}
+              <button onClick={() => loadVideos(nextToken ?? undefined)} disabled={loading}
                 style={{ background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '99px',
                   padding: '0.55rem 1.5rem', fontSize: '0.88rem', cursor: 'pointer', color: 'var(--brown-dark)' }}>
-                {loading ? 'Loading…' : 'Load more'}
+                {loading ? 'Loading…' : videoError ? 'Retry videos' : 'Load more'}
               </button>
             </div>
           )}

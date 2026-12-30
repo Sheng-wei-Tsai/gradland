@@ -12,9 +12,9 @@
 
 International IT graduates in Australia are isolated. They don't know each other. They don't know who else is looking for a data engineer role in Brisbane with a 485 graduate visa. LinkedIn shows a generic feed, not "people in your exact situation."
 
-The referral channel is the most effective job-finding method in Australian IT. Companies like Atlassian, Canva, and REA fill 40–60% of roles internally before listing on Seek. An international grad with no local network has no access to this channel.
+Through alumni, events or peers, a graduate can ask about the work and application conditions that a job ad does not spell out. Jobs and Skills Australia’s 2025 recruitment spotlight reports that employers use online ads, word of mouth or poaching, and direct approaches. Those figures use different denominators, cover all industries, and do not measure formal referrals or a personal success rate. Internal moves and an external candidate being recommended are different events.
 
-This is the defensive moat. An AI aggregator can copy every other feature. It cannot replicate a real community of people who trust and help each other.
+This is a career-help channel. An AI aggregator can copy other tools. It cannot invent a real conversation.
 
 ---
 
@@ -31,7 +31,7 @@ An opt-in, pseudonymous network where international IT job seekers can:
 
 No real names, no LinkedIn URLs, no profile photos. Users choose a pseudonym (can be their first name or a handle). The following is shown:
 - Role seeking (e.g. "Data Engineer")
-- Visa type (student / graduate / permanent resident)
+- Visa type only if the member opts in
 - Skills (from their learning path progress)
 - City
 - Months actively looking

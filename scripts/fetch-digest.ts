@@ -1,5 +1,6 @@
 import Parser from 'rss-parser';
 import axios from 'axios';
+import { WEEK_DAYS, isWithinDays, isoWeek } from './lib/weekly';
 
 const parser = new Parser();
 
@@ -13,7 +14,7 @@ export interface FeedItem {
 
 // ── Curated high-quality essay & research sources ───────────────
 // Every source here publishes substantive, peer-reviewed, or expert-written content only.
-const ESSAY_FEEDS = [
+const ESSAY_FEEDS: { name: string; url: string; desc: string; linkPrefix?: string }[] = [
   {
     name: 'The Gradient',
     url:  'https://thegradient.pub/rss/',
@@ -25,9 +26,12 @@ const ESSAY_FEEDS = [
     desc: 'Sebastian Raschka — deep ML research breakdowns',
   },
   {
+    // Anthropic publishes no RSS feed. This MIT-licensed community feed is rebuilt from
+    // anthropic.com/research, so only links back to that site are accepted.
     name: 'Anthropic Research',
-    url:  'https://www.anthropic.com/rss.xml',
+    url:  'https://raw.githubusercontent.com/Olshansk/rss-feeds/main/feeds/feed_anthropic_research.xml',
     desc: 'Original safety and capability research from Anthropic',
+    linkPrefix: 'https://www.anthropic.com/',
   },
   {
     name: 'Google DeepMind',
@@ -53,24 +57,28 @@ const ESSAY_FEEDS = [
 
 // ── Hugging Face Daily Papers ───────────────────────────────────
 // Community-upvoted papers — trending = worth reading
-async function fetchHFPapers(): Promise<FeedItem[]> {
-  try {
-    const { data } = await axios.get('https://huggingface.co/api/daily_papers', {
-      params: { limit: 8 },
-      timeout: 10000,
-    });
+interface HFPaper {
+  paper: { title: string; id: string; summary: string; submittedOnDailyAt: string; upvotes: number };
+}
 
-    return (data as Array<{
-      paper: { title: string; id: string; summary: string; publishedAt: string };
-      upvotes: number;
-    }>)
-      .filter(d => d.upvotes >= 10)   // only papers with real community interest
+async function fetchHFPapers(now: Date): Promise<FeedItem[]> {
+  try {
+    // The past 7 days touch two ISO weeks unless today is Sunday.
+    const weeks = [...new Set([isoWeek(new Date(now.getTime() - (WEEK_DAYS - 1) * 86_400_000)), isoWeek(now)])];
+    const pages = await Promise.all(weeks.map(week =>
+      axios.get<HFPaper[]>('https://huggingface.co/api/daily_papers', { params: { week, limit: 100 }, timeout: 15000 })));
+
+    return pages.flatMap(p => p.data)
+      .filter(d => d.paper.upvotes >= 10)   // only papers with real community interest
+      .filter(d => isWithinDays(d.paper.submittedOnDailyAt, WEEK_DAYS, now))
+      .sort((a, b) => b.paper.upvotes - a.paper.upvotes)
+      .slice(0, 8)
       .map(d => ({
         source:    'Hugging Face Papers',
         title:     d.paper.title,
         link:      `https://huggingface.co/papers/${d.paper.id}`,
         summary:   d.paper.summary,
-        published: d.paper.publishedAt,
+        published: d.paper.submittedOnDailyAt,
       }));
   } catch (err) {
     console.warn('⚠️  Could not fetch HF daily papers:', (err as Error).message);
@@ -78,43 +86,22 @@ async function fetchHFPapers(): Promise<FeedItem[]> {
   }
 }
 
-// ── Papers With Code — trending (sorted by GitHub stars) ────────
-async function fetchPapersWithCode(): Promise<FeedItem[]> {
-  try {
-    const { data } = await axios.get('https://paperswithcode.com/api/v1/papers/', {
-      params: { ordering: '-github_stars', items_per_page: 6 },
-      timeout: 10000,
-    });
-
-    return (data.results as Array<{
-      title: string; url_abs: string; abstract: string;
-      published: string; github_stars: number;
-    }>)
-      .filter(p => p.github_stars >= 50)  // must have real traction
-      .map(p => ({
-        source:    'Papers With Code',
-        title:     p.title,
-        link:      p.url_abs,
-        summary:   p.abstract ?? '',
-        published: p.published ?? new Date().toISOString(),
-      }));
-  } catch (err) {
-    console.warn('⚠️  Could not fetch Papers With Code:', (err as Error).message);
-    return [];
-  }
-}
-
 // ── RSS feed fetcher ─────────────────────────────────────────────
-async function fetchRSS(name: string, url: string, max = 4): Promise<FeedItem[]> {
+async function fetchRSS({ name, url, linkPrefix = '' }: (typeof ESSAY_FEEDS)[number], now: Date, max = 6): Promise<FeedItem[]> {
   try {
-    const feed = await parser.parseURL(url);
-    return feed.items.slice(0, max).map(item => ({
-      source:    name,
-      title:     item.title ?? 'Untitled',
-      link:      item.link ?? '',
-      summary:   item.contentSnippet ?? item.content ?? '',
-      published: item.pubDate ?? item.isoDate ?? new Date().toISOString(),
-    }));
+    // deepmind.google sometimes sends gzip that nobody asked for. axios unpacks it; parser.parseURL doesn't.
+    const { data } = await axios.get<string>(url, { responseType: 'text', timeout: 20000 });
+    const feed = await parser.parseString(data);
+    return feed.items
+      .map(item => ({
+        source:    name,
+        title:     item.title ?? 'Untitled',
+        link:      item.link ?? '',
+        summary:   item.contentSnippet ?? item.content ?? '',
+        published: item.isoDate ?? item.pubDate ?? '',
+      }))
+      .filter(item => item.link.startsWith(linkPrefix) && isWithinDays(item.published, WEEK_DAYS, now))
+      .slice(0, max);
   } catch (err) {
     console.warn(`⚠️  Could not fetch ${name}:`, (err as Error).message);
     return [];
@@ -123,12 +110,13 @@ async function fetchRSS(name: string, url: string, max = 4): Promise<FeedItem[]>
 
 // ── Hacker News — top trending stories (Algolia API) ────────────
 // High points + high comments = the tech community is genuinely discussing it.
-async function fetchHackerNews(): Promise<FeedItem[]> {
+async function fetchHackerNews(now: Date): Promise<FeedItem[]> {
   try {
+    const weekAgo = Math.floor(now.getTime() / 1000) - WEEK_DAYS * 86_400;
     const { data } = await axios.get('https://hn.algolia.com/api/v1/search', {
       params: {
         tags:           'story',
-        numericFilters: 'points>150,num_comments>30',
+        numericFilters: `points>150,num_comments>30,created_at_i>${weekAgo}`,
         hitsPerPage:    10,
       },
       timeout: 10000,
@@ -157,17 +145,18 @@ async function fetchHackerNews(): Promise<FeedItem[]> {
 }
 
 // ── Main export ──────────────────────────────────────────────────
-export async function fetchAll(): Promise<FeedItem[]> {
+/** Everything the sources published in the past 7 days. */
+export async function fetchAll(now = new Date()): Promise<FeedItem[]> {
   console.log('🔍 Fetching high-quality AI sources...\n');
 
-  const [rssResults, hfPapers, pwcPapers, hnStories] = await Promise.all([
-    Promise.all(ESSAY_FEEDS.map(f => fetchRSS(f.name, f.url))),
-    fetchHFPapers(),
-    fetchPapersWithCode(),
-    fetchHackerNews(),
+  const [rssResults, hfPapers, hnStories] = await Promise.all([
+    Promise.all(ESSAY_FEEDS.map(f => fetchRSS(f, now))),
+    fetchHFPapers(now),
+    fetchHackerNews(now),
   ]);
 
-  const all = [...rssResults.flat(), ...hfPapers, ...pwcPapers, ...hnStories];
-  console.log(`✅ Fetched ${all.length} items from ${ESSAY_FEEDS.length + 3} sources`);
+  const all = [...rssResults.flat(), ...hfPapers, ...hnStories]
+    .filter(item => isWithinDays(item.published, WEEK_DAYS, now));
+  console.log(`✅ Fetched ${all.length} items from ${ESSAY_FEEDS.length + 2} sources`);
   return all;
 }

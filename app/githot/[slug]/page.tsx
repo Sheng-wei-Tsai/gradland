@@ -1,21 +1,21 @@
+import { Postcard } from '@/components/SectionIntro';
+import ReadingTools from '@/components/ReadingTools';
 import { getAllGithot, getGithotBySlug } from '@/lib/posts';
+import { githotVideoHrefToStreamUrl } from '@/lib/githot-video-paths';
 import { notFound } from 'next/navigation';
-import { MDXRemote } from 'next-mdx-remote/rsc';
+import GeneratedMarkdown from '@/components/GeneratedMarkdown';
 import { format } from 'date-fns';
 import Link from 'next/link';
 import { Metadata } from 'next';
+import type { ComponentProps } from 'react';
 import rehypePrettyCode from 'rehype-pretty-code';
 
-const mdxOptions = {
-  mdxOptions: {
-    rehypePlugins: [
-      [rehypePrettyCode, {
-        theme: { dark: 'github-dark-dimmed', light: 'github-light' },
-        keepBackground: false,
-      }],
-    ],
-  },
-};
+const rehypePlugins: ComponentProps<typeof GeneratedMarkdown>['rehypePlugins'] = [
+  [rehypePrettyCode, {
+    theme: { dark: 'github-dark-dimmed', light: 'github-light' },
+    keepBackground: false,
+  }],
+];
 
 export async function generateStaticParams() {
   return getAllGithot().map(p => ({ slug: p.slug }));
@@ -34,7 +34,7 @@ export default async function GithotPostPage({ params }: { params: Promise<{ slu
 
   return (
     <div style={{ maxWidth: '720px', margin: '0 auto', padding: '0 1.5rem' }}>
-      <div style={{ paddingTop: '3rem', paddingBottom: '1.5rem' }}>
+      <div style={{ paddingTop: '1.5rem', paddingBottom: '1rem' }}>
         <Link href="/githot" style={{
           fontSize: '0.88rem', color: 'var(--text-muted)', textDecoration: 'none',
           display: 'inline-flex', alignItems: 'center', gap: '0.3rem', marginBottom: '2rem',
@@ -42,7 +42,7 @@ export default async function GithotPostPage({ params }: { params: Promise<{ slu
           ← GitHub Hot
         </Link>
 
-        <div style={{ fontSize: '3rem', marginBottom: '1rem' }}>{post.coverEmoji}</div>
+        <div className="story-art"><Postcard scene="hills" /></div>
 
         <h1 className="animate-fade-up" style={{
           fontFamily: "'Lora', serif",
@@ -65,8 +65,31 @@ export default async function GithotPostPage({ params }: { params: Promise<{ slu
         </div>
       </div>
 
-      <article className="prose animate-fade-up delay-2" style={{ paddingBottom: '5rem' }}>
-        <MDXRemote source={post.content} {...(mdxOptions as object)} />
+      <ReadingTools />
+      <article className="prose githot-issue animate-fade-up delay-2" style={{ paddingBottom: '5rem' }}>
+        <GeneratedMarkdown
+          source={post.content}
+          rehypePlugins={rehypePlugins}
+          components={{
+            a: ({ href, children, ...props }) => {
+              const link = <a {...props} href={href}>{children}</a>;
+              // Only embed dated, first-party recordings via the controlled streaming route.
+              // Keep archive links (e.g. /githot/invoice-lookup.mp4) and external links intact.
+              const streamUrl = href ? githotVideoHrefToStreamUrl(href) : null;
+              if (!streamUrl) return link;
+              return (
+                <>
+                  <video
+                    controls playsInline preload="metadata" src={streamUrl}
+                    aria-label={typeof children === 'string' ? children : 'GitHot walkthrough'}
+                    style={{ display: 'block', width: '100%', maxWidth: 'min(405px, 45svh)', borderRadius: '12px', margin: '0 auto 0.5rem' }}
+                  />
+                  <a {...props} href={streamUrl}>{children}</a>
+                </>
+              );
+            },
+          }}
+        />
       </article>
 
       <div style={{

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { AU_FACTS, CSIT, SSIT, SUPER_GUARANTEE, audLabel, expiredFacts, financialYearLabel, formatSuperRate, longDate } from '@/lib/au-facts';
+import { AU_FACTS, AU_RULES, CHARGE_482, CHARGE_485, CSIT, ONSHORE_CHARGE, SSIT, SUPER_GUARANTEE, audLabel, expiredFacts, financialYearLabel, formatSuperRate, longDate } from '@/lib/au-facts';
 
 describe('AU facts — 2026–27 values', () => {
   // Home Affairs "Salary requirements to nominate a worker": nominations lodged
@@ -21,8 +21,20 @@ describe('AU facts — 2026–27 values', () => {
     expect(formatSuperRate()).toBe('12%');
   });
 
-  it('every fact names an official source and the date it was checked', () => {
-    for (const fact of AU_FACTS) {
+  // Migration Regulations 1994, compilation 296 (16 December 2026), Schedule 1.
+  it('485 and 482 charges match items 1229(2)(a)(iv) and 1240(2)(a)(iii)', () => {
+    expect([CHARGE_485.value, CHARGE_485.adult, CHARGE_485.child]).toEqual([5_750, 2_875, 1_450]);
+    expect([CHARGE_482.value, CHARGE_482.adult, CHARGE_482.child]).toEqual([4_015, 4_015, 1_005]);
+  });
+
+  // F2026L01607, applications made on or after 28 November 2026.
+  it('the onshore charge is A$1,500 from 28 November 2026', () => {
+    expect(ONSHORE_CHARGE.value).toBe(1_500);
+    expect(ONSHORE_CHARGE.validFrom).toBe('2026-11-28');
+  });
+
+  it('every fact and rule names an official source and the date it was checked', () => {
+    for (const fact of [...AU_FACTS, ...AU_RULES]) {
       expect(fact.source).toMatch(/^https:\/\//);
       expect(fact.verifiedAt).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     }
@@ -53,6 +65,8 @@ describe('expiredFacts', () => {
     const names = expiredFacts(new Date('2027-07-01T12:00:00Z')).map(f => f.name);
     expect(names).toContain('CSIT');
     expect(names).toContain('SSIT');
+    expect(names).toContain('485 application charge');
+    expect(names).toContain('482 mandatory skills assessment list');
   });
 });
 

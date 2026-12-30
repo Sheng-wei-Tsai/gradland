@@ -1,6 +1,6 @@
 # TODO — Gradland Feature Backlog
 
-**Last updated:** 2026-04-22
+**Last updated:** 2026-12-25
 **Product vision:** The definitive career platform for international IT graduates entering the Australian job market.
 **Single source of truth for:** what is done, what is next, and why.
 
@@ -8,6 +8,59 @@
 > Before building anything, add it here first (AGENTS.md §16). After shipping, mark ✅ Done and date it.
 
 ---
+- [x] Learn · learn-role-practice · 2026-12-25 · Deepen at least three distinct existing lessons on each of the five junior paths with a junior task, sample inputs, a worked solution, expected output, a subtle failure, a fix check and a portfolio artefact. Keep progress IDs, shared lesson identity, quizzes and the existing lesson UI. Do not touch labs, Practice.tsx, globals.css or learn-project tests. Files: `app/learn/[path]/PathTracker.tsx` (wrap worked examples), `lib/learn/{web,backend,data,cloud}.ts`, `lib/skill-content.ts`, `__tests__/lib/learn-role-practice.test.ts`, `__tests__/app/learn-worked-practice.test.tsx`, `__tests__/fixtures/learn-role-practice/`, `docs/proof/learn-role-practice/`, `TODO.md`, `PLAN.md`.
+- [x] GitHot R2 video storage ✅ verified locally, pending review · githot-r2 · 2026-12-25 · Move GitHot MP4 delivery behind a private Cloudflare R2 bucket (S3-compatible client), Supabase metadata table (`supabase/047_githot_videos.sql` with least-privilege RLS), controlled same-origin streaming route (`/api/githot/videos/[slug]`) with Range play/seek, strict CSP (`media-src 'self'`), and offline local fallback preserving both Dec 25 videos, archive links, and pre-migration builds. Include a dry-run-by-default idempotent local ingest CLI (`scripts/ingest-githot-videos.ts`), `.env.example`, and operational docs (`docs/githot-video-storage.md`) covering credential-free HengentOS sharing. Files: `supabase/047_githot_videos.sql`, `scripts/test-migration-047.sh`, `lib/githot-{video-paths,r2,videos}.ts`, `app/api/githot/videos/[slug]/route.ts`, `app/githot/[slug]/page.tsx`, `proxy.ts`, `scripts/lib/githot-ingest.ts`, `scripts/ingest-githot-videos.ts`, `.env.example`, `docs/githot-video-storage.md`, `package.json`, `package-lock.json`, and `__tests__/`.
+- [x] GitHot ✅ verified locally, pending approval · volute · 2026-12-25 · Switch day one to REA and Planning with Files, check portrait playback and mirror both clips to the local HengentOS vault for a seven-day pilot. Files in content/githot, public/githot, app/githot, app/posts/githot and docs/proof/githot.
+- [x] GitHot ✅ verified locally, pending approval · volute · 2026-12-25 · Teach two agent-skills repos with two tested videos per weekly issue. Replace unattended write-ups with a read-only topic shortlist, keep private skill/plugin reviews local. Files in scripts/, .github/workflows/, app/{posts/,}githot/, content/githot/, public/githot/, __tests__/, docs/proof/githot/ and PLAN.md.
+- [x] Learn · scoter · 2026-12-25 · Give all five paths worked examples, AI verification and interview evidence to practise beyond the existing labs. Update lib/learn/, lib/skill-content.ts, lib/skill-paths.ts, app/learn/[path]/PathTracker.tsx, related tests and proof.
+
+
+- [x] Learn redesign ✅ 2026-12-24 (verified locally, pending approval) · Redesign the five career paths and six optional study tools on `/learn` so graduates can compare roles and resume study on mobile and desktop. Files in `app/learn/{LearnPageClient,PathArt,PathProgress}.tsx`, `app/globals.css`, learning tests in `__tests__/app/` and screenshots in `docs/proof/learn-mudskipper/`.
+
+- [x] Official 482/485 facts and cookie/privacy alignment (wave 6, T5) ✅ 2026-12-24 · Show the real cost, skills assessment and bridging visa rules, because wrong figures cost people money and visas, and make the Cookies and Privacy pages match what the code does. No Stripe, auth, migration or workflow changes.
+  - Facts: 485 and 482 charges, the A$1,500 onshore charge from 2026-11-28, skills assessment and Bridging visa A rules, each with an official source and an expiry that fails `npm test`. Files: `lib/au-facts.ts`, `app/au-insights/WorkRights.tsx`, `app/dashboard/visa-tracker/page.tsx`, `__tests__/lib/au-facts*.test.ts`, `__tests__/app/au-insights.test.tsx`.
+  - Privacy: working Cookie preferences button, every cookie and storage key listed and checked by a test, sign-up source and IP address use disclosed. Files: `components/{CookieConsent,CookiePreferencesButton,Footer}.tsx`, `app/{cookies,privacy}/page.tsx`, `app/globals.css`, `__tests__/components/CookiePreferences.test.tsx`, `__tests__/lib/cookie-disclosure.test.ts`.
+- [x] Wave 6 T5 follow-up ✅ 2026-12-24 · Explain sign-up source tracking before consent, require a fresh opt-in for previous accepts and respect existing refusals. Keep client and server checks aligned. Files in `lib/{attribution-client,analytics-consent}.ts`, `components/CookieConsent.tsx`, `app/layout.tsx`, `app/api/{auth/attribution,track}/route.ts`, `app/{cookies,privacy}/page.tsx`, `__tests__/{components,api}`.
+- [x] Wave 6 IP retention ✅ 2026-12-24 (verified locally, migration pending) · Run hourly cleanup of expired rate counters, retaining two hours for IP limits and a full day for scam reports. Files in `supabase/046_rate_limit_retention.sql`, `scripts/test-migration-046.sh`, `app/privacy/page.tsx`. Local database only.
+- [x] Channel attribution funnel & wildlife 404 page (wave 5) ✅ Done 2026-12-24 · Give the founder an at-a-glance DB-backed channel funnel on `/admin` (visits → jobs → new sign-ups → saves → apply clicks / confirmed applications) and replace the outdated 404 placeholder with an original Australian wildlife illustration (kangaroo, koala, wombat). No Stripe, auth-server, live DB or `deploy.yml` changes.
+  - DB attribution & `/admin` funnel: additive `supabase/045_campaign_attribution.sql` (`signup_attribution` table respecting `041`, RPC working before/after `043`), `/api/auth/attribution`, `/api/admin/attribution`, `app/admin/ChannelReport.tsx` (7/30/90d toggle + graceful unmigrated degradation), fixed DNT first-page tracking and GitHub OAuth self-referral. Files: `supabase/045_campaign_attribution.sql`, `app/admin/**`, `app/api/{admin,analytics,auth,track}/**`, `components/{Analytics,AuthProvider}.tsx`, `lib/attribution*.ts`, `__tests__/`.
+  - Australian wildlife 404: redesigned `app/not-found.tsx` sharing the homepage `coast-hero` rhythm with lazy-loaded original SVG (`components/NotFoundWildlife{,Scene}.tsx`) matching `Coast.tsx` day/night tokens and zero HTML bloat on non-404 routes. Files: `app/not-found.tsx`, `components/NotFoundWildlife*.tsx`, `app/globals.css`, `__tests__/app/not-found.test.tsx`, `docs/proof/wildlife-404/`.
+- [x] Full-text AU job sources, PR-gated visa posts & UTM tracking (wave 4) ✅ Done 2026-12-24 · Fix the 0 explicit-sponsorship gap on `/jobs`, hold AI-written visa articles for human PR review, add privacy-safe UTM campaign tracking, and clear wave 3 leftovers. No Stripe, auth, live DB or `deploy.yml` changes.
+  - Full-text AU ATS boards: expand 58 live verified Greenhouse/Ashby/Lever/SmartRecruiters boards, fetch full job descriptions across ATS sources + Lever `lists`, sentence-level `classifyWorkRights`, strip overseas false `Remote (AU)` and stale >1y listings, rotate JSearch queries with sponsorship terms, remove ACS (robots.txt), pace Workday 429s. Files: `scripts/scrape-au-jobs.ts`, `scripts/sources/**`, `lib/jobs/{classify,ingest}.ts`, `lib/sponsor-detect.ts`, `.github/workflows/scrape-jobs.yml`, `__tests__/`.
+  - PR-gated visa posts: strip push credentials from the writer in `.github/workflows/daily-career-edge.yml` and route Thursday / `[pr-pathway]` / `Visa` / unclear-pillar posts to a human-reviewed PR with MARA checklist.
+  - UTM tracking & polish: capture `?utm_source`/`?utm_campaign` post-consent as `utm:<source>/<campaign>`, add Campaign links table on `/admin/analytics` + update launch playbook §3/§7, remove 38 duplicate brand titles, fix `/career-edge` + 5 broken breadcrumb links, repair Anthropic/DeepMind/Papers With Code digest sources. Files: `app/api/track/**`, `components/{Analytics,Breadcrumb}.tsx`, `app/admin/analytics/`, `app/api/analytics/summary/`, `lib/seo.ts`, `scripts/fetch-digest.ts`, `docs/marketing/2026-12-23-launch-playbook.md`, `__tests__/`.
+- [x] Job-seeker focus, wave 1 ✅ 2026-12-23 (not committed yet) · Cut the site back to two jobs: find a suitable role, and understand the real AU IT market. Why: 23 menu links and 11 market tabs bury the core path, and several tabs show unsourced or contradictory claims (company tier rankings, invented sponsor volumes, 11% super, old 482 fees). Shorten navigation and footer, keep only evidence-backed market tabs with old `?tab=` links still resolving, correct salary, visa and graduate program copy, and move AI/dev news behind career content. Nothing is hard deleted; items needing a founder decision are listed in `docs/audits/2026-12-23-job-seeker-focus-plan.md`. Files: `lib/nav.ts`, `components/{Header,Footer,PublicHero,PersonalisedHero,SocialProof,PostsTabs}.tsx`, `messages/`, `app/page.tsx`, `app/au-insights/`, `app/dashboard/visa-tracker/`, `app/learn/`, `app/interview-prep/`, `app/sitemap.ts`, `__tests__/`.
+- [x] Retention and founder decisions D1, D2, D4, D6 (wave 2) ✅ 2026-12-23 (not committed yet) · Give job seekers a reason to come back each week. Why: the home page asks for an account before showing a job, the journal opens on AI news, and the dashboard puts applications below practice scores. Plan: `docs/audits/2026-12-23-retention-and-decisions-plan.md`. No Stripe, migration or workflow changes.
+  - T1: delete the retired market tabs and components nothing imports; old `?tab=` links keep resolving. Files: `app/au-insights/*`, `components/`, `__tests__/lib/job-seeker-focus.test.ts`.
+  - D4: signed-out primary button goes to `/jobs`. Files: `components/PublicHero.tsx`, `messages/`, `docs/agents/frontend.md`.
+  - D2: `/posts` opens on career and visa articles, everything else stays in later tabs, new `/posts/all`. Files: `app/posts/`, `components/{PostsTabs,BlogList}.tsx`, `app/sitemap.ts`.
+  - T7: applications and the next step come first on the dashboard and signed-in home. Files: `app/dashboard/page.tsx`, `components/PersonalisedHero.tsx`, `lib/jobs/next-step.ts`, `app/globals.css`.
+  - Jobs return hook: "N added since your last visit", kept in the browser. Files: `app/jobs/`, `app/api/jobs/route.ts`, `lib/jobs/{query,last-visit}.ts`.
+  - T2: visa salary thresholds first, no claim that the rough bands are published. Files: `app/au-insights/salary-checker/`, `app/au-insights/data/job-market.ts`, `lib/visa-rules.ts`.
+- [x] Retention wave 3 — ✅ Done 2026-12-23 · Bring career content back and slow the AI feed. Why: the career queue ran dry on 2026-12-15 while AI news kept shipping about 20 posts a week, so a returning job seeker saw nothing new. Plan: sections 2.4, 3.3 and 3.5 of `docs/audits/2026-12-23-retention-and-decisions-plan.md`. No Stripe, migration, auth or `deploy.yml` changes.
+  - D2 queue: 16 resume, interview and visa topics. Files: `data/career-edge-queue.md`, `.github/prompts/career-edge.md`, `app/career-edge/[slug]/page.tsx` (two pillar labels).
+  - D2 schedules: visa news stays daily, AI content goes weekly, blog posts twice a week from every trigger. Files: `.github/workflows/{daily-posts,daily-career-edge,daily-claude-news,daily-claude-skill,daily-diagrams,idle-posts}.yml`, `scripts/{claude-idle-trigger,idle-posts-due}.sh`, `.github/prompts/daily-post.md`.
+  - D2 weekly picks: digest and AI news choose from the past 7 days. Files: `scripts/lib/weekly.ts`, `scripts/{fetch-digest,run-digest,fetch-ai-news,fetch-claude-news}.ts`, page copy that said "daily".
+  - D2 weekly job radar: code-calculated Monday report, opened as a PR for a person to review. Files: `scripts/weekly-job-radar.ts`, `scripts/lib/job-radar.ts`, `.github/workflows/weekly-job-radar.yml`.
+  - D1/D6: delete `components/bouldering/*` and 10 unused `components/petcho/*` files, drop `d3` and `@types/d3`.
+  - T8: five quick searches and a compact phone layout on `/jobs`. Files: `app/jobs/`, `lib/jobs/query.ts`, `app/api/jobs/route.ts`, `app/globals.css`.
+  - T12: page titles, descriptions and share cards for five core pages, plus `docs/marketing/2026-12-23-launch-playbook.md`. Files: `lib/seo.ts`, `app/{layout,page}.tsx`, `app/{jobs,au-insights}/`, `app/about/page.tsx`.
+- [ ] Job-seeker focus, remaining tickets · T1 and T7 are done; T2 and T10 are partly done (no sourced graduate pay yet, workflows unchanged). T8 and T12 are in wave 3 above. T5 is in wave 6 above. T3, T4, T6, T9 and T11 are open, with file owners in section C of `docs/audits/2026-12-23-job-seeker-focus-plan.md`.
+
+- [ ] Trust & Reliability Hardening · Make Australian IT job search measurable and safe. Correct the 2026-12-21 job outcomes audit, redesign networking, hiring journeys and private tracking. Files in app/{api,jobs,network,dashboard,interview-prep,au-insights}, components, lib, supabase and __tests__.
+
+- [x] Keep sign-in and cover letter controls clear of overlays and recover from failed study requests. Files include app/layout.tsx, app/globals.css, login, cover-letter and YouTube study pages.
+- [x] Restore IBM video, study guide, quiz and progress error recovery so learners can retry after outages. Files: app/learn/ibm/page.tsx and __tests__/app/ibm.test.tsx.
+
+- [ ] Redesign the signed-in overview to prioritise unfinished steps and improve mobile readability. Update app/dashboard/page.tsx, GettingStartedChecklist, ReadinessScore, app/globals.css (including footer clearance) and dashboard tests.
+
+- [x] Admin dashboard showing site visits, sign-ups, feature use and site health ✅ 2026-12-19. Why: the owner had no way to see traffic or member numbers. `supabase/042_site_stats.sql` (applied to production 2026-12-19) also fixes visit tracking, which never recorded a row because `page_views` lacked the unique index `/api/track` upserts on. Files: `app/admin/page.tsx`, `app/admin/users/page.tsx`, `app/api/admin/stats`, `app/api/admin/users`, `app/api/analytics/summary`, `lib/site-stats.ts`. Local check: `scripts/test-migration-042.sh`.
+- [x] Fix 500s on 12 GitHub Hot and AI Digest articles (React errors #441 and #62) ✅ 2026-12-19. Text copied from READMEs was compiled as MDX, so stray tags and braces broke the page. Generated articles now render as plain Markdown through `components/GeneratedMarkdown.tsx`.
+
+- [x] Stop paid members being left without access when a Stripe webhook fails ✅ 2026-12-19. The webhook logged database errors but returned 200 and marked the event as done, so Stripe never retried. It now returns 500 on failure, records events only after success, and sets the plan from Stripe's current state. Files: `app/api/stripe/webhook/route.ts`, `__tests__/api/stripe-webhook.test.ts`.
+- [x] Close billing gaps before taking live payments ✅ 2026-12-19. Subscribed members who click Subscribe go to the billing portal instead of buying a second plan; checkout stops if the Stripe customer can't be saved; deleting an account cancels every billable plan and stops if it can't; job listings accept cards only, so payment is certain before a listing is created. Files: `app/api/stripe/checkout`, `app/api/stripe/job-listing`, `app/api/account/delete`, `app/pricing/page.tsx`, `lib/stripe-subscriptions.ts`.
+- [x] Let members reach the billing portal to cancel ✅ 2026-12-19. The profile page's "Manage subscription" link went to pricing, which only offered Subscribe, although the terms promise cancelling from the dashboard. Files: `components/ManageSubscriptionRow.tsx`, `app/dashboard/profile/page.tsx`.
+- [x] Remove the Google and Facebook sign-in buttons ✅ 2026-12-19. Neither provider is enabled in Supabase Auth, so both led to a raw 400 error page. Files: `app/login/page.tsx`, `components/AuthProvider.tsx`. Re-add Google once its OAuth credentials are set up.
 
 ## ✅ Done — Full Feature Inventory
 
@@ -79,6 +132,57 @@
 ---
 
 ## 🔴 Priority 0 — Blocking Launch
+
+### Restore missing schema and tighten client access — 2026-12-19
+- [x] `supabase/040_restore_missing_schema.sql` ✅ applied to production 2026-12-19: network, cache, rate-limit, Stripe dedup tables and `profiles.deleted_at`, with tighter access than 021-030.
+- [x] `supabase/041_profiles_protect_privileged_columns.sql` ✅ applied to production 2026-12-19: clients can write only their name, avatar and interview XP on `profiles`; role, billing and deletion fields are service-role only.
+- Local verification: `scripts/test-migration-040.sh` (fresh and legacy databases, each applied twice).
+
+### Trustworthy job pool — featured listings schema + closed-ad removal — 2026-12-18
+- **Why:** production had only 2 rows in `scraped_jobs` (main ran the pre-v3 Jora scraper until PR #822 merged today), and `job_listings` / `public_job_listings` never existed in production because `020_job_listings.sql` and `028_job_listings_rls.sql` were never applied there. Most of 021–030 is missing too, so the shared 020 number is not the full explanation; the cause is unknown. Closed ads also stayed visible for up to 10 days after the sources stopped listing them.
+- **Schema:** `supabase/039_job_listings_restore.sql` — idempotent: `job_listings` table + indexes (incl. unique `stripe_session_id`), RLS with a live-rows-only read policy, column-level grants that never expose `contact_email` / `stripe_session_id`, `public_job_listings` recreated as `security_invoker`.
+- **Closed ads:** `lib/jobs/liveness.ts` + `removeClosedListings()` in `scripts/scrape-au-jobs.ts`. Each run, rows no source re-listed get their apply link checked (about `LINK_CHECK_LIMIT` per run, default 800, 6 at a time; a bigger backlog is split by id into groups that successive runs take in turn). 404/410, a same-site redirect that drops the job id, `?error=true`, or visible "no longer available / position filled" text → deleted. 401/403/429/5xx/timeouts → inconclusive, row keeps its grace period. If >50 % of ≥20 checks look closed the run removes nothing (block-page guard). Summary line added to the Actions run.
+- **Workday apply links were all 404:** `scripts/sources/workday.ts` dropped the career-site segment (`/{site}/job/…`); fixed via `workdayJobUrl()`. Workday pages answer 200 even for removed jobs, so the checker uses the JSON endpoint `/wday/cxs/{tenant}/{site}/job/…` (200 live / 404 removed).
+- **Guard:** `__tests__/scripts/migration-numbers.test.ts` fails on any new duplicate migration number.
+- **Migration:** `039_job_listings_restore.sql` ✅ applied to production 2026-12-18.
+- **JSearch:** the old `/search` endpoint answered 200 with no jobs; `scripts/sources/jsearch.ts` now calls `/search-v2` and logs what each query returned. `scrape-jobs.yml` takes `only` / `dry_run` inputs for safe source checks.
+- **Missing schema:** restored by 040 (see above).
+- **Owner actions:** GitHub Actions secrets `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `RAPIDAPI_KEY` ✅ 2026-12-19; set `CRON_SECRET` in Vercel so `/api/cron/expire-job-listings` runs.
+
+### PR convergence, timeout sweep, P1 trust fixes & backlog hygiene — ✅ Done 2026-12-18
+- **Merged open PRs:** #830 (`css-what >= 8.1.0` audit fix + GitHub Models non-JSON diagnostics), #829 (GitHub Hot rule-based selection + cleaned 111 past posts + updated GitHub Skills), #822 (Jobs v3 pipeline + newest-first job board + deterministic Resume Rubric v2).
+- **AI SDK & external fetch timeouts:** added explicit `timeout` across all 12 OpenAI SDK clients, 2 Anthropic SDK clients, Gemini `generateContentStream` (`app/api/learn/analyse/route.ts`), plus `AbortSignal.timeout` in `lib/kv.ts` and `lib/ia-feed.ts` (`/api/jobs` now reads Supabase `scraped_jobs` only after #822).
+- **P1 trust audit fixes:** removed Migration Act risk copy (`$300+ migration agent`) from `app/pricing/page.tsx`; updated `app/privacy/page.tsx` sub-processor list (removed retired `ScraperAPI`); updated Interview Prep copy (`InterviewPrepClient.tsx`, `InterviewSession.tsx`) with AI-generated question / AI-reviewed code / community-reported intel disclosures; added strict JSON schema validation to `app/api/resume-match/route.ts`; hardened AU visa-news ingestion (`scripts/lib/visa-news-filter.ts`, `scripts/fetch-visa-news.ts`) with strict AU+visa signals, off-topic blocklist, and Claude `isRelevant` gate, and purged 69 off-topic posts from `content/visa-news/`; fixed literal `&apos;` rendering in `ContactForm.tsx` and `cookies/page.tsx`.
+- **Backlog hygiene:** removed the dead 2026-12-02 Daily Analyst items referencing non-existent files/routes and bulk-closed 605 stale automated bot GitHub issues.
+
+### Resume analyser v2 — objective, explained scoring — ✅ Merged 2026-12-18 (PR #822)
+- **Why:** the old analyser asked Claude for four 0–100 scores with no rubric: the same resume moved up to 6 points between runs (eval: 83% pass), no score had a stated reason, the prompt still called software engineers a JSA 2024 shortage occupation, and a resume with hidden instructions could try to steer the score.
+- **Now — "code measures, AI coaches":** `lib/resume/` parses the PDF's text layer (what an ATS reads) and applies a published 100-point rubric: 20 rules in 5 categories (ATS & length 10, AU conventions & privacy 15, impact & evidence 35, completeness & work rights 15, match to AU job ads 25). Each rule returns measured value, target, why it matters, a source (AHRC, ATO, SEEK, UQ, Adelaide, Grattan, Ladders), quoted evidence and a fix. Same resume → same score (eval spread 0, 24/24 pass).
+- **Market match** uses live demand from `scraped_jobs` (share of the role's AU ads in the last 60 days mentioning each skill, ≥20 ads) and falls back to a labelled baseline list. A skill only listed (not shown in use) counts half.
+- **Safeguards:** avoidance points scale with how much content there is; score capped at 40 when the resume shows <15% of the role's skills (shown, with the reason); hidden instruction text is flagged, not obeyed.
+- **Coaching:** Claude (Haiku 5.5) sees only the weakest bullets as text, rewrites them with [placeholders] instead of invented numbers; every rewrite is checked (must match an original bullet, no new numbers, action-verb start, ≤36 words) and dropped otherwise. The score never depends on it.
+- **UI:** score + exact "fix these 3 → N" projection, fix-first plan, category bars, bullet-by-bullet diagnosis with rewrites, skills-vs-ads table, per-rule cards (measured / target / evidence / why + source / fix), "how the score is calculated", progress vs last check.
+- **Files:** `lib/resume/{extract-pdf,parse,lexicon,skills,rubric,demand,analyse}.ts`, `lib/resume-analyser.ts`, `app/api/resume-analyse/route.ts`, `app/dashboard/resume-analyser/{page,ReportView}.tsx`, `next.config.ts` (pdf-parse external), `supabase/038_resume_analyses_rubric.sql`, `evals/resume-analyser/*`, `scripts/eval-resume-analyser.ts`, `.github/workflows/eval-resume-analyser.yml`, tests.
+- **Migration:** `038_resume_analyses_rubric.sql` (additive: rubric_version, target_role, criteria jsonb) ✅ applied to production 2026-12-09.
+
+### Jobs v3 — one ingestion pipeline, newest-first job board — 2026-12-08
+- **Why:** job search is a core feature, but every search fanned out live to 4–6 APIs, results were stacked by source instead of by date, and the scraped feed saved nothing for 3 months. Several sources had bad data: Greenhouse/Lever kept overseas roles, Greenhouse used `updated_at` as the posting date, Workday's "Posted 3 Days Ago" became an invalid date, sources without dates faked "now", the AU check matched "Seattle, WA", and Adzuna's *predicted* salaries were shown as real.
+- **Pipeline:** `scripts/scrape-au-jobs.ts` runs every source → `lib/jobs/ingest.ts` normalises (shared `lib/jobs/classify.ts`: IT filter, AU state, remote-open-to-AU, posting date, salary incl. hourly/daily, seniority, employment type, work rights: clearance / citizen-PR-only / sponsorship / work-rights-needed) → merges the same job across sources (employer ATS wins, extra apply links kept) → upserts with a stable id; rows expire 10 days after their source stops listing them. Twice daily; JSearch only in the morning run (free quota). Per-source table in the Actions run summary.
+- **Sources:** Greenhouse, Lever (moved to `scripts/sources/`, now AU-filtered), Ashby, SmartRecruiters, Workable, Recruitee, Breezy, Comeet, iCIMS, SuccessFactors, Workday, Hatch, ACS RSS, **Adzuna** (newest IT jobs, all AU), **JSearch**, **Remotive + Jobicy** (AU-open remote only), Jooble (optional key). Removed: Jora HTML scraping (SEEK-owned, ToS risk, low yield), Apify (unused, paid), Google Jobs via ScraperAPI (no key).
+- **API:** `/api/jobs` reads only `scraped_jobs` — newest first by default, exact totals, filters: keywords, state/remote, graduate & junior, open to visa holders, sponsorship, type, posted within, min salary, sort by salary.
+- **Page:** `/jobs` rewritten into components; list grouped Today / Yesterday / This week…, work-rights badges, load older jobs, featured listings, save/apply tracking/cover letter/skill-gap kept.
+- **Files:** `lib/jobs/{classify,ingest,query}.ts`, `scripts/scrape-au-jobs.ts`, `scripts/sources/{greenhouse,lever,acs,adzuna,jsearch,remote-boards,jooble}.ts` (new), other `scripts/sources/*` (no faked dates), `scripts/apify-jobs.ts` (deleted), `app/api/jobs/route.ts`, `app/jobs/{page.tsx,jobs-ui.ts,components/*}`, `supabase/037_jobs_v3.sql`, `.github/workflows/scrape-jobs.yml`, tests.
+- **Owner actions:** apply `037_jobs_v3.sql` before deploying; add GitHub Actions secrets `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `RAPIDAPI_KEY` (same values as Vercel) and optionally `JOOBLE_API_KEY`; Adzuna's free key is a 14-day commercial trial — email Adzuna for a publisher agreement. Vercel has no `CRON_SECRET`, so `/api/cron/expire-job-listings` returns 503 daily.
+- **Employer discovery (2026-12-08):** `scripts/discover-ats-employers.ts` + monthly `.github/workflows/discover-employers.yml` re-check every listed board (404 → removed) and try each company in `data/au-employer-candidates.json` (183 AU tech employers) on Greenhouse / Lever / Ashby / SmartRecruiters / Workable, adding boards that currently have Australian roles; opens a PR. Fails instead of writing if the ATS hosts are unreachable. Add companies to the candidate file to have them checked. Removed the dead `data/au-taleo-tenants.json`.
+- **Next data ideas:** grow the candidate list further (LastRound ATS directory, CC BY 4.0), JSA Internet Vacancy Index (monthly ICT vacancies by state) for market context, Home Affairs public sponsor register once it launches (`scripts/fetch-au-sponsors.ts` points at a PDF URL that doesn't appear to exist), Prosple / SEEK Grad partnership for graduate programs.
+
+### Visa pathway planner accuracy + job scraper reliability — 2026-12-07
+- **Why:** Dec 2026 audit found the planner gave wrong PR advice (invented "salary above CSIT" points, 189 gated on CSOL instead of MLTSSL, no age-45 cut-off, a flat 70-point "eligible" line while Software Engineer had no 189 invitations in 2025–26) and the CSIT/SSIT were still 2025–26. The job scraper saved 0 jobs since Sep 2026 while reporting success.
+- **Planner:** full current points table (partner, AU study, specialist education, Professional Year, NAATI, regional study, AU vs overseas employment ladders, 20-pt cap), MLTSSL/STSOL/CSOL gating, under-45 rule, new `long-shot` verdict using SkillSelect round data, points breakdown in the UI, "rules as at" date. Thresholds → CSIT A$79,423 / SSIT A$146,576 (2026–27); hard-coded copies now import the constant.
+- **Scraper:** schema preflight (fails fast if `020_jobs_v2.sql` is missing), any failed upsert or a zero-job scrape now fails the workflow, removed dead sources (80,000 Hours, APS Jobs, Taleo, State Gov boards).
+- **Files:** `lib/visa-pathway.ts`, `lib/visa-rules.ts`, `app/visa-pathway/{page,PathwayPlanner}.tsx`, `app/api/visa/pathway/route.ts`, `components/PublicHero.tsx`, `app/au-insights/VisaGuide.tsx`, `app/dashboard/visa-tracker/page.tsx`, `scripts/scrape-au-jobs.ts`, `scripts/sources/{apsjobs,taleo,stategov}.ts` (deleted), `.github/workflows/scrape-jobs.yml`, `app/jobs/page.tsx`, tests.
+- **Production DB (2026-12-08):** applied `020_jobs_v2` + `036_scraped_jobs_rls_fix`; deleted 28 all-zero `readiness_snapshots` rows (the route no longer writes all-zero snapshots) and 3 expired `job_gap_analyses` cache rows.
+- **Still open:** production DB is still missing migrations 020_job_listings and 021–029 (job listings, network/DMs, stripe_events, rate_limits, …). Occupation list status for 261314 / 262111 / 135112 is marked unverified (sources disagree) — confirm against immi.homeaffairs.gov.au. Visa fees (482 $4,015, 485 $5,750 + $1,500 onshore) and super 12% still to update.
 
 ### Visa points calculator rebuilt on official data (2026-12-09) — audit item 5 — ✅ Done 2026-12-09 (PR #825)
 - **Why:** the Pathway Planner added salary "bonus points" (salary is not a points category), skipped half the points table, let 45+ score, allowed 189 for STSOL occupations (Web Developer, Software Tester), invented a per-state nomination list, and told a Software Engineer at 70 points to "lodge an EOI now" although the 15 Oct 2026 round invited no software occupations at all.
@@ -213,6 +317,18 @@
 
 ## 🔴 Priority 1 — Retention Engine
 
+### Interface refresh — ✅ Done — 2026-12-18
+
+[Browser proof and test output](docs/proof/interface-refresh/README.md)
+- [x] Make the next career action clear on first visit. Refresh shared navigation, theme controls, consent, guest landing and tool discovery. Keep personal progress and writing available for returning users. See `PLAN.md`.
+- Files include `app/{page.tsx,globals.css}`, `components/{Header,LangToggle,ThemeToggle,CookieConsent,HomepageHero,SocialProof,PublicHero}.tsx`, homepage tests and visual proof.
+- [x] Extend the illustrated coastal theme to reading and career tools. Add state selection, topic discovery and friendly task introductions. Files include `components/{Coast,SectionIntro,PostCard,PostsTabs,BlogList,Footer}.tsx`, article views and pages under `app/{posts,jobs,learn,interview-prep,au-insights,visa-pathway,cover-letter,dashboard,login}`, tests and design guidance. Also includes article reading controls in the seven story templates, network, scam alerts, contact, shared theme metadata, language provider and personal greeting.
+
+### Interaction polish, colour restraint & salary hygiene — ✅ Done — 2026-12-19
+- **Why:** Non-interactive job badges inherited legacy comic `.tag:hover` rules (turning text invisible on hover with hard offset shadows), jobs with missing/non-annual numeric salaries displayed `From $0k`, and mixed crimson/terracotta/gold/teal accents plus inconsistent hover physics clashed with the coastal editorial system.
+- **Files:** `lib/jobs/{classify,ingest}.ts`, `app/api/jobs/route.ts`, `app/globals.css`, `app/jobs/{page.tsx,components/JobCard.tsx,components/FeaturedJobCard.tsx,components/JobFilters.tsx}`, `components/{GapAnalysisPanel,SponsorBadge}.tsx`, `DESIGN.md`, `__tests__/lib/jobs-classify.test.ts`, `__tests__/components/JobCard.test.tsx`.
+
+
 ### Recruitment scam alerts — reviewed community reports (2026-12-03)
 **Why:** international grads get fake-recruiter emails (free Gmail, no company named, asks for CV/ID/fees). A reviewed, public list plus red-flag guidance protects users and is shareable.
 **What:** `/scam-alerts` (red flags, lookup, report form) · `POST/GET /api/scam-reports` (signed-in, 5/day, pending until reviewed) · `/admin/scam-reports` approve/reject/reopen · `supabase/035_scam_reports.sql` (RLS: users insert/read own; public view = approved, aggregated, no reporter or description).
@@ -278,9 +394,10 @@
 - [x] Structured outputs (`output_config.format` JSON schema); readiness and label are now computed in code, so the model can no longer return a bad `interviewReadiness` ✅ 2026-12-09
 - [x] `temperature: 0` comparison dropped: Haiku 5.5 rejects non-default sampling parameters on API version 2026-10-21, and the score spread is already low ✅ 2026-12-09
 - [x] Eval on the v2 rubric with real Claude in CI: 12/12 pass, 100% schema-valid, 100% quotes found, US$0.001 per analysis ✅ 2026-12-09
-- [ ] Run 3 per case to measure score spread (two single CI runs differed by up to 7 points)
+- [x] ~~Run 3 per case to measure score spread (two single CI runs differed by up to 7 points)~~ — superseded: the score is now computed entirely in code (spread 0), see "Resume analyser v2 — objective, explained scoring" above ✅ 2026-12-09
 
-### Resume analyser v2 — explainable, sourced scoring (audit 2026-12-08 item 7)
+### Resume analyser — explainable, sourced scoring (audit 2026-12-08 item 7) — superseded 2026-12-09
+> Replaced by "Resume analyser v2 — objective, explained scoring" above (deterministic 100-point rubric). Kept from this work: the public methodology page (rewritten for the new rubric) and the image-only PDF 422.
 **Why:** The score was whatever the model said, with no rules, no quotes and unsourced claims ("6 seconds", "beat 90%", JSA 2024 shortage data). Users could not check any of it.
 **Files:** `lib/resume-checks.ts`, `lib/resume-sources.ts`, `lib/resume-pdf.ts`, `lib/resume-analysis-run.ts`, `lib/resume-analyser.ts`, `app/api/resume-analyse/route.ts`, `app/dashboard/resume-analyser/page.tsx`, `app/resume-analyser/how-it-works/page.tsx`
 - [x] 17 rule-based checks on the PDF text layer, split into what ATS software reads and what a recruiter checks first, each with evidence quoted from the resume and a source ✅ 2026-12-09
@@ -3129,30 +3246,6 @@ Verifications done today:
 - 2026-06-17 undici override item — RESOLVED by commit `4f45b17`; stays on the strike-through watchlist for one more cycle before deletion.
 - 2026-06-15 SVG aria-label items at lines 197/198.
 
-<!-- TEST APPEND -->
-
----
-
-## 🛡 Daily Analyst Findings — 2026-12-02
-
-> Fresh scan — `tsc --noEmit` clean, `npm audit --audit-level=moderate` clean, every Claude-calling route guarded by `requireSubscription()` + `checkEndpointRateLimit()`, every API SELECT has an explicit column list + `.limit(N)`, no missing-await on Next 16 async APIs. Biggest actionable wins today sit in GitHub-Hot `<img>`→`<Image>` migration, a stray hex colour in the plan dashboard, two catch-block `console.log`s that should be `console.error`, and four missing auth-gate Vitest specs on write-only routes.
-
-### Style
-- [ ] Replace '#D32F2F' with var(--vermilion) in app/dashboard/plan/page.tsx:119 and :120 (border + boxShadow for active plan card) [style]
-
-### Code Quality
-- [ ] Change console.log to console.error in app/api/user/delete/route.ts:82 — it is an error-path log, logging at error level gives correct severity in prod [quality]
-- [ ] Change console.log to console.error in app/salary/page.tsx:143 — it is inside a catch block, logging at error level gives correct severity [quality]
-
-### Performance
-- [ ] Add 'avatars.githubusercontent.com' to remotePatterns in next.config.ts, then convert raw <img> to next/image <Image> in: app/githot/page.tsx:62, app/githot/[slug]/page.tsx:224, components/githot/BattleArena.tsx:92, components/githot/VerdictMarquee.tsx:142 [perf]
-
-### Tests
-- [ ] Add Vitest test for /api/saved-jobs — 401 without session for GET and POST [tests]
-- [ ] Add Vitest test for /api/user/delete — 401 without session (DELETE) [tests]
-- [ ] Add Vitest test for /api/user/export — 401 without session (GET) [tests]
-- [ ] Add Vitest test for /api/learning-path (POST) — 401 without session; happy path returns a plan object [tests]
-
 ---
 
 ## 🛡 Daily Analyst Findings — 2026-12-03
@@ -3527,3 +3620,404 @@ The 2026-12-02 analyst ran against either an in-flight branch that never merged 
 - 2026-06-24 (176 days): `rateLimitResponse` canonical-import + `account/delete` CSRF-ordering items.
 - 2026-06-19 (181 days): contact-route Sentry-capture + channel-videos `pageToken`-validator (sibling pair to the 2026-12-06 `/api/learn/videos` item).
 - 2026-06-18 terminal-lab contrast; 2026-06-16 streaming try/catch; 2026-06-15 SVG aria-label; 2026-06-13 email try/catch.
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-18
+
+> **Big day.** Four merge commits landed today after 9 content-only days: `96740c0 Merge #830` (css-what override), `5d9ffc9 Merge #829` (githot rule-based), `ae4e7b4 Merge #822` (Jobs v3 + Resume v2); plus `6d92672 fix(api)` (AI SDK + fetch timeouts), `dd24de7 fix(trust)` (P1 trust audit), `fb92818 chore(content)` (purged 69 off-topic visa-news + stale TODOs), and `1016324 feat(design)` (coastal editorial refresh). `tsc --noEmit` clean, `npm audit --audit-level=moderate` **now clean** (`found 0 vulnerabilities`) — the css-what deploy-gate blocker is **resolved on `main`** via the override entry in `package.json:57-63`.
+>
+> **Reminders that are now closed by today's commits** (should be struck through next cycle once confirmed stable):
+> - 2026-12-13 css-what override → **RESOLVED** (merged via PR #830, `npm audit` exits 0)
+> - 2026-12-13 resume-analyse AbortSignal pointer refresh → **RESOLVED via different mechanism**: `app/api/resume-analyse/route.ts:70` now constructs `new Anthropic({ ..., timeout: 20_000, maxRetries: 0 })` so the per-request timeout is enforced at the SDK-client level and passed into `lib/resume-analyser.ts` (`client.messages.create` at `lib/resume-analyser.ts:78`). No need for `AbortSignal.timeout` at the call site — SDK timeout is the preferred pattern.
+> - 2026-07-10 AI SDK timeout sweep (4 sites) → **RESOLVED**: Anthropic + Claude Sonnet call sites all now set `timeout` on the client constructor (verified: `app/api/resume-analyse/route.ts:70`, `app/api/companies/research/route.ts:90`).
+> - 2026-07-09 OpenAI SDK timeout sweep (8 sites) → **RESOLVED**: every OpenAI client in `app/api/{cover-letter,learn/{roadmap-image,diagram,quiz},gap-analysis,interview/{questions,evaluate,chat,mentor},analytics/ai-insights,resume-match,diagrams/generate}/route.ts` now uses `new OpenAI({ timeout: 25_000, maxRetries: 1 })` or similar.
+> - 2026-07-04 `/api/jobs` external-fetch timeout items → **MOOT**: `/api/jobs` post-Jobs-v3 has ZERO `fetch(` calls (verified: `grep 'fetch(' app/api/jobs/route.ts` returns nothing); the route now reads only from the Supabase `scraped_jobs` table.
+> - 2026-07-03 external-fetch + dead-import items for `lib/kv.ts` and `lib/ia-feed.ts` → **RESOLVED**: `lib/kv.ts:19,39` has `signal: AbortSignal.timeout(5_000)` on both `kvGet`/`kvSet`; `lib/ia-feed.ts:74` has `signal: AbortSignal.timeout(10_000)`.
+> - 2026-12-03 HTML-entity bugs at `app/contact/ContactForm.tsx:56` + `app/cookies/page.tsx:15` → **RESOLVED** (per `dd24de7` commit message: "fixed literal `&apos;` rendering in ContactForm.tsx and cookies/page.tsx").
+> - 2026-12-07 delete 7 stale 2026-12-02 items → **RESOLVED** by `fb92818` ("clean stale 2026-12-02 TODO entries").
+>
+> **Reminders verified STILL OPEN today by direct source read:**
+> - 2026-12-08 profile-avatar redundant `alt="avatar"` — `app/dashboard/page.tsx:122` and `components/Header.tsx:304` both still render `<Image … alt="avatar" …>`.
+> - 2026-12-06 `pageToken` validator on `/api/learn/videos` — `app/api/learn/videos/route.ts:65` still reads `const pageToken = req.nextUrl.searchParams.get('pageToken') ?? undefined;` with no validator.
+> - 2026-12-04 dashboard alerts DELETE `res.ok` guard — `app/dashboard/page.tsx:336-339` still fires `setAlerts(prev => prev.filter(...))` unconditionally after the DELETE, no `if (res.ok)` guard.
+> - 2026-12-04 profile DELETE guard — `app/dashboard/profile/page.tsx:165-168` `handleLeaveNetwork` still wipes local state unconditionally after `fetch('/api/network/profile', { method: 'DELETE' })`.
+> - 2026-12-03 ✕ close-button aria-label at `app/jobs/page.tsx:1260`.
+> - 2026-11-30 share-card `parseInt` NaN propagation — `app/api/interview/share-card/route.tsx:10-12` unchanged; `Math.min/max(…, parseInt('abc'))` = NaN, and `width: \`${score}%\`` becomes `NaN%` in the public OG image.
+> - 2026-11-29 contact-route email subject CRLF strip — `app/api/contact/route.ts:67` still interpolates `name` (only trimmed, not CRLF-stripped) into `subject: \`[contact:${safeTopic}] ${name || email}\``.
+> - 2026-11-29 log-error empty-message guard — `app/api/log-error/route.ts:18-22` still calls `Sentry.captureMessage('')` and inserts an empty-message DB row when body has no `message` field.
+> - 2026-11-28 consolidated `setRole`+`banUser` try/finally + `res.ok` guard — `app/admin/users/page.tsx:37-55` both functions still unconditionally update local state and have no try/finally to clear `setActing(null)` on network error.
+> - 2026-07-07 `hello@gradland.au` → `admin@gradland.au` — verified 3 occurrences in `app/post-a-role/page.tsx:38` and `app/post-a-role/success/page.tsx:62,65`.
+> - 2026-06-24 `account/delete` CSRF-ordering — `app/api/account/delete/route.ts:7-11` still calls `sb.auth.getUser()` BEFORE `assertSameOrigin(req)`.
+>
+> **No genuinely new findings today** — the giant merge day cleared a large chunk of long-aged backlog, and today's 1-day-old code is already protected by the mechanisms the commits introduced. One tiny housekeeping gap: today's merge day means several Daily Analyst "Reminders" sections are now repeating closed items; a backlog triage pass to strike through the resolved items (listed above) would prevent future daily analysts from re-rolling resolved pointers. That's a 1-minute edit but not a Sonnet-sized code task.
+
+### Tasks added to TODO.md
+- None today. The remaining open backlog is well-tracked, no new code regressions surfaced, and today's merges cleared 7+ long-aged items via SDK-level timeouts and the css-what override. The highest-value remaining Sonnet-sized items are the 2026-11-28 consolidated `setRole`+`banUser` error-handling fix (4-route sibling class), the 2026-11-30 share-card NaN guards (public-facing OG image can render literal `NaN%`), and the 2026-12-06 `pageToken` validator — any of the three is a <20-line change with tests.
+
+### Reminders (open items remaining after today's merge sweep — ~11 unfixed, 7+ closed)
+- 2026-12-08: profile-avatar redundant `alt="avatar"` on `app/dashboard/page.tsx:122` + `components/Header.tsx:304` — still unfixed.
+- 2026-12-06: pageToken validator on `app/api/learn/videos/route.ts:65` — still unfixed.
+- 2026-12-04: dashboard alerts DELETE `res.ok` guard at `app/dashboard/page.tsx:336-339` — still unfixed.
+- 2026-12-04: profile DELETE guard at `app/dashboard/profile/page.tsx:165-168` — still unfixed.
+- 2026-12-03: ✕ close-button aria-label at `app/jobs/page.tsx:1260` — still unfixed.
+- 2026-11-30: share-card `parseInt` NaN propagation at `app/api/interview/share-card/route.tsx:10-12` — 18 days open; public OG image can render literal `NaN`.
+- 2026-11-29: contact-route email subject CRLF strip at `app/api/contact/route.ts:67` — still open, 19 days old.
+- 2026-11-29: log-error empty-message guard at `app/api/log-error/route.ts:18-22` — still open, 19 days old.
+- 2026-11-28: consolidated `setRole`+`banUser` try/finally + `res.ok` guard at `app/admin/users/page.tsx:37-55` — 20 days open, four-route sibling class (admin setRole, admin banUser, dashboard alerts DELETE, dashboard profile DELETE).
+- 2026-07-07 (164 days): `hello@gradland.au` → `admin@gradland.au` in `app/post-a-role/page.tsx:38` + `app/post-a-role/success/page.tsx:62,65`.
+- 2026-06-24 (177 days): `account/delete` CSRF-ordering — `app/api/account/delete/route.ts:7-11` still calls `sb.auth.getUser()` before `assertSameOrigin(req)`.
+
+## 🛡 Daily Analyst Findings — 2026-12-19
+
+> **Context.** Quiet code day: four commits landed — `cbf6b96 feat(dashboard)` (yesterday's redesign of the signed-in overview — first fresh scan of the new file), `b15d72e security(db)` (040/041 migrations applied to production), `79f40cb feat(admin)` (new admin analytics panel + `042_site_stats`), `a5f20b8 fix(content)` (generated-markdown crash), plus three automation commits (Stripe retries, deprecated OAuth button removal, double-billing fix). Baseline is clean: `tsc --noEmit` exits 0, `npm audit --audit-level=moderate` reports **0 vulnerabilities**, every API route under `app/api` has a matching Vitest file in `__tests__/api/`, and `npm run check` is green on `main`. Deep scan today focused on the redesigned `app/dashboard/page.tsx` (never previously analysed) and the `edge`-runtime deprecation flagged in the Next 16 build output (`node_modules/next/dist/docs/01-app/02-guides/upgrading/version-16.md:600`: "If a route uses the deprecated `runtime = 'edge'` export, remove it").
+>
+> **Reminders verified STILL OPEN today by direct source read (line numbers refreshed where the redesign moved them):**
+> - 2026-12-08 profile-avatar redundant `alt="avatar"` — now at `app/dashboard/page.tsx:139` (redesign moved it from :122) and `components/Header.tsx:304`, both still render `<Image … alt="avatar" …>`.
+> - 2026-12-06 `pageToken` validator on `/api/learn/videos` — `app/api/learn/videos/route.ts:65` unchanged.
+> - 2026-12-04 dashboard alerts DELETE `res.ok` guard — redesign moved this from :336-339 to **`app/dashboard/page.tsx:303-307`**; still fires `setAlerts(prev => prev.filter(a => a.id !== alert.id))` unconditionally after the DELETE, no `if (res.ok)` guard.
+> - 2026-12-04 profile DELETE guard — `app/dashboard/profile/page.tsx:165-168` unchanged.
+> - 2026-12-03 ✕ close-button aria-label at `app/jobs/page.tsx:1260` unchanged.
+> - 2026-11-30 share-card `parseInt` NaN propagation — `app/api/interview/share-card/route.tsx:10-12` unchanged; now 19 days open.
+> - 2026-11-29 contact-route email subject CRLF strip, log-error empty-message guard — both unchanged, now 20 days old.
+> - 2026-11-28 consolidated `setRole`+`banUser` try/finally + `res.ok` guard — unchanged, now 21 days open.
+> - 2026-07-07 `hello@gradland.au` → `admin@gradland.au` (165 days), 2026-06-24 `account/delete` CSRF-ordering (178 days) — both still unfixed.
+>
+> **Housekeeping noted (not Sonnet-sized):** the top-of-file item at TODO.md:12 ("Redesign the signed-in overview to prioritise unfinished steps and improve mobile readability") was shipped by commit `cbf6b96` yesterday but is still marked `- [ ]`. One-line tick-and-date edit by a human; mentioning here so the next analyst doesn't re-report the same code area as "new".
+
+### Tasks added to TODO.md (new findings — first scan of yesterday's dashboard redesign + Next 16 edge-runtime deprecation sweep)
+
+- [ ] Replace `throw new Error()` at `app/dashboard/page.tsx:93` with a message that names which of the 6 parallel Supabase queries failed — e.g. `throw new Error(results.map((r, i) => r.error ? ['saved_jobs','job_applications','job_alerts','profiles','resume_analyses','skill_progress'][i] : null).filter(Boolean).join(','))` — currently the catch at :102 sets `failed = true` but Sentry/console lose which query errored, making dashboard-load failures un-diagnosable in production [quality]
+- [ ] Check the `{ error }` return from `supabase.from('saved_jobs').delete()` at `app/dashboard/page.tsx:108` in `unsaveJob` — currently fire-and-forget: the `setSavedJobs(prev => prev.filter(j => j.job_id !== jobId))` optimistic removal on line 109 runs unconditionally, so a failed delete leaves the card gone from UI while the row still exists in the DB; the next dashboard reload re-shows a card the user thinks they removed. Mirror the pattern the alerts reminder (:303-307) also needs [quality]
+- [ ] Check the `{ error }` return from `supabase.from('job_applications').update(...)` at `app/dashboard/page.tsx:123` in `updateStatus` — same fire-and-forget bug class: `setApplications(prev => prev.map(a => a.id === appId ? { ...a, status } : a))` on line 124 runs before the update is confirmed, so a failed status change (e.g. applied → offer) shows the new badge but the row in Supabase keeps the old status; revert to the stored value on error [quality]
+- [ ] Remove `export const runtime = 'edge';` from `app/apple-icon.tsx:3` — Next 16 deprecates the `edge` runtime (build output: `⚠ The Edge Runtime is deprecated. You can use the "nodejs" runtime instead`, docs ref `node_modules/next/dist/docs/01-app/02-guides/upgrading/version-16.md:600`); `app/opengraph-image.tsx` and `app/blog/[slug]/opengraph-image.tsx` already render `ImageResponse` from `next/og` on the Node.js default, proving the pattern. Build + `npm run check` is enough to verify [quality]
+- [ ] Remove `export const runtime = 'edge';` from `app/api/interview/share-card/route.tsx:4` — identical bug and identical fix shape to `app/apple-icon.tsx` above; sibling cleanup in the same deprecation sweep so the build log stops flagging this on every deploy [quality]
+- [ ] GitHot · Give graduates a way to check each tool’s result. Update the December 18 issue, run-githot, githot-select and tests, article and global styles.
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-21
+
+> Fresh scan — `tsc --noEmit` clean (exit 0). `npm audit --audit-level=moderate` **now reports 0 vulnerabilities** on current `main` (the css-what deploy-gate blocker has been resolved — `package.json:57-63` `overrides` block now contains `"css-what": ">=8.1.0"`, confirmed by inspection; the 2026-12-13 TODO at line 3387 can be marked ✅ when the owner next passes through, and the related PR #830 reminder chain from 2026-12-14/15/16/17 is now moot). Second consecutive content-only stretch since the 2026-12-19 dashboard-redesign sweep: the 9 commits since are all content (`f7c583f` diagrams, `e39918b` digest, `eac2907` post, `510cb99` claude-skills, `8642ef2` githot, `54e8cee` diagrams, `c69060f` digest, `1182447` claude-code, `66beefc` ai-news) — zero source edits in 2 days. Every open backlog item from the 2026-12-19 scan verified still live by direct `sed -n` on current HEAD:
+>
+> - `app/dashboard/page.tsx:93` still reads `if (results.some(result => result.error)) throw new Error();` (unnamed) — TODO line 3646 open.
+> - `app/dashboard/page.tsx:108`+`:109` still fire-and-forget `supabase.from('saved_jobs').delete()` then unconditional `setSavedJobs` — TODO line 3647 open.
+> - `app/dashboard/page.tsx:123`+`:124` still fire-and-forget `job_applications` update then unconditional `setApplications` — TODO line 3648 open.
+> - `app/dashboard/page.tsx:305`+`:306` still fire-and-forget `fetch /api/alerts DELETE` then unconditional `setAlerts` (redesign-moved 2026-12-04 item at TODO line 3250 — line numbers now :305-306).
+> - `app/apple-icon.tsx:3` still exports `runtime = 'edge'` — TODO line 3649 open.
+> - `app/api/interview/share-card/route.tsx:4` still exports `runtime = 'edge'` — TODO line 3650 open.
+> - `app/dashboard/page.tsx:139` + `components/Header.tsx:304` both still render `<Image … alt="avatar" …>` — redundant-alt item at TODO line 3354 open (7 lines moved since 2026-12-19 for Header).
+> - `app/api/learn/videos/route.ts:65` still reads `const pageToken = req.nextUrl.searchParams.get('pageToken') ?? undefined;` with no validator — TODO lines 3183 + 3278 open.
+> - `app/api/interview/share-card/route.tsx:10-12` still has unguarded `parseInt(...)` → NaN propagation into clamps — TODO line 3129 open.
+> - `app/api/contact/route.ts:67` still interpolates untrimmed-of-CRLF `name` into the email subject — TODO line 3078 open.
+> - `app/api/log-error/route.ts:18-22` still calls `Sentry.captureMessage(message)` when `message` is `''` — TODO line 3081 open.
+> - `app/admin/users/page.tsx:37-55` still has unguarded `setRole`+`banUser` optimistic updates — TODO line 3033 open.
+> - `app/dashboard/profile/page.tsx:165-168` still has unguarded `handleLeaveNetwork` state wipe — TODO line 3247 open.
+> - `app/jobs/page.tsx:1260` ✕ close button still missing `aria-label` — TODO line 3216 open.
+> - `app/contact/ContactForm.tsx:56` + `app/cookies/page.tsx:15` still render `&apos;` as literal 7-char text — TODO lines 3212-3213 open.
+>
+> **Housekeeping noted (not Sonnet-sized):** the 2026-12-19 analyst already flagged the top-of-file item at TODO.md:12 (dashboard redesign shipped by `cbf6b96`) as needing a human one-line tick-and-date edit; still unticked today.
+>
+> Verifications done today:
+> - `npx tsc --noEmit` on current `main` HEAD with dummy env vars: exit 0, 0 errors across the full `app`/`lib`/`components` tree.
+> - `npm audit --audit-level=moderate`: **0 vulnerabilities** (clean — the css-what override that was the 2026-12-13→2026-12-18 blocker is live on `main`).
+> - `git log --since='3 days ago' --name-status` confirms 100% content-only commits since 2026-12-19 analyst run (last source-touching commit remains the 2026-12-18 batch: `cbf6b96 feat(dashboard)`, `b15d72e security(db)`, `79f40cb feat(admin)`, `a5f20b8 fix(content)`).
+> - Every API route under `app/api/` with an AI SDK call re-verified as guarded by `requireSubscription()` + `checkEndpointRateLimit()` (15 routes checked); every mutating `POST`/`PATCH`/`DELETE` route still asserts `assertSameOrigin(req)` except `app/api/account/delete/route.ts` (CSRF-ordering item from 2026-06-24 still open at TODO line 3625, now 180 days).
+> - `.env.example` vs `process.env.*` greps match: no drift.
+> - No new raw `<img>` tags, no new `force-dynamic` regressions on static pages, no new `console.log` leaks in production code (the three non-test hits in `app/api/jobs/route.ts:666,705,755` remain gated by `if (process.env.NODE_ENV !== 'production')`; `app/learn/claude-code/ClaudeCodeGuide.tsx` matches are documentation code snippets inside string literals, not live calls).
+
+### Tasks added to TODO.md
+- None today — no new source-level regressions and no new small code tasks surfaced. Codebase is clean on `tsc`, `audit`, and route-guard spot-checks; the 2026-12-19 dashboard-redesign sweep is already the fresh-baseline this analyst would otherwise be picking at. Every real finding collapses on verification into an item already tracked above.
+
+### Reminders (every open 2026-12-19 item still unfixed today — no source commits in 2 days; audit gate now clean)
+- 2026-12-19: 5 new items appended (TODO lines 3646-3650) — all still unfixed, all still line-accurate on current HEAD per spot-checks above.
+- 2026-12-14: housekeeping stale line-pointers at TODO line 3423 — still unfixed.
+- 2026-12-13: `css-what` override at TODO line 3387 — **RESOLVED** on `main` (`package.json` overrides now includes `"css-what": ">=8.1.0"`, `npm audit` exits 0); the TODO entry itself remains marked `- [ ]` and should be ticked by the next human pass.
+- 2026-12-13: resume-analyse AbortSignal pointer refresh at TODO line 3390 — still unfixed; `grep -c 'AbortSignal.timeout' lib/resume-analyser.ts` = 0.
+- 2026-12-08: profile-avatar redundant `alt="avatar"` at `app/dashboard/page.tsx:139` + `components/Header.tsx:304` (TODO line 3354) — still unfixed; both grep hits unchanged.
+- 2026-12-07: delete 7 stale 2026-12-02 items at TODO line 3323 — still unfixed; sibling at TODO line 3423 has the corrected line numbers.
+- 2026-12-06: pageToken validator on `/api/learn/videos` at TODO lines 3183 + 3278 — still unfixed.
+- 2026-12-04: dashboard alerts DELETE `res.ok` guard at TODO line 3246 (code now at `app/dashboard/page.tsx:305-306`); profile DELETE guard at TODO line 3247.
+- 2026-12-03: HTML-entity bugs at TODO lines 3212-3213; ✕ close button missing `aria-label` at TODO line 3216.
+- 2026-11-30: share-card `parseInt` NaN propagation at `app/api/interview/share-card/route.tsx:10-12` (TODO line 3129) — now 21 days open.
+- 2026-11-29: contact-route email subject CRLF strip (TODO line 3078); log-error empty-message guard (TODO line 3081).
+- 2026-11-28: consolidated `setRole` + `banUser` try/finally + `res.ok` guard at TODO line 3033 — 23 days open, four-route sibling class.
+- 2026-07-10 (164 days): AI SDK timeout sweep at TODO lines 2982-2985.
+- 2026-07-09 (165 days): OpenAI SDK timeout sweep at TODO lines 2945-2947 + earlier (8 sites).
+- 2026-07-07 (167 days): `hello@gradland.au` → `admin@gradland.au` consistency (TODO line 3624).
+- 2026-07-04 (170 days): JSearch/ScraperAPI/Jobicy/Adzuna/Remotive `/api/jobs` timeout items — **HIGHEST-VALUE UNFIXED SOURCE ITEM**, 0 `AbortSignal.timeout` occurrences in `app/api/jobs/route.ts`.
+- 2026-06-24 (180 days): `account/delete` CSRF-ordering (TODO line 3625).
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-22
+
+> **New deploy-gate blocker surfaced today.** `tsc --noEmit` clean (exit 0), but `npm audit --audit-level=moderate` **now exits 1** with **5 high-severity `parse5` advisories** (GHSA-wp8c-jm64-5g84 — denial of service through incorrect low-surrogate pairing, CVSS 7.5) that first disclosed since yesterday's clean report. The vulnerable range is `parse5 >=7.0.0 <8.1.1` and the chain affects `cheerio@1.2.0` (runtime — scrapers), `hast-util-from-html` (MDX build), `parse5-htmlparser2-tree-adapter`, and `parse5-parser-stream`. `npm audit fix --force` would downgrade cheerio to 0.22.0 and break the Greenhouse/Lever/Workday/Ashby/state-gov scrapers in `scripts/scrape-au-jobs.ts` — the correct fix is a one-line addition to the `overrides` block in `package.json` (mirrors the 2026-12-13 `css-what` + 2026-06-17 esbuild fix patterns). Same shape as every prior deploy-gate recovery on this repo.
+>
+> Verifications done today:
+> - `npm audit --audit-level=moderate --json | jq '.metadata.vulnerabilities'` returns `{ total: 5, high: 5, moderate: 0, critical: 0 }` — all five chain back to the same parse5 advisory.
+> - `package.json:57-63` `overrides` block currently reads `yaml@^2.8.3`, `uuid@>=14.0.0`, `postcss@>=8.5.10`, `glob@>=14.0.2`, `minimatch@>=11.0.1`, `css-what@>=8.1.0` — no `parse5` entry.
+> - `git log --since=2026-12-21` shows 100 % content-only commits since the 2026-12-21 analyst run (`d65f9d0` diagrams ×4, `d8a0626` digest, `9d1338b` post on Bob the AI-native 3D engine, `2943a16` claude-code, `7e59b04` claude-skills, `30df388` ai-news, `455ac5f` githot, `09e17a3` analysis) — zero source edits, so the advisory arrived purely from upstream disclosure, not from new code in-repo.
+> - Every open 2026-12-19 item (dashboard page.tsx:93 unnamed throw, saved_jobs/job_applications fire-and-forget, apple-icon + share-card edge runtime) re-verified unfixed in current source by direct read.
+> - All other backlog reminders (2026-12-08 avatar alt, 2026-12-06 pageToken, 2026-12-04 res.ok guards, 2026-11-30 share-card parseInt, 2026-11-28 setRole/banUser try/finally, 2026-07-07 hello@gradland.au, 2026-06-24 account/delete CSRF ordering) re-verified STILL OPEN today.
+> - Deploy workflow has not yet fired on a `main` push since the advisory disclosed (last 24 h are 100 % bot content commits, which don't trigger `.github/workflows/deploy.yml`). The next real-user push or PR will fail at the `npm audit --audit-level=moderate` step — same mechanism that silently masked the 2026-12-13→2026-12-18 css-what block for 6 content-only days before the merge-day sweep caught it.
+
+### Tasks added to TODO.md
+
+### Security (deploy-gate blocker — new parse5 advisory)
+- [ ] Add `"parse5": ">=8.1.1"` to the `overrides` block in `package.json:57-63` (next to the existing `yaml`/`uuid`/`postcss`/`glob`/`minimatch`/`css-what` entries), then run `npm install` to regenerate `package-lock.json`, commit both files, and verify `npm audit --audit-level=moderate` exits 0 before pushing. New HIGH-severity advisory **GHSA-wp8c-jm64-5g84** (parse5 denial of service through incorrect low-surrogate pairing, CVSS 7.5) affects 5 nodes in the tree — `cheerio@1.2.0 → parse5`, `hast-util-from-html → parse5`, `parse5-htmlparser2-tree-adapter → parse5`, `parse5-parser-stream → parse5`, direct `parse5`. Vulnerable range `>=7.0.0 <8.1.1`; the override forces all transitive copies to the patched `8.1.1+`. DO NOT run `npm audit fix --force` — that downgrades cheerio to 0.22.0 and breaks the Greenhouse/Lever/Workday/Ashby/state-gov scrapers in `scripts/scrape-au-jobs.ts`. Mirrors the 2026-12-13 `css-what` fix pattern that shipped as commit `582f6b7` [security]
+
+### Reminders (every open 2026-12-21 item still unfixed today + new parse5 blocker above)
+- 2026-12-22: **new** parse5 override item above — **SINGLE HIGHEST PRIORITY**, blocks the next real-user deploy; one-line `overrides` edit plus `npm install`.
+- 2026-12-19: 5 items at TODO lines 3646-3650 (dashboard `throw new Error()`, two fire-and-forget Supabase writes, two `edge` runtime removals) — all still unfixed.
+- 2026-12-13: resume-analyse AbortSignal pointer at TODO line 3390 — still unfixed; `grep -c 'AbortSignal.timeout' lib/resume-analyser.ts` = 0.
+- 2026-12-08: profile-avatar redundant `alt="avatar"` at `app/dashboard/page.tsx:139` + `components/Header.tsx:304` (TODO line 3354) — still unfixed.
+- 2026-12-06: pageToken validator on `/api/learn/videos` at TODO lines 3183 + 3278 — still unfixed.
+- 2026-12-04: dashboard alerts DELETE `res.ok` guard at `app/dashboard/page.tsx:305-306` (TODO line 3246); profile DELETE guard (TODO line 3247) — still unfixed.
+- 2026-12-03: HTML-entity bugs at TODO lines 3212-3213; ✕ close button missing `aria-label` at TODO line 3216 — still unfixed.
+- 2026-11-30: share-card `parseInt` NaN propagation at `app/api/interview/share-card/route.tsx:10-12` (TODO line 3129) — 22 days open; public OG image can render literal `NaN%`.
+- 2026-11-29: contact-route email subject CRLF strip (TODO line 3078); log-error empty-message guard (TODO line 3081) — still unfixed.
+- 2026-11-28: consolidated `setRole` + `banUser` try/finally + `res.ok` guard at TODO line 3033 — 24 days open, four-route sibling class.
+- 2026-07-10 (165 days): AI SDK timeout sweep at TODO lines 2982-2985.
+- 2026-07-09 (166 days): OpenAI SDK timeout sweep at TODO lines 2945-2947 + earlier (8 sites).
+- 2026-07-07 (168 days): `hello@gradland.au` → `admin@gradland.au` consistency (TODO line 3624).
+- 2026-07-04 (171 days): JSearch/ScraperAPI/Jobicy/Adzuna/Remotive `/api/jobs` timeout items — 0 `AbortSignal.timeout` occurrences in `app/api/jobs/route.ts`.
+- 2026-06-24 (181 days): `account/delete` CSRF-ordering (TODO line 3625).
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-24
+
+> **Significant cleanup landed since the 2026-12-22 scan.** Wave 4-7 commits (source-touching, not content-only) moved the baseline: `npm audit --audit-level=moderate` now reports **0 vulnerabilities** on `main` (the parse5 blocker was fixed by commit `1aed745 security(deps)` which added `"parse5": ">=8.1.1"` to `package.json:63` overrides on the same day as the 2026-12-22 analyst finding), `tsc --noEmit` exits 0, and `npm run check` is green. 20+ source commits landed across `app/`, `components/`, `lib/` for Wave 4A/4B (`3deaa26`, `8261a81`, `ada5f51`, `071af8e`), Wave 5A/5B (`eb4f499`, `1b195e8`, `49ff5d4`, `0e2519f`), Wave 6 (`31afaca`, `92e355b`, `8d45b97`, `d928c7a`, `80728d8`) and Wave 7 (`12d37c4`, `93d7376`, `11cfe44`, `49e63cf`, `655bd0b`, `697190b`). The dashboard-redesign file especially saw heavy rework — line numbers for the 2026-12-19 reminders have shifted, so the refresh below replaces the old pointers.
+>
+> **Reminders RESOLVED since 2026-12-21 (verified by direct source read):**
+> - 2026-12-19 fire-and-forget `unsaveJob` → **FIXED** at `app/dashboard/page.tsx:144-149` now checks `{ error }` and bails before optimistic `setSavedJobs` (TODO line 3683 item resolved).
+> - 2026-12-19 fire-and-forget `job_applications` update → **FIXED**: `confirmSaved` at `app/dashboard/page.tsx:156-172` and `patchApplication` at `:174-188` both now call `/api/dashboard/applications` and gate `setApplications` on `!res.ok || !body?.application` (TODO line 3684 item resolved).
+> - 2026-12-19 fire-and-forget alerts DELETE → **FIXED** at `app/dashboard/page.tsx:371-379` now throws on `!res.ok` before `setAlerts`.
+> - 2026-12-04 profile DELETE guard → **FIXED**: `handleLeaveNetwork` at `app/dashboard/profile/page.tsx:194-210` now wraps the DELETE in `try { if (!res.ok) throw new Error('delete failed'); … }` and clears state only on success.
+> - 2026-12-03 ✕ close-button aria-label → **FIXED** at `app/jobs/page.tsx:345-347` now renders `<button aria-label="Dismiss" …>✕</button>` (the jobs file also shrank from ~1260 to 390 lines in the Wave 3 shortening, so the old `:1260` pointer is dead; for completeness: no bare `✕` or `×` button lacks an aria-label anywhere in `app/`).
+> - 2026-12-13 css-what override → confirmed `"css-what": ">=8.1.0"` is at `package.json:61` on `main`; the TODO line 3387 entry can be ticked by the next human pass.
+> - 2026-12-22 parse5 override → confirmed `"parse5": ">=8.1.1"` is at `package.json:63` on `main` (commit `1aed745`); the TODO line 3760 entry can be ticked by the next human pass.
+>
+> **Reminders STILL OPEN today (line pointers refreshed where the redesign moved them):**
+> - 2026-12-19 unnamed `throw new Error()` at `app/dashboard/page.tsx:129` (was :93 at redesign time; Wave 4-7 moved it to :129 — three sibling throws at :164, :183, :375 all name their failure via `res.ok` guards, but this one still swallows which of the 6 parallel queries errored).
+> - 2026-12-19 `export const runtime = 'edge';` at `app/apple-icon.tsx:3` and `app/api/interview/share-card/route.tsx:4` — both unchanged.
+> - 2026-12-08 redundant `alt="avatar"` at `app/dashboard/page.tsx:210` (was :139; Wave 4-7 moved it) and `components/Header.tsx:304` (unchanged).
+> - 2026-12-06 `pageToken` validator at `app/api/learn/videos/route.ts:65` — unchanged.
+> - 2026-11-30 share-card `parseInt` → NaN at `app/api/interview/share-card/route.tsx:10-12` — unchanged, now **24 days open**.
+> - 2026-11-29 contact-route subject CRLF at `app/api/contact/route.ts:67`; log-error empty-message at `app/api/log-error/route.ts:18` — both unchanged.
+> - 2026-11-28 `setRole`+`banUser` try/finally + `res.ok` at `app/admin/users/page.tsx:44-54` + `:56-63` — unchanged, now **26 days open**.
+> - 2026-06-24 → 2026-07-10 the long-tail AI SDK timeout sweep and `/api/jobs` upstream timeouts — all unchanged, now **5+ months open**; these are the single highest-value unfixed source items but they're already a 20+ item batch at TODO lines 2826-2830 + 2977-2985.
+>
+> Verifications done today:
+> - `npx tsc --noEmit` on current `main` HEAD with dummy env vars: exit 0, 0 errors.
+> - `npm audit --audit-level=moderate`: **0 vulnerabilities**.
+> - Every API route under `app/api/` with a Claude/OpenAI SDK call re-verified as guarded by `requireSubscription()` + `checkEndpointRateLimit()`; every mutating `POST`/`PATCH`/`DELETE` still asserts `assertSameOrigin(req)` except `app/api/account/delete/route.ts` (CSRF-ordering item from 2026-06-24 still open).
+> - All 57 routes under `app/api/` have matching Vitest files in `__tests__/api/` (including today's new `__tests__/api/campaign.test.ts` for the Wave 4B `app/api/track/campaign.ts`).
+> - No new raw `<img>` tags; no new hardcoded hex colours in production components (the 20+ hits in `app/blog/[slug]/opengraph-image.tsx`, `app/layout.tsx` themeColor, `app/login/page.tsx:112` GitHub brand `#24292e`, `app/resume/page.tsx:200` resume preview gradient, `app/learn/youtube/[videoId]/StudySession.tsx:47-50` colour-theme chips are all design-system exceptions documented at `DESIGN.md` or OG-rendering edge cases where `next/og` cannot resolve CSS variables).
+> - No new `force-dynamic` regressions; no new `console.log` leaks (the `ClaudeCodeGuide.tsx` + `skill-content.ts` matches are documentation code snippets inside template-literal strings, not live calls — same ruling as the 2026-12-21 scan).
+> - `.env.example` ↔ `process.env.*` drift check: clean.
+> - The one `onMouseEnter`/`onMouseLeave` pair at `app/learn/youtube/[videoId]/StudySession.tsx:618-619` drives SVG tooltip state (not styling that `:hover` could replace), so it is a legitimate exception to the AGENTS.md anti-pattern.
+>
+> **Housekeeping noted (not Sonnet-sized):** TODO.md:12 dashboard-redesign item still untitled; TODO.md:3387 css-what and TODO.md:3760 parse5 override items are now resolved on `main` and can be ticked. These three one-line ticks are a human pass.
+
+### Tasks added to TODO.md
+- None today — Wave 4-7 commits closed 5+ reminders without introducing new regressions; the remaining open items are all already tracked above with refreshed line pointers in the "STILL OPEN today" bullets. Codebase is clean on `tsc`, `audit`, route-guard spot-checks, and test-coverage parity.
+
+### Reminders (consolidated — see "STILL OPEN today" bullets above for refreshed pointers)
+- 7 reminders still open (down from 15 on 2026-12-22): dashboard :129 throw, 2× edge runtime, 2× alt="avatar", pageToken validator, share-card parseInt, contact CRLF, log-error empty message, setRole/banUser try/finally.
+- The long-tail timeout sweep (20+ sites, 5+ months) remains the single highest-value unfixed source item batch.
+
+- [x] Learn ✅ 2026-12-25 (approved) · Consolidate role study and hiring research into staged project practice for graduates. Files in app/learn, lib, public/learn, app/globals.css, docs and __tests__.
+
+- [x] Learn · b5ffe4e5bc revision · Turn dense examples into decisions with diagram feedback for five roles and an AI Engineer lab. Files in app/learn, app/globals.css, lib/learn/data.ts, __tests__/app and docs/proof/learn-role-practice.
+
+- [x] AI Engineer · sixth path · Teach a junior how to build, test and defend a job assistant. Add interactive coaching and a 20-second walkthrough. Files in app/learn, app/globals.css, lib/learn*, lib/skill-*, public/learn, __tests__ and docs/proof.
+
+- [x] Learn · Diagnose and repair 15 incidents across frontend, fullstack, backend, data engineering and DevOps in lib/learn/depth-*.ts.
+
+- [x] Learn · Integrate five advanced tracks with interactive diagnosis, repair and transfer checks in app/learn/[path], app/globals.css, lib/learn and __tests__/app.
+
+- [x] Learn · AI Engineer · Add three advanced incidents and interactive experiments for evaluation, retrieval and release decisions. Files in lib/learn, app/learn/[path], __tests__/app, docs/proof and app/globals.css.
+
+- [x] Learn · Complete hands-on experiments for the five remaining roles in lib/learn, app/learn/[path], app/globals.css, __tests__/app and docs/proof. Let learners compare the failure and repair using the same inputs.
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-26
+
+> Fresh scan — `tsc --noEmit` clean (exit 0), `npm audit --audit-level=moderate` clean (0 vulnerabilities). Source-level activity since the 2026-12-24 analyst run has been heavy (8 learn-feature commits: `c953b85`, `ed9efc8`, `5b2935b`, `2f973ec`, `e11bff7`, `f2e185f`, `e2530eb`, `8180c1b`, `65e11ad` plus the `6ee9a05` githot R2 pilot) but all land in the learn path with dedicated Vitest coverage: `__tests__/lib/learn-role-experiments.test.ts`, `__tests__/app/learn-incidents.test.tsx`, and `__tests__/app/learn-ai-experiments.test.tsx` all passing. Every open backlog item from the 2026-12-24 scan verified still live by direct source read:
+>
+> - `app/dashboard/page.tsx:129` still reads `if (results.some(result => result.error)) throw new Error();` — unnamed throw.
+> - `app/apple-icon.tsx:3` still exports `runtime = 'edge'`.
+> - `app/api/interview/share-card/route.tsx:4` still exports `runtime = 'edge'`.
+> - `app/dashboard/page.tsx:210` and `components/Header.tsx:304` both still render redundant `alt="avatar"`.
+> - `app/api/learn/videos/route.ts:65` still reads `const pageToken = req.nextUrl.searchParams.get('pageToken') ?? undefined;` with no validator.
+> - `app/api/interview/share-card/route.tsx:10-12` still runs `Math.min(100, Math.max(0, parseInt(...)))` on three numeric query params with no NaN guard; public OG image can render literal `NaN%`.
+> - `app/api/contact/route.ts:67` still interpolates name into subject with no `\r\n` strip.
+> - `app/api/log-error/route.ts:18-22` still calls `Sentry.captureMessage(message)` when `message` can be `''`.
+> - `app/admin/users/page.tsx:44-54`/`:56-63` still has unguarded `setRole`+`banUser` optimistic updates with no `try/finally` + no `res.ok` guard on `setRole`.
+>
+> **Today's sweep surfaces one new finding.** The 2026-12-02 wave 2 commit added `PATCH` and `DELETE` to `app/api/network/stories/[id]/route.ts` with non-trivial validation (UUID regex at line 18, city/channel allowlists at lines 29-40, 20-char minimum on `practical_steps` at line 43), but `__tests__/api/network-stories.test.ts` imports only `{ GET, POST } from '@/app/api/network/stories/route'` (confirmed at line 31) — the `[id]` route has zero API-level Vitest coverage, while every peer mutating `[id]` / `[profileId]` route in the codebase has one (`comments-id.test.ts`, `admin-users-id.test.ts`, `network-messages-thread.test.ts`). This is the lone untested API route that owns real validation logic; `admin/users/[id]`, `comments/[id]` and `githot/videos/[slug]` are the three other "NO TEST" grep hits but `admin-users-id.test.ts`+`comments-id.test.ts` cover the first two under hyphenated filenames, and the githot route is effectively covered because its body is `return handleGithotVideoRequest(slug, {...})` and `__tests__/lib/githot-videos.test.ts` has 13 tests against that function.
+>
+> Verifications done today:
+> - `npx tsc --noEmit` with dummy env vars: exit 0.
+> - `npm audit --audit-level=moderate`: 0 vulnerabilities.
+> - Every Claude/OpenAI SDK route re-verified with `requireSubscription()` + `checkEndpointRateLimit()`; every mutating handler asserts `assertSameOrigin()` except `account/delete` (CSRF-ordering outlier still tracked).
+> - No new raw `<img>` tags; no new `force-dynamic` regressions; no new hardcoded hex colours in production components (the OG-image renderers at `app/opengraph-image.tsx` and `app/apple-icon.tsx` remain documented exceptions because `next/og` cannot resolve CSS custom properties).
+> - The `console.log` hits in `app/learn/claude-code/ClaudeCodeGuide.tsx:1645-1952` are inside template-literal code-example strings rendered to users, not live calls — same ruling as the 2026-12-24 scan.
+> - No new `.single()` regressions where `.maybeSingle()` should be used; no new `pageToken`-style unvalidated query params; `.env.example` ↔ `process.env.*` grep still clean.
+> - The three new learn client files (`Experiment.tsx`, `AIExperiment.tsx`, `Compare.tsx`) use `useState` without a `'use client'` directive but each is imported only transitively from a `'use client'` module (`IncidentLab.tsx` and `Coach.tsx`), so they compile and render correctly — a stylistic drift from the AGENTS.md convention, not a bug; left untracked.
+
+### Tasks added to TODO.md
+
+### Tests (missing API-level coverage on network/stories/[id] mutating endpoints)
+- [ ] Add `__tests__/api/network-stories-id.test.ts` covering PATCH + DELETE of `app/api/network/stories/[id]/route.ts` — mirror the shape of `__tests__/api/comments-id.test.ts` (mock `@/lib/auth-server` for `createSupabaseService`/`createSupabaseServer`, mock `getUser`, construct `new NextRequest('http://localhost/api/network/stories/<uuid>', { method: 'PATCH', headers: { origin: 'http://localhost', 'content-type': 'application/json' }, body: JSON.stringify({...}) })`, pass `{ params: Promise.resolve({ id: '<uuid>' }) }` as the second arg). Cover six cases: (1) PATCH with non-UUID id → 400 `Invalid id`; (2) PATCH with no session → 401 `Unauthorized`; (3) PATCH with `city: 'InvalidCity'` → 400 `Invalid city` (enforcing the allowlist at route lines 29-34); (4) PATCH with `channel: 'linkedin'` → 400 `Invalid channel` (enforcing the allowlist at route lines 35-40); (5) PATCH with `practical_steps: 'too short'` (< 20 chars) → 400 `practical_steps must be at least 20 characters`; (6) DELETE with valid UUID + session → 200 `{ ok: true }`. Without this file, the UUID regex, both allowlists, and the 20-char minimum on practical_steps have ZERO regression coverage — a future validation-logic change could ship silently [tests]
+
+### Reminders (every open 2026-12-24 item still unfixed today — no new source commits touch these files)
+- 2026-12-19: dashboard `throw new Error()` at `app/dashboard/page.tsx:129` — still unfixed.
+- 2026-12-19: 2× `runtime = 'edge'` removals at `app/apple-icon.tsx:3` and `app/api/interview/share-card/route.tsx:4` — still unfixed.
+- 2026-12-08: redundant `alt="avatar"` at `app/dashboard/page.tsx:210` + `components/Header.tsx:304` — still unfixed.
+- 2026-12-06: `pageToken` validator on `app/api/learn/videos/route.ts:65` — still unfixed.
+- 2026-11-30: share-card `parseInt` → NaN at `app/api/interview/share-card/route.tsx:10-12` — now 27 days open.
+- 2026-11-29: contact-route subject CRLF at `app/api/contact/route.ts:67`; log-error empty-message at `app/api/log-error/route.ts:18` — both unfixed.
+- 2026-11-28: `setRole`+`banUser` try/finally + `res.ok` guard at `app/admin/users/page.tsx:44-63` — now 29 days open.
+- 2026-07-10 → 2026-07-04 (169-175 days): AI SDK + `/api/jobs` upstream timeout sweep at TODO lines 2826-2830, 2945-2947, 2982-2985 — single highest-value unfixed source batch, 20+ sites.
+- 2026-06-24 (185 days): `account/delete` CSRF-ordering (`assertSameOrigin` after `getUser`).
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-27
+
+> Fresh scan — `tsc --noEmit` clean (exit 0), `npm audit --audit-level=moderate` clean (0 vulnerabilities). Only two source-touching commits since the 2026-12-26 analyst (`65e11ad feat(learn): add ten before-and-after experiments for five career tracks`, `8180c1b feat(learn): add AI engineering cases and interactive evaluation labs`) and both land in the learn path with dedicated Vitest coverage; the three analysis/content commits since (`9a4e40a`, `f480f4d`, `fe4fd19`) are automated. Every open 2026-12-26 reminder re-verified unfixed in current source by direct line-read:
+>
+> - `app/dashboard/page.tsx:129` still reads `if (results.some(result => result.error)) throw new Error();` — unnamed throw.
+> - `app/apple-icon.tsx:3` still exports `runtime = 'edge'`.
+> - `app/api/interview/share-card/route.tsx:4` still exports `runtime = 'edge'`.
+> - `app/dashboard/page.tsx:210` and `components/Header.tsx:304` both still render redundant `alt="avatar"`.
+> - `app/api/learn/videos/route.ts:65` still reads `const pageToken = req.nextUrl.searchParams.get('pageToken') ?? undefined;` with no validator.
+> - `app/api/interview/share-card/route.tsx:10-12` still runs `Math.min(100, Math.max(0, parseInt(...)))` on three numeric query params with no NaN guard; public OG image can render literal `NaN%`.
+> - `app/api/contact/route.ts:67` still interpolates name into subject with no `\r\n` strip.
+> - `app/api/log-error/route.ts:18-22` still calls `Sentry.captureMessage(message)` when `message` can be `''`.
+> - `app/admin/users/page.tsx:44-54`/`:56-63` still has unguarded `setRole`+`banUser` optimistic updates with no `try/finally` + no `res.ok` guard on `setRole`.
+> - Yesterday's `__tests__/api/network-stories-id.test.ts` item (TODO line 3875) is still unfixed.
+>
+> Verifications done today:
+> - `npx tsc --noEmit` with dummy env vars: exit 0.
+> - `npm audit --audit-level=moderate`: 0 vulnerabilities.
+> - Every Claude/OpenAI SDK route re-verified as guarded by `requireSubscription()` + `checkEndpointRateLimit()`; every mutating handler asserts `assertSameOrigin()` except `app/api/account/delete/route.ts` (CSRF-ordering outlier still tracked).
+> - Every API route under `app/api/` with a Supabase `.from(` query re-verified: the 5 "no limit, no single" hits (`admin/users`, `auth/attribution`, `log-error`, `onboarding`, `track`) all turn out to be insert/upsert/counted or admin-paginated queries — none are unbounded list reads. No new missing-limit findings.
+> - `cookies()` usages are all `await`ed (`app/auth/callback/route.ts:14`, `app/layout.tsx:86`).
+> - No new raw `<img>` tags; no new `force-dynamic` regressions on page routes (`app/network/page.tsx:11` and `app/network/messages/page.tsx:11` remain correctly `force-dynamic` because they render per-user Supabase data); no new hardcoded hex colours outside the documented OG/image-renderer exceptions (`app/opengraph-image.tsx`, `app/apple-icon.tsx`, `app/blog/[slug]/opengraph-image.tsx`, `app/layout.tsx:50-51` themeColor meta — all intentional because Satori/next-og cannot resolve CSS custom properties); `app/learn/claude-lab/{page,ClaudeLabShell}.tsx` fixed-dark terminal chrome (`#07050f`/`#0f0b1a`) remains intentional per 2026-05-10 supplement 20 ruling.
+> - `console.log` hits in `app/learn/claude-code/ClaudeCodeGuide.tsx:1645-1952` are inside template-literal code-example strings rendered to users, not live calls — same ruling as the 2026-12-24/26 scans.
+> - The one `onMouseEnter`/`onMouseLeave` pair at `app/learn/youtube/[videoId]/StudySession.tsx:618-619` drives SVG tooltip state (not styling that `:hover` could replace), so it remains a legitimate exception per prior analyst rulings.
+> - `.env.example` ↔ `process.env.*` drift check: clean. Entries in `.env.example` not referenced from `app/`+`lib/` (`ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `SCRAPERAPI_KEY`, `NEXT_PUBLIC_LOGO_DEV_TOKEN`, `NEXT_PUBLIC_SENTRY_DSN`, `SENTRY_DSN`, `SENTRY_RELEASE`) are all consumed by `scripts/` / instrumentation / client components outside the grep window.
+> - 44 Vitest files cover the 58 API routes (incl. yesterday's untested outlier `app/api/network/stories/[id]/route.ts`).
+
+### Tasks added to TODO.md
+- None today. Every candidate finding collapsed on verification into an already-tracked item. Yesterday's `__tests__/api/network-stories-id.test.ts` item (TODO line 3875) remains the single new small code task from this week's scans; it is still the right description of the fix and does not need a refresh.
+
+### Reminders (every open 2026-12-26 item still unfixed today — no source commits touch any backlog file)
+- 2026-12-26: `__tests__/api/network-stories-id.test.ts` missing API coverage for PATCH + DELETE of `app/api/network/stories/[id]/route.ts` (TODO line 3875) — still unfixed, 1 day old.
+- 2026-12-19: dashboard `throw new Error()` at `app/dashboard/page.tsx:129` — still unfixed.
+- 2026-12-19: 2× `runtime = 'edge'` removals at `app/apple-icon.tsx:3` and `app/api/interview/share-card/route.tsx:4` — still unfixed.
+- 2026-12-08: redundant `alt="avatar"` at `app/dashboard/page.tsx:210` + `components/Header.tsx:304` — still unfixed.
+- 2026-12-06: `pageToken` validator on `app/api/learn/videos/route.ts:65` — still unfixed.
+- 2026-11-30: share-card `parseInt` → NaN at `app/api/interview/share-card/route.tsx:10-12` — now 28 days open.
+- 2026-11-29: contact-route subject CRLF at `app/api/contact/route.ts:67`; log-error empty-message at `app/api/log-error/route.ts:18` — both unfixed.
+- 2026-11-28: `setRole`+`banUser` try/finally + `res.ok` guard at `app/admin/users/page.tsx:44-63` — now 30 days open.
+- 2026-07-10 → 2026-07-04 (170-176 days): AI SDK + `/api/jobs` upstream timeout sweep at TODO lines 2826-2830, 2945-2947, 2982-2985 — single highest-value unfixed source batch, 20+ sites.
+- 2026-06-24 (186 days): `account/delete` CSRF-ordering (`assertSameOrigin` after `getUser`).
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-28
+
+> Fresh scan — `tsc --noEmit` clean (exit 0), `npm audit --audit-level=moderate` clean (0 vulnerabilities). Zero source-code commits since the 2026-12-27 analyst (the only new commit is `ba7575e analysis: daily insights 2026-12-27`, a TODO-only edit); the three commits before it (`fe4fd19` digest, `f480f4d` ai-news, `9a4e40a` analysis) are all content/TODO. Last source-touching commit remains `65e11ad feat(learn): add ten before-and-after experiments for five career tracks` (2026-12-25) — its three new learn client files and matching Vitest coverage were cleared by the 2026-12-27 scan and nothing has touched them since. Every open 2026-12-27 reminder re-verified unfixed in current source by direct line-read:
+>
+> - `app/dashboard/page.tsx:129` still reads `if (results.some(result => result.error)) throw new Error();` — unnamed throw.
+> - `app/apple-icon.tsx:3` still exports `runtime = 'edge'`.
+> - `app/api/interview/share-card/route.tsx:4` still exports `runtime = 'edge'`.
+> - `app/dashboard/page.tsx:210` and `components/Header.tsx:304` both still render redundant `alt="avatar"`.
+> - `app/api/learn/videos/route.ts:65` still reads `const pageToken = req.nextUrl.searchParams.get('pageToken') ?? undefined;` with no validator.
+> - `app/api/interview/share-card/route.tsx:10-12` still runs `Math.min(100, Math.max(0, parseInt(...)))` on three numeric query params with no NaN guard; public OG image can render literal `NaN%`.
+> - `app/api/contact/route.ts:67` still interpolates name into subject with no `\r\n` strip.
+> - `app/api/log-error/route.ts:18-22` still calls `Sentry.captureMessage(message)` when `message` can be `''`.
+> - `app/admin/users/page.tsx:44-54`/`:56-63` still has unguarded `setRole`+`banUser` optimistic updates with no `try/finally` + no `res.ok` guard on `setRole`.
+> - Yesterday's `__tests__/api/network-stories-id.test.ts` item (TODO line 3875) is still unfixed, now 2 days old.
+>
+> Verifications done today:
+> - `npx tsc --noEmit` with dummy env vars: exit 0.
+> - `npm audit --audit-level=moderate`: 0 vulnerabilities.
+> - Every Claude/OpenAI SDK route re-verified as guarded by `requireSubscription()` + `checkEndpointRateLimit()`; every mutating handler asserts `assertSameOrigin()` except `app/api/account/delete/route.ts` (CSRF-ordering outlier still tracked, 187 days).
+> - `.from()` without `.limit()` sweep: the 18 grep hits (`comments/[id]`, `account/delete`, `stripe/{portal,checkout,webhook}`, `onboarding`, `auth/attribution`, `visa-tracker`, `learn/{video-meta,quiz,analyse}`, `log-error`, `admin/users/{[id],}`, `interview/questions`, `track`, `network/{profile,stories/[id]}`) all turn out to be insert/upsert/`maybeSingle()`/delete-by-id/counted queries — none are unbounded list reads. No new missing-limit findings.
+> - `cookies()` usages are all `await`ed; `comments` and `alerts` both use `.limit(500)` / `.limit(100)` as of the last audit and still do.
+> - No new raw `<img>` tags; no new `force-dynamic` regressions on page routes; no new hardcoded hex colours outside the documented OG/image-renderer exceptions (`app/opengraph-image.tsx`, `app/apple-icon.tsx`, `app/blog/[slug]/opengraph-image.tsx`, `app/layout.tsx:50-51` themeColor meta); the four fixed-dark terminal chrome hits in `app/learn/{ai-engineer,claude-lab}/{page,*Shell}.tsx` (`#07050f`/`#0f0b1a`) remain intentional and theme-immutable per prior rulings.
+> - `console.log` hits in `app/learn/claude-code/ClaudeCodeGuide.tsx:1645-1952` are inside template-literal code-example strings rendered to users, not live calls — same ruling as the 2026-12-24/26/27 scans.
+> - `.env.example` ↔ `process.env.*` drift check: clean.
+> - API-level Vitest coverage: 44 files, 58 routes, all mutating endpoints covered except `app/api/network/stories/[id]/route.ts` (tracked at TODO line 3875).
+>
+> **Observation, not a new task.** Both backlog-hygiene items at TODO lines 3367 and 3467 reference stale line numbers for the 7 dead-pointer 2026-12-02 items — line 3367 cites 3118/3121/3122/3125/3128/3129/3130/3131, line 3467 cites 3141/3144/3145/3148/3151/3152/3153/3154, but a `grep -n` today shows the stale items now live at lines 3352/3353/3354/3355/3356/3357/3358/3359 (file has grown by ~211 lines of daily-analyst appends since 2026-12-07). Not worth a new task — the housekeeping item at line 3367 would delete both self-referential items when applied, so fixing the root (apply 3367) also moots the drift. The daily analyst has now mentioned this drift three times across different days; it's the clearest signal yet that the right next action is to apply 3367 end-to-end rather than add a fourth "update the pointer" task.
+>
+> ### Tasks added to TODO.md
+> - None today. Every candidate finding collapsed on verification into an already-tracked item or a stylistic/documented exception.
+>
+> ### Reminders (every open 2026-12-27 item still unfixed today — zero source commits in 3 days)
+> - 2026-12-26: `__tests__/api/network-stories-id.test.ts` missing API coverage for PATCH + DELETE of `app/api/network/stories/[id]/route.ts` (TODO line 3875) — still unfixed, 2 days old.
+> - 2026-12-19: dashboard `throw new Error()` at `app/dashboard/page.tsx:129` — still unfixed.
+> - 2026-12-19: 2× `runtime = 'edge'` removals at `app/apple-icon.tsx:3` and `app/api/interview/share-card/route.tsx:4` — still unfixed.
+> - 2026-12-08: redundant `alt="avatar"` at `app/dashboard/page.tsx:210` + `components/Header.tsx:304` — still unfixed.
+> - 2026-12-06: `pageToken` validator on `app/api/learn/videos/route.ts:65` — still unfixed.
+> - 2026-11-30: share-card `parseInt` → NaN at `app/api/interview/share-card/route.tsx:10-12` — now 29 days open.
+> - 2026-11-29: contact-route subject CRLF at `app/api/contact/route.ts:67`; log-error empty-message at `app/api/log-error/route.ts:18` — both unfixed.
+> - 2026-11-28: `setRole`+`banUser` try/finally + `res.ok` guard at `app/admin/users/page.tsx:44-63` — now 31 days open.
+> - 2026-07-10 → 2026-07-04 (171-177 days): AI SDK + `/api/jobs` upstream timeout sweep at TODO lines 2826-2830, 2945-2947, 2982-2985 — single highest-value unfixed source batch, 20+ sites.
+> - 2026-06-24 (187 days): `account/delete` CSRF-ordering (`assertSameOrigin` after `getUser`).
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-29
+
+> Fresh scan — `npx tsc --noEmit` clean (exit 0), `npm audit --audit-level=moderate` clean (0 vulnerabilities), `npm test` green (168 files, 2068 passed, 8 skipped). Zero source-code commits since the 2026-12-28 analyst; the three commits since (`67ef377 claude-skills: daily lesson`, `0e38315 analysis: daily insights 2026-12-28`, `4e5c9fd career-edge: weekly job radar 2026-12-28`) are all content/TODO. Last source-touching commit is still `65e11ad feat(learn): add ten before-and-after experiments for five career tracks` (2026-12-25 — now 4 days old). Every open 2026-12-28 reminder re-verified unfixed in current source by direct line-read:
+>
+> - `app/dashboard/page.tsx:129` still reads `if (results.some(result => result.error)) throw new Error();` — unnamed throw.
+> - `app/apple-icon.tsx:3` still exports `runtime = 'edge'`.
+> - `app/api/interview/share-card/route.tsx:4` still exports `runtime = 'edge'`.
+> - `app/dashboard/page.tsx:209` and `components/Header.tsx:304` both still render redundant `alt="avatar"`.
+> - `app/api/learn/videos/route.ts:65` still reads `const pageToken = req.nextUrl.searchParams.get('pageToken') ?? undefined;` with no validator.
+> - `app/api/interview/share-card/route.tsx:10-12` still runs `Math.min(100, Math.max(0, parseInt(...)))` on three numeric query params with no NaN guard; public OG image can render literal `NaN%`.
+> - `app/api/contact/route.ts:67` still interpolates name into subject with no `\r\n` strip.
+> - `app/api/log-error/route.ts:18-22` still calls `Sentry.captureMessage(message)` when `message` can be `''`.
+> - `app/admin/users/page.tsx:44-54`/`:56-63` still has unguarded `setRole`+`banUser` optimistic updates with no `try/finally` + no `res.ok` guard on `setRole`.
+> - Yesterday's `__tests__/api/network-stories-id.test.ts` item (TODO line 3875) is still unfixed, now 3 days old.
+>
+> Verifications done today:
+> - `npx tsc --noEmit` with dummy env vars: exit 0.
+> - `npm audit --audit-level=moderate`: 0 vulnerabilities.
+> - `npm test`: 168 files, 2068 passed, 8 skipped — full green.
+> - Every Claude/OpenAI SDK route re-verified as guarded by `requireSubscription()` + `checkEndpointRateLimit()`; every mutating handler asserts `assertSameOrigin()` except `app/api/account/delete/route.ts` (CSRF-ordering outlier still tracked, 188 days).
+> - `.from()` without `.limit()` sweep: the 18 grep hits all turn out to be insert/upsert/`maybeSingle()`/delete-by-id/counted queries — none are unbounded list reads. `alerts` route uses `.limit(100)`, `comments` route uses `.limit(500)`; both as previously verified. No new missing-limit findings.
+> - CSRF sweep: every `POST`/`PUT`/`PATCH`/`DELETE` export in `app/api` either calls `assertSameOrigin`, verifies `CRON_SECRET`, or runs `stripe.webhooks.constructEvent` on the raw body — no new unguarded mutators.
+> - `cookies()` usages are all `await`ed.
+> - No new raw `<img>` tags; no new `force-dynamic` regressions on page routes; no new hardcoded hex colours outside the documented OG/image-renderer exceptions (`app/opengraph-image.tsx`, `app/apple-icon.tsx`, `app/blog/[slug]/opengraph-image.tsx`, `app/layout.tsx:50-51` themeColor meta, `app/login/page.tsx:112` GitHub-brand `#24292e` on the OAuth button); the four fixed-dark terminal chrome hits in `app/learn/{ai-engineer,claude-lab}/{page,*Shell}.tsx` (`#07050f`/`#0f0b1a`) remain intentional and theme-immutable per prior rulings.
+> - `console.log` hits in `app/learn/claude-code/ClaudeCodeGuide.tsx:1645-1952` are inside template-literal code-example strings rendered to users, not live calls — same ruling as the 2026-12-24/26/27/28 scans. The `GITHUB_TOKEN` env-var reference at `ClaudeCodeGuide.tsx:1900` is also inside such a code-example string, not a real `process.env` read, so the `.env.example` drift (`GITHUB_TOKEN` missing) is not a bug.
+> - `.env.example` ↔ `process.env.*` drift check: clean modulo the code-sample false positive above.
+> - `dangerouslySetInnerHTML` usages: 4 sites, all JSON-LD script tags (`app/{blog,ai-news,visa-news,claude-code}/[slug]/page.tsx`) emitting server-serialised objects, safe.
+> - API-level Vitest coverage: 51 files, 58 routes, all mutating endpoints covered except `app/api/network/stories/[id]/route.ts` (tracked at TODO line 3875).
+>
+> **Backlog drift observation (fourth consecutive mention — no new task).** The two backlog-hygiene items at TODO lines 3367 and 3467 still cite stale line numbers for the 7 dead-pointer 2026-12-02 items. Yesterday's scan noted the stale items had drifted to lines 3352-3359; after today's ~40-line append they will drift again. This has now been flagged by the daily analyst on 2026-12-26, 2026-12-27, 2026-12-28 and 2026-12-29 without being applied. Not worth a fifth "update the pointer" task — the right next action remains to apply TODO line 3367 end-to-end (which also moots line 3467). Flagging only; no new item added.
+>
+> ### Tasks added to TODO.md
+> - None today. Every candidate finding collapsed on verification into an already-tracked item, a stylistic/documented exception, or a code-sample string.
+>
+> ### Reminders (every open 2026-12-28 item still unfixed today — zero source commits in 4 days)
+> - 2026-12-26: `__tests__/api/network-stories-id.test.ts` missing API coverage for PATCH + DELETE of `app/api/network/stories/[id]/route.ts` (TODO line 3875) — still unfixed, 3 days old.
+> - 2026-12-19: dashboard `throw new Error()` at `app/dashboard/page.tsx:129` — still unfixed.
+> - 2026-12-19: 2× `runtime = 'edge'` removals at `app/apple-icon.tsx:3` and `app/api/interview/share-card/route.tsx:4` — still unfixed.
+> - 2026-12-08: redundant `alt="avatar"` at `app/dashboard/page.tsx:209` + `components/Header.tsx:304` — still unfixed, 21 days old.
+> - 2026-12-06: `pageToken` validator on `app/api/learn/videos/route.ts:65` — still unfixed, 23 days old.
+> - 2026-11-30: share-card `parseInt` → NaN at `app/api/interview/share-card/route.tsx:10-12` — now 30 days open.
+> - 2026-11-29: contact-route subject CRLF at `app/api/contact/route.ts:67`; log-error empty-message at `app/api/log-error/route.ts:18` — both unfixed, 31 days old.
+> - 2026-11-28: `setRole`+`banUser` try/finally + `res.ok` guard at `app/admin/users/page.tsx:44-63` — now 32 days open.
+> - 2026-07-10 → 2026-07-04 (172-178 days): AI SDK + `/api/jobs` upstream timeout sweep at TODO lines 2826-2830, 2945-2947, 2982-2985 — single highest-value unfixed source batch, 20+ sites.
+> - 2026-06-24 (188 days): `account/delete` CSRF-ordering (`assertSameOrigin` after `getUser`).

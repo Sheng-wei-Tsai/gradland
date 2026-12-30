@@ -1,10 +1,14 @@
 'use client';
-import { useEffect, useState, useCallback } from 'react';
+import SectionIntro from '@/components/SectionIntro';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/components/AuthProvider';
+import { CHARGE_482, CSIT, SKILLS_ASSESSMENT_482, aud, audLabel, financialYearLabel, longDate } from '@/lib/au-facts';
+import type { StepStatus, StepsMap } from '@/lib/visa-tracker';
 
-// ── Step data (mirrors VisaGuide.tsx) ──────────────────────────────────────────
+// ── Step data. Take fees and assessment rules from lib/au-facts.ts, where they expire.
+// Processing times change too often: link to Home Affairs instead ──────────────────────────────────────────
 interface StepDef {
   number: number;
   title: string;
@@ -19,40 +23,40 @@ interface StepDef {
 
 const STEPS: StepDef[] = [
   {
-    number: 1, title: 'Skills Assessment (ACS)', who: 'You',
-    timeRange: '8–12 weeks', cost: '~$530',
-    description: 'ACS assesses whether your qualifications and experience meet the standard for your nominated ANZSCO occupation.',
+    number: 1, title: 'Skills Assessment (if you need one)', who: 'You',
+    timeRange: 'Often not needed for IT', cost: 'Assessor’s fee, if you need one',
+    description: `No IT occupation is on the list that must have a skills assessment before a 482 application (checked ${longDate(SKILLS_ASSESSMENT_482.verifiedAt)}). Home Affairs can still ask you for one in writing. ACS assesses most ICT occupations.`,
     documents: ['Degree transcripts + English translation', 'Employment reference letters (company letterhead)', 'Position descriptions for each role', 'Passport copy'],
     tips: ['Apply for the correct ANZSCO code (most ICT roles: 261xx or 262xx).', 'Gather all documents before applying — incomplete applications are common delays.'],
-    watchOuts: ['ACS assessment is valid for 12 months — time it carefully.', 'Negative assessments can be appealed but add months.'],
+    watchOuts: ['Assessments expire. Check the date on your result before you rely on it.', 'Mark this step done if your occupation doesn\'t need one.'],
   },
   {
     number: 2, title: 'Employer Becomes Standard Business Sponsor', who: 'Employer',
-    timeRange: '1–8 weeks', cost: '~$420 (employer pays)',
+    timeRange: 'Ask your employer', cost: 'Employer pays',
     description: 'Your employer must be approved as a Standard Business Sponsor by the Department of Home Affairs before nominating you.',
     documents: ['Business registration documents', 'Financial statements', 'Evidence of operating business'],
-    tips: ['Ask HR if the company is already an accredited sponsor — most Tier 1 companies are, cutting this to ~1 week.'],
+    tips: ['Ask HR if the company is already an approved sponsor. If it is, this step is done.'],
     watchOuts: ['SBS approval is not transferable between employers.', 'Startups may face extra scrutiny about business viability.'],
   },
   {
     number: 3, title: 'Nomination', who: 'Employer',
-    timeRange: '4–12 weeks', cost: '~$330 + SAF levy (employer pays)',
-    description: 'Employer nominates you for a specific position. The role must be on the Skills in Demand occupation list. SAF levy applies.',
+    timeRange: 'Check Home Affairs', cost: 'Employer pays',
+    description: 'Employer nominates you for a specific position. For the Core Skills stream, the role must be on the Core Skills Occupation List. SAF levy applies.',
     documents: ['Position description', 'Organisation chart', 'Labour Market Testing evidence (if required)', 'SAF levy payment'],
-    tips: [`Salary must meet CSIT (${audLabel(CSIT)} for ${financialYearLabel(CSIT)}, replacing legacy TSMIT) or the market rate, whichever is higher.`, 'SAF levy is $1,200–$1,800/year — employer pays upfront.'],
-    watchOuts: ['Your occupation MUST be on the CSOL/STSOL — confirm before starting.', 'Labour Market Testing requires the role to have been advertised for 4 weeks.'],
+    tips: [`Salary must meet CSIT (${audLabel(CSIT)} for ${financialYearLabel(CSIT)}, replacing legacy TSMIT) or the market rate, whichever is higher.`, 'The employer pays the nomination fee and the SAF levy.'],
+    watchOuts: ['Core Skills nominations need an occupation on the Core Skills Occupation List. Confirm yours before you start.', 'Labour Market Testing requires the role to have been advertised for 4 weeks.'],
   },
   {
     number: 4, title: 'Visa Application Lodgement', who: 'You',
-    timeRange: 'Same day', cost: '~$3,115',
+    timeRange: 'Same day', cost: `${audLabel(CHARGE_482)} for you`,
     description: 'Lodge your 482 / Skills in Demand visa application via ImmiAccount. Pay the visa application charge at lodgement.',
-    documents: ['ACS skills assessment', 'Nomination approval (or lodge simultaneously)', 'Passport', 'English test results (IELTS/PTE)', 'Relationship evidence (if including family)'],
-    tips: ['Include all family members in the same application.', 'Bridging visa A is granted immediately if you\'re already in Australia.'],
-    watchOuts: ['The $3,115 fee is non-refundable.', 'Secondary applicants (family) each incur ~$1,040.'],
+    documents: ['Skills assessment (if required)', 'Nomination approval (or lodge simultaneously)', 'Passport', 'English test results (IELTS/PTE)', 'Relationship evidence (if including family)'],
+    tips: ['Include all family members in the same application.', 'If you apply in Australia while you hold a visa, you usually get a Bridging visa A. It starts when your current visa ends, and can carry over that visa’s work limits. Check VEVO.'],
+    watchOuts: [`Family members pay their own charge: ${aud(CHARGE_482.adult)} each if 18 or over, ${aud(CHARGE_482.child)} if under 18.`, 'If you leave Australia after your Bridging visa A has started, it ends. Get a Bridging visa B before you travel.'],
   },
   {
     number: 5, title: 'Health & Character Checks', who: 'You',
-    timeRange: '2–4 weeks', cost: '~$300–$500',
+    timeRange: 'Depends on the clinic and country', cost: 'You pay',
     description: 'DHA will request health examinations and police clearances from all countries you\'ve lived in for 12+ months.',
     documents: ['Health examination results (panel physician)', 'Police clearance certificates (all applicable countries)', 'Chest X-ray results'],
     tips: ['Book a panel physician appointment immediately when requested — popular clinics book out 2–3 weeks.'],
@@ -60,10 +64,10 @@ const STEPS: StepDef[] = [
   },
   {
     number: 6, title: 'Visa Grant', who: 'DHA',
-    timeRange: '4–24 weeks (median ~8 weeks ICT)', cost: 'No additional cost',
-    description: 'DHA reviews your complete application. ICT occupations typically receive priority processing.',
+    timeRange: 'Check Home Affairs', cost: 'No additional cost',
+    description: 'Home Affairs reviews your application and tells you the decision in writing.',
     documents: ['No new documents typically required'],
-    tips: ['ICT roles receive priority processing under the Skills in Demand stream.', 'You can work for the sponsoring employer on your Bridging Visa while waiting.'],
+    tips: ['Check your work conditions in VEVO before you start with the new employer. A pending application may not let you work for them.'],
     watchOuts: ['Do not resign before visa is granted, not just lodged.', 'Complex health/character cases can extend to 6+ months.'],
   },
 ];
@@ -79,39 +83,10 @@ const WHO_BG: Record<string, string> = {
   DHA:      'rgba(200,138,20,0.09)',
 };
 
-// ── Step state types ──────────────────────────────────────────────────────────
-type StepStatus = 'not_started' | 'in_progress' | 'completed';
-interface StepState {
-  status:      StepStatus;
-  completedAt?: string;
-  docs:        string[];   // checked document labels
-  notes:       string;
-}
-type StepsMap = Record<string, StepState>;
-
 function emptySteps(): StepsMap {
   return Object.fromEntries(
     STEPS.map(s => [String(s.number), { status: 'not_started' as StepStatus, docs: [], notes: '' }])
   );
-}
-
-// ── Estimate total weeks from a step index ────────────────────────────────────
-const STEP_WEEKS_MID = [10, 4, 8, 0, 3, 12]; // midpoints
-function estimateWeeksRemaining(completedCount: number): number {
-  return STEP_WEEKS_MID.slice(completedCount).reduce((a, b) => a + b, 0);
-}
-
-// ── Debounced save ────────────────────────────────────────────────────────────
-let saveTimer: ReturnType<typeof setTimeout> | null = null;
-function debouncedSave(payload: object) {
-  if (saveTimer) clearTimeout(saveTimer);
-  saveTimer = setTimeout(() => {
-    fetch('/api/visa-tracker', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    }).catch(() => {});
-  }, 800);
 }
 
 // ── Component ─────────────────────────────────────────────────────────────────
@@ -125,34 +100,86 @@ export default function VisaTrackerPage() {
   const [steps,       setSteps]       = useState<StepsMap>(emptySteps());
   const [expanded,    setExpanded]    = useState<number | null>(null);
   const [dataLoaded,  setDataLoaded]  = useState(false);
+  const [loadError,   setLoadError]   = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [saveState,   setSaveState]   = useState<'idle' | 'saving' | 'saved' | 'error'>('idle');
+  const pendingSave = useRef<(() => void) | null>(null);
+  const saveQueue = useRef(Promise.resolve());
+  const revision = useRef(0);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!loading && !user) router.push('/login');
   }, [user, loading, router]);
 
   useEffect(() => {
+    return () => {
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      pendingSave.current?.();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!user) return;
+    let active = true;
+    setDataLoaded(false);
+    setLoadError(false);
     fetch('/api/visa-tracker')
-      .then(r => r.json())
+      .then(async r => {
+        const d = await r.json().catch(() => null);
+        if (!r.ok || !d || d.error) throw new Error('load failed');
+        return d;
+      })
       .then(d => {
-        if (d.error) return;
-        if (d.employer)   setEmployer(d.employer);
-        if (d.occupation) setOccupation(d.occupation);
-        if (d.started_at) setStartedAt(d.started_at);
+        if (!active) return;
+        setEmployer(d.employer ?? '');
+        setOccupation(d.occupation ?? '');
+        setStartedAt(d.started_at ?? '');
         if (d.steps && Object.keys(d.steps).length) setSteps({ ...emptySteps(), ...d.steps });
+        else setSteps(emptySteps());
         setDataLoaded(true);
       })
-      .catch(() => setDataLoaded(true));
-  }, [user]);
+      .catch(() => {
+        if (!active) return;
+        setLoadError(true);
+        setDataLoaded(true);
+      });
+    return () => { active = false; };
+  }, [user, loadAttempt]);
 
   const save = useCallback((overrides?: Partial<{ employer: string; occupation: string; started_at: string; steps: StepsMap }>) => {
-    debouncedSave({
+    if (loadError) return;
+    const nextStarted = overrides?.started_at !== undefined ? overrides.started_at : startedAt;
+    const payload = {
       employer:   overrides?.employer   ?? employer,
       occupation: overrides?.occupation ?? occupation,
-      started_at: overrides?.started_at ?? startedAt,
+      started_at: nextStarted || null,
       steps:      overrides?.steps      ?? steps,
-    });
-  }, [employer, occupation, startedAt, steps]);
+    };
+    setSaveState('saving');
+    if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+    const current = ++revision.current;
+    // Serialise writes so a slower request cannot overwrite newer progress.
+    pendingSave.current = () => {
+      pendingSave.current = null;
+      saveQueue.current = saveQueue.current.then(async () => {
+        if (current !== revision.current) return;
+        try {
+          const res = await fetch('/api/visa-tracker', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            keepalive: true,
+          });
+          if (!res.ok) throw new Error('save failed');
+          if (current === revision.current) setSaveState('saved');
+        } catch {
+          if (current === revision.current) setSaveState('error');
+        }
+      });
+    };
+    saveTimerRef.current = setTimeout(pendingSave.current, 600);
+  }, [employer, occupation, startedAt, steps, loadError]);
 
   const setStepStatus = (num: number, status: StepStatus) => {
     const next = {
@@ -183,14 +210,6 @@ export default function VisaTrackerPage() {
   const completedCount = STEPS.filter(s => steps[String(s.number)]?.status === 'completed').length;
   const inProgressStep = STEPS.find(s => steps[String(s.number)]?.status === 'in_progress');
   const nextUnstarted  = STEPS.find(s => steps[String(s.number)]?.status === 'not_started');
-  const weeksLeft      = estimateWeeksRemaining(completedCount);
-
-  const estGrantDate = (() => {
-    if (!startedAt) return null;
-    const d = new Date(startedAt);
-    d.setDate(d.getDate() + weeksLeft * 7);
-    return d.toLocaleDateString('en-AU', { month: 'short', year: 'numeric' });
-  })();
 
   const statusIcon = (s: StepStatus) =>
     s === 'completed' ? '✅' : s === 'in_progress' ? '🔄' : '⬜';
@@ -222,29 +241,41 @@ export default function VisaTrackerPage() {
         <p style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.5rem' }}>
           <Link href="/dashboard" style={{ color: 'var(--terracotta)', textDecoration: 'none' }}>← Dashboard</Link>
           {' · '}
-          <Link href="/au-insights?tab=visa" style={{ color: 'var(--terracotta)', textDecoration: 'none' }}>482 Visa Guide</Link>
+          <Link href="/au-insights?tab=visa" style={{ color: 'var(--terracotta)', textDecoration: 'none' }}>Work rights and visas</Link>
         </p>
-        <h1 style={{ fontFamily: "'Lora', serif", fontSize: '2rem', fontWeight: 700, color: 'var(--brown-dark)', marginBottom: '0.4rem' }}>
-          Visa Journey Tracker
-        </h1>
-        <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
-          Track your 482 / Skills in Demand visa — step by step.
-        </p>
+        <SectionIntro title="Your visa tracker" scene="sail">
+          Take your 482 application one step at a time. Mark what’s done and see what’s still on your list.
+        </SectionIntro>
       </div>
 
       {/* Overview cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '0.75rem', marginBottom: '2rem' }}>
-        {[
-          { label: 'Steps completed', value: `${completedCount} / ${STEPS.length}`, color: 'var(--jade)' },
-          { label: 'Weeks remaining (est.)', value: weeksLeft > 0 ? `~${weeksLeft}w` : 'Done!', color: 'var(--terracotta)' },
-          { label: 'Est. grant', value: estGrantDate ?? '—', color: 'var(--gold)' },
-        ].map(c => (
-          <div key={c.label} style={{ background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '12px', padding: '1rem', textAlign: 'center' }}>
-            <div style={{ fontSize: '1.6rem', fontWeight: 700, color: c.color, lineHeight: 1 }}>{c.value}</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '0.3rem' }}>{c.label}</div>
-          </div>
-        ))}
-      </div>
+      {!dataLoaded ? (
+        <div role="status" style={{ padding: '1.5rem', background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '12px', color: 'var(--text-muted)', marginBottom: '2rem' }}>
+          Loading your visa tracker…
+        </div>
+      ) : loadError ? (
+        <div role="alert" style={{ padding: '1.25rem', background: 'rgba(192,40,28,0.08)', border: '1px solid var(--vermilion)', borderRadius: '12px', color: 'var(--vermilion)', marginBottom: '2rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <span>Couldn’t load your saved visa tracker. Try again so you don’t overwrite existing progress.</span>
+          <button type="button" onClick={() => setLoadAttempt(n => n + 1)} style={{ padding: '0.4rem 0.9rem', borderRadius: '8px', border: '1px solid var(--vermilion)', background: 'var(--warm-white)', color: 'var(--vermilion)', fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>
+            Try again
+          </button>
+        </div>
+      ) : (
+        <>
+          {saveState === 'error' && (
+            <div role="alert" style={{ padding: '0.75rem 1rem', background: 'rgba(192,40,28,0.08)', border: '1px solid var(--vermilion)', borderRadius: '10px', color: 'var(--vermilion)', fontSize: '0.84rem', marginBottom: '1.25rem' }}>
+              Couldn’t save your latest changes. <button type="button" onClick={() => save()}>Retry save</button>
+            </div>
+          )}
+          {saveState === 'saving' && (
+            <p role="status" style={{ fontSize: '0.78rem', color: 'var(--text-muted)', textAlign: 'right', margin: '0 0 0.5rem' }}>Saving…</p>
+          )}
+          {saveState === 'saved' && (
+            <p role="status" style={{ fontSize: '0.78rem', color: 'var(--jade)', textAlign: 'right', margin: '0 0 0.5rem' }}>✓ Saved</p>
+          )}
+      <p style={{ margin: '0 0 1.5rem', color: 'var(--text-secondary)' }}>
+        <strong style={{ color: 'var(--brown-dark)' }}>{completedCount} of {STEPS.length}</strong> steps completed
+      </p>
 
       {/* Profile inputs */}
       <div style={{ background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '12px', padding: '1.25rem', marginBottom: '1.75rem' }}>
@@ -308,6 +339,9 @@ export default function VisaTrackerPage() {
             }}>
               {/* Step header — click to expand */}
               <button
+                type="button"
+                disabled={isLocked}
+                aria-expanded={isOpen}
                 onClick={() => !isLocked && setExpanded(isOpen ? null : step.number)}
                 title={isLocked && prevStep ? `Complete Step ${prevStep.number}: ${prevStep.title} first` : undefined}
                 style={{
@@ -429,33 +463,20 @@ export default function VisaTrackerPage() {
           );
         })}
       </div>
+        </>
+      )}
 
-      {/* Cost summary */}
-      <div style={{ background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '12px', padding: '1.25rem', marginTop: '2rem' }}>
-        <h3 style={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: '1rem' }}>
-          Estimated cost breakdown
+      {/* Who pays */}
+      <div style={{ background: 'var(--warm-white)', border: '1px solid var(--parchment)', borderRadius: '12px', padding: '1.25rem', marginTop: '2rem', fontSize: '0.88rem', lineHeight: 1.6, color: 'var(--text-secondary)' }}>
+        <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--brown-dark)', margin: '0 0 0.5rem' }}>
+          Who usually pays
         </h3>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: '0.4rem 1rem', fontSize: '0.83rem', alignItems: 'baseline' }}>
-          {[
-            ['ACS Skills Assessment',    'You',      '~$530'],
-            ['Visa Application Charge',  'You',      '~$3,115'],
-            ['Health Examinations',      'You',      '~$300–$500'],
-            ['Police Certificates',      'You',      '~$50–$150'],
-            ['SBS Sponsorship Fee',      'Employer', '~$420'],
-            ['Nomination Fee',           'Employer', '~$330'],
-            ['SAF Levy (2-year visa)',    'Employer', '~$2,400–$3,600'],
-          ].map(([item, payer, amount]) => (
-            <React.Fragment key={item}>
-              <span style={{ color: 'var(--text-secondary)' }}>{item}</span>
-              <span style={{ color: WHO_COLORS[payer] ?? 'var(--text-secondary)', fontSize: '0.72rem', fontWeight: 600, textAlign: 'right' }}>{payer}</span>
-              <span style={{ fontWeight: 600, color: 'var(--brown-dark)', textAlign: 'right' }}>{amount}</span>
-            </React.Fragment>
-          ))}
-        </div>
-        <div style={{ marginTop: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid var(--parchment)', display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', fontWeight: 600 }}>
-          <span style={{ color: 'var(--brown-dark)' }}>Your total cost</span>
-          <span style={{ color: 'var(--terracotta)' }}>~$3,995–$4,295</span>
-        </div>
+        <p style={{ margin: '0 0 0.4rem' }}><strong>You:</strong> the visa application charge, health checks, police certificates and any skills assessment.</p>
+        <p style={{ margin: '0 0 0.4rem' }}><strong>Your employer:</strong> the sponsorship application, the nomination fee and the Skilling Australians Fund levy.</p>
+        <p style={{ margin: 0 }}>
+          The 482 charge is {audLabel(CHARGE_482)} for the main applicant in {financialYearLabel(CHARGE_482)}, checked {longDate(CHARGE_482.verifiedAt)}. The onshore application charge that started in November 2026 doesn’t apply to the 482. Check your total in the{' '}
+          <a href="https://immi.homeaffairs.gov.au/visas/visa-pricing-estimator" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--terracotta)' }}>Home Affairs pricing estimator</a>.
+        </p>
       </div>
 
       {/* Disclaimer */}
@@ -470,7 +491,3 @@ export default function VisaTrackerPage() {
     </div>
   );
 }
-
-// Forward declare React for JSX.Fragment
-import React from 'react';
-import { CSIT, audLabel, financialYearLabel } from '@/lib/au-facts';

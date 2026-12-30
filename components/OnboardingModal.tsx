@@ -89,6 +89,7 @@ export default function OnboardingModal({ onComplete }: Props) {
   const [experienceYears, setExperienceYears] = useState<string | null>(partial.experienceYears);
   const [jobStage,        setJobStage]        = useState<string | null>(partial.jobStage);
   const [saving,          setSaving]          = useState(false);
+  const [saveError,       setSaveError]       = useState('');
   const [done,            setDone]            = useState(false);
   const [animKey,         setAnimKey]         = useState(0);  // remount content to trigger slide
   const modalRef = useRef<HTMLDivElement>(null);
@@ -150,7 +151,7 @@ export default function OnboardingModal({ onComplete }: Props) {
     const { data: { session } } = await supabase.auth.getSession();
     const anzsco = ROLES.find(opt => opt.value === r)?.anzsco || null;
     const expNum = e === null ? null : Number.parseInt(e, 10);
-    await fetch('/api/onboarding', {
+    const res = await fetch('/api/onboarding', {
       method:  'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${session?.access_token ?? ''}` },
       body: JSON.stringify({
@@ -161,14 +162,24 @@ export default function OnboardingModal({ onComplete }: Props) {
         experienceYears: Number.isFinite(expNum as number) ? expNum : null,
       }),
     });
+    if (!res.ok) {
+      const body = await res.json().catch(() => null) as { error?: string } | null;
+      throw new Error(body?.error || 'Could not save your preferences. Please try again.');
+    }
   }, []);
 
   const submit = useCallback(async () => {
     setSaving(true);
-    await postOnboarding(role, visaStatus, experienceYears, jobStage);
-    localStorage.removeItem(PARTIAL_KEY);
-    setDone(true);
-    setTimeout(() => { onComplete(); router.push('/dashboard'); }, 1200);
+    setSaveError('');
+    try {
+      await postOnboarding(role, visaStatus, experienceYears, jobStage);
+      try { localStorage.removeItem(PARTIAL_KEY); } catch { /* storage unavailable */ }
+      setDone(true);
+      setTimeout(() => { onComplete(); router.push('/dashboard'); }, 1200);
+    } catch (err) {
+      setSaveError(err instanceof Error && err.message ? err.message : 'Could not save your preferences. Please try again.');
+      setSaving(false);
+    }
   }, [role, visaStatus, experienceYears, jobStage, postOnboarding, onComplete, router]);
 
   // "I'll do this later" — marks dismissed so it won't auto-reopen
@@ -302,6 +313,12 @@ export default function OnboardingModal({ onComplete }: Props) {
             {!canContinue && (
               <p style={{ fontSize: '0.75rem', color: 'var(--text-muted)', margin: '-0.5rem 0 0.75rem', textAlign: 'center' }}>
                 Pick one to continue
+              </p>
+            )}
+
+            {saveError && (
+              <p role="alert" style={{ fontSize: '0.82rem', color: 'var(--vermilion)', margin: '0 0 0.75rem', textAlign: 'center' }}>
+                {saveError}
               </p>
             )}
 

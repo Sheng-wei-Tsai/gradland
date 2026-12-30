@@ -18,6 +18,7 @@ const POSITIVE = [
   /\b(?:482|tss|sid)\s+(?:visa|sponsor)/i,
   /\bsponsor(?:ship)?\s+(?:is\s+)?(?:available|offered|provided)/i,
   /\bwill\s+sponsor\b/i,
+  /\b(?:we|do|can)\s+sponsor\s+(?:\w+\s+)?visas?\b/i,
   /\baccredited\s+sponsor\b/i,
   /\b(?:482|tss)\s+visa\b/i,
 ];
@@ -34,21 +35,38 @@ const EXCLUDING_REQUIREMENTS = [
   /\bclearance\b[^.]{0,40}\b(?:baseline|nv1|nv2|negative\s+vetting)\b/i,
 ];
 
-const MENTIONS_SPONSORSHIP = /\bsponsor(?:ship|ed|ing)?\b/i;
+const MENTIONS_SPONSORSHIP = /\bsponsor(?:ship|ed|ing|s)?\b/i;
+
+/** Sponsors that have nothing to do with visas: project sponsors, company-sponsored perks. */
+const OTHER_SPONSORS =
+  /\b(?:executive|project|business|programme?|senior|stakeholder|exec|client)[\s-]+sponsor(?:s|ship)?\b|\b(?:company|corporate|event)[\s-]sponsored\b/gi;
 
 const NEGATION =
-  /\b(?:not|no|unable|cannot|can't|can’t|won't|won’t|without|unavailable|never)\b|\bneed\s+not\b|\bdo(?:es)?\s+not\b/i;
+  /\b(?:not|no|unable|cannot|without|unavailable|never)\b|\b\w+n['’]t\b|\bneed\s+not\b/i;
+
+/** "Not for every role" limits an offer; it does not withdraw it. */
+const PARTIAL = /\b(?:every|all|each)\s+(?:\w+\s+)?(?:roles?|positions?|candidates?|applicants?|cases?)\b|\bguarantee/i;
 
 /** Split on sentence ends and line breaks, keeping a question's "?" for the check below. */
-function sentences(text: string): string[] {
+export function sentences(text: string): string[] {
   return text.split(/(?<=[.?!])\s+|\n+/).map(s => s.trim()).filter(Boolean);
+}
+
+/** True when a sentence is about sponsoring a person (not a project sponsor or a perk). */
+export function mentionsSponsorship(sentence: string): boolean {
+  return MENTIONS_SPONSORSHIP.test(sentence.replace(OTHER_SPONSORS, ' '));
+}
+
+/** True when one sentence rules sponsorship out. */
+export function isSponsorshipDenial(sentence: string): boolean {
+  return mentionsSponsorship(sentence) && NEGATION.test(sentence) && !PARTIAL.test(sentence);
 }
 
 /** True when the listing says, in any form, that a visa holder needing sponsorship cannot get this job. */
 export function deniesSponsorship(text: string | null | undefined): boolean {
   if (!text) return false;
   if (EXCLUDING_REQUIREMENTS.some(re => re.test(text))) return true;
-  return sentences(text).some(s => MENTIONS_SPONSORSHIP.test(s) && NEGATION.test(s));
+  return sentences(text).some(isSponsorshipDenial);
 }
 
 /** True when the listing affirmatively offers sponsorship and never denies it. */

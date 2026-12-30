@@ -4,19 +4,10 @@ import { Post } from '@/lib/posts';
 import { format } from 'date-fns';
 import { COMPANY_BADGES } from '@/lib/company-badges';
 
-/* Accent colours per source */
-const SOURCE_STRIPE: Record<string, string> = {
-  blog:        'linear-gradient(180deg, var(--vermilion) 0%, var(--gold) 100%)',
-  digest:      'linear-gradient(180deg, var(--gold) 0%, var(--jade) 100%)',
-  githot:      'linear-gradient(180deg, var(--vermilion) 0%, var(--vermilion) 100%)',
-  'ai-news':   'linear-gradient(180deg, var(--jade) 0%, var(--gold) 100%)',
-  'visa-news': 'linear-gradient(180deg, var(--jade) 0%, var(--jade) 100%)',
-};
-
 export default function PostCard({
   post,
   index = 0,
-  basePath = '/blog',
+  basePath = post.source === 'claude-skills' ? '/learn/claude-skills' : `/${post.source}`,
 }: {
   post: Post;
   index?: number;
@@ -32,32 +23,14 @@ export default function PostCard({
   return (
     <Link href={`${basePath}/${post.slug}`} style={{ textDecoration: 'none' }}>
       <article
-        className={`animate-fade-up delay-${Math.min(index + 1, 4)} comic-card`}
-        style={{
-          background:   'var(--warm-white)',
-          borderRadius: '8px',
-          padding:      '1.3rem 1.5rem',
-          display:      'flex',
-          gap:          '1rem',
-          alignItems:   'flex-start',
-          cursor:       'pointer',
-        }}
+        className={`animate-fade-up delay-${Math.min(index + 1, 4)} journal-story`}
       >
-        {/* Left accent stripe */}
-        <div style={{
-          width:        '3px',
-          alignSelf:    'stretch',
-          borderRadius: '3px',
-          background:   SOURCE_STRIPE[post.source] ?? SOURCE_STRIPE.blog,
-          flexShrink:   0,
-        }} />
-
         {/* Content */}
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
           {/* Meta row */}
           <div style={{
-            display: 'flex', alignItems: 'center', gap: '0.5rem',
-            fontSize: '0.73rem', color: 'var(--text-muted)', fontWeight: 500,
+            display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap',
+            fontSize: '0.8rem', color: 'var(--text-muted)', fontWeight: 500,
           }}>
             <span>{format(new Date(post.date), 'd MMM yyyy')}</span>
             <span style={{ opacity: 0.4 }}>·</span>
@@ -108,22 +81,13 @@ export default function PostCard({
           </div>
 
           {/* Title */}
-          <h2 style={{
-            fontFamily: "'Lora', serif",
-            fontSize:   '1.05rem',
-            fontWeight: 700,
-            color:      'var(--brown-dark)',
-            lineHeight: 1.35,
-            margin:     0,
-          }}>
-            {post.title}
-          </h2>
+          <h2>{post.title}</h2>
 
           {/* Dynamic topic list for digest/githot/ai-news OR fallback excerpt */}
           {hasTopics ? (
             <ul style={{ margin: 0, padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
               {(post.topics ?? []).slice(0, isGithot ? 4 : 3).map((topic, i) => (
-                <li key={i} style={{ display: 'flex', alignItems: 'baseline', gap: '0.4rem', fontSize: '0.78rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
+                <li key={i} style={{ display: 'flex', alignItems: 'baseline', gap: '0.4rem', fontSize: '0.91rem', color: 'var(--text-secondary)', lineHeight: 1.45 }}>
                   <span style={{
                     fontSize: '0.58rem', fontWeight: 700, flexShrink: 0, marginTop: '1px',
                     color: isGithot ? 'var(--vermilion)' : isAINews ? (companyBadge?.color ?? 'var(--jade)') : isVisaNews ? 'var(--jade)' : 'var(--gold)',
@@ -144,7 +108,7 @@ export default function PostCard({
           ) : (
             <p style={{
               color:           'var(--text-secondary)',
-              fontSize:        '0.85rem',
+              fontSize:        '0.94rem',
               lineHeight:      1.65,
               margin:          0,
               overflow:        'hidden',

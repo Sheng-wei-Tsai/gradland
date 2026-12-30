@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
 import AdminGuard from '@/components/AdminGuard';
+import { campaignLabel } from '@/app/api/track/campaign';
 
 interface DailyPoint { date: string; views: number }
 interface Summary {
@@ -140,7 +141,8 @@ function Dashboard() {
           Analytics
         </h1>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
-          Last 30 days · <Link href="/admin" style={{ color: 'var(--terracotta)' }}>← Admin</Link>
+          Page traffic, last 30 days ·{' '}
+          <Link href="/admin" style={{ color: 'var(--terracotta)' }}>See sign-ups, saves and applications by channel</Link>
         </p>
       </div>
 
@@ -179,7 +181,7 @@ function Dashboard() {
             Traffic sources
           </h2>
           {referrers.slice(0, 10).map(r => (
-            <BarRow key={r.source} label={r.source} count={r.count} total={totalViews} color="var(--jade)" />
+            <BarRow key={r.source} label={campaignLabel(r.source)} count={r.count} total={overview.uniqueSessions} color="var(--jade)" />
           ))}
         </div>
       </div>

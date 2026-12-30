@@ -15,7 +15,7 @@
 
 import Parser from 'rss-parser';
 import { existsSync, readFileSync } from 'fs';
-import { isAULocation, isITJob, sleep, type RawSourceJob } from './types';
+import { isAULocation, isITJob, noteSource, sleep, type RawSourceJob } from './types';
 
 interface ICIMSSlug { slug: string; company: string; }
 
@@ -100,16 +100,13 @@ async function fetchBoard(entry: ICIMSSlug): Promise<RawSourceJob[]> {
         company:    entry.company,
         location:   isAULocation(loc) ? loc : 'Australia',
         url,
-        created:    item.pubDate ? new Date(item.pubDate).toISOString() : new Date().toISOString(),
+        created:    item.pubDate ?? null,
       });
     }
     return out;
   } catch (err) {
     const msg = (err as Error).message;
-    // Suppress expected errors: wrong slug (404), blocked (403), DNS miss (ENOTFOUND)
-    if (!msg.includes('404') && !msg.includes('403') && !msg.includes('ENOTFOUND')) {
-      console.warn(`  iCIMS ${entry.slug}: ${msg}`);
-    }
+    noteSource('icims', `${entry.slug}: ${msg.replace(/ https?:.*/, '')}`);
     return [];
   }
 }

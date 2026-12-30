@@ -33,7 +33,7 @@ export interface Post {
   audience?: string[];
   /** For visa-news posts: the feed/source id (home-affairs, acs, etc.) */
   visaSource?: string;
-  /** For career-edge posts: sub-pillar tag (ai-screening, fluency-without-debt, eval-driven-projects, pr-pathway, interview-defence, tools-deep-dive) */
+  /** For career-edge posts: sub-pillar tag (job-applications, job-market, ai-screening, fluency-without-debt, eval-driven-projects, pr-pathway, interview-defence, tools-deep-dive) */
   pillar?: string;
   /** For career-edge posts: Gradland tool path the article funnels readers toward (/resume, /interview-prep, /learn, /au-insights, /jobs) */
   crossLink?: string;

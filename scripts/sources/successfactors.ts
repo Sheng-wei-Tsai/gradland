@@ -16,7 +16,7 @@
  */
 
 import { existsSync, readFileSync } from 'fs';
-import { fetchJSON, isAULocation, isITJob, sleep, type RawSourceJob } from './types';
+import { fetchJSON, isAULocation, isITJob, noteSource, sleep, type RawSourceJob } from './types';
 
 interface SFTenant {
   companyId: string;
@@ -47,10 +47,9 @@ function loadTenants(): SFTenant[] {
   catch { return []; }
 }
 
-function parseSFDate(raw: string | undefined): string {
-  if (!raw) return new Date().toISOString();
-  const ms = raw.match(/\/Date\((\d+)\)\//)?.[1];
-  return ms ? new Date(Number(ms)).toISOString() : new Date().toISOString();
+function parseSFDate(raw: string | undefined): number | null {
+  const ms = raw?.match(/\/Date\((\d+)\)\//)?.[1];
+  return ms ? Number(ms) : null;
 }
 
 async function fetchBoard(t: SFTenant): Promise<RawSourceJob[]> {
@@ -82,10 +81,7 @@ async function fetchBoard(t: SFTenant): Promise<RawSourceJob[]> {
     return out;
   } catch (err) {
     const msg = (err as Error).message;
-    // Suppress expected errors: auth required (401), wrong tenant (404/403), DNS miss
-    if (!msg.includes('401') && !msg.includes('404') && !msg.includes('403') && !msg.includes('ENOTFOUND')) {
-      console.warn(`  SuccessFactors ${t.companyId}: ${msg}`);
-    }
+    noteSource('successfactors', `${t.companyId}: ${msg.replace(/ https?:.*/, '')}`);
     return [];
   }
 }

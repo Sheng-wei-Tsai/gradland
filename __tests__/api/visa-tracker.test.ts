@@ -39,6 +39,12 @@ describe('GET /api/visa-tracker', () => {
     expect(res.status).toBe(401);
   });
 
+  it('does not present a failed read as a new tracker', async () => {
+    mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'u1' } } });
+    mockMaybeSingle.mockResolvedValueOnce({ data: null, error: { message: 'offline' } });
+    expect((await GET()).status).toBe(500);
+  });
+
   it('returns 200 with default empty object when no tracker row exists', async () => {
     mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'u1' } }, error: null });
     mockMaybeSingle.mockResolvedValueOnce({ data: null });
@@ -124,6 +130,14 @@ describe('POST /api/visa-tracker', () => {
     const upsertArg = (mockUpsert.mock.calls.at(-1) as [Record<string, unknown>])[0];
     expect(upsertArg.employer).toBeNull();
     expect(upsertArg.occupation).toBeNull();
+  });
+
+  it('treats empty string started_at as null so saves without a start date succeed', async () => {
+    mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'u1' } }, error: null });
+    const res = await POST(makePost({ employer: 'Canva', occupation: 'Frontend Engineer', started_at: '' }));
+    expect(res.status).toBe(200);
+    const upsertArg = (mockUpsert.mock.calls.at(-1) as [Record<string, unknown>])[0];
+    expect(upsertArg.started_at).toBeNull();
   });
 
   it('accepts a valid steps object', async () => {

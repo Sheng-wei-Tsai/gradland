@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Claude Code news — Gradland',
+  title: 'Claude Code news',
   description: 'Latest announcements from Claude, Claude Code, and Anthropic — auto-curated from anthropic.com and code.claude.com docs.',
 };
 
@@ -12,7 +12,7 @@ export default function PostsClaudeCodeNewsPage() {
   const news = getAllClaudeCode();
 
   return (
-    <div style={{ maxWidth: '900px', margin: '0 auto', padding: '3rem 1.5rem 4rem' }}>
+    <div style={{ maxWidth: '900px', margin: '0 auto', paddingBottom: '4rem' }}>
       <header style={{ marginBottom: '2rem' }}>
         <div style={{
           fontSize: '0.72rem', fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase',
@@ -20,16 +20,16 @@ export default function PostsClaudeCodeNewsPage() {
         }}>
           Auto-curated news
         </div>
-        <h1 style={{
+        <h2 style={{
           fontFamily: "'Lora', serif",
           fontSize: 'clamp(1.9rem, 4.5vw, 2.6rem)',
           fontWeight: 700, color: 'var(--brown-dark)',
           marginBottom: '0.6rem',
         }}>
           Claude Code news
-        </h1>
+        </h2>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.98rem', lineHeight: 1.55, maxWidth: '640px' }}>
-          Daily summaries of Claude / Anthropic announcements, new Claude Code docs pages, and research notes — pulled straight from official sources.
+          Weekly summaries of Claude / Anthropic announcements, new Claude Code docs pages, and research notes — pulled straight from official sources.
         </p>
         <div style={{
           marginTop: '1rem',
@@ -57,7 +57,7 @@ export default function PostsClaudeCodeNewsPage() {
           textAlign: 'center',
           color: 'var(--text-muted)',
         }}>
-          No news items yet. The daily fetcher posts here as Anthropic and Claude Code ship updates.
+          No news items yet. New summaries appear here as Anthropic and Claude Code ship updates.
         </div>
       ) : (
         <BlogList posts={news} tags={[]} />

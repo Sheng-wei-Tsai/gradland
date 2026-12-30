@@ -1,113 +1,66 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { NextRequest } from 'next/server';
 
-// ── Auth mock ──────────────────────────────────────────────────────────────────
 const mockRequireAdmin = vi.fn();
-const mockFrom         = vi.fn();
-
+const mockRpc = vi.fn();
+const mockFrom = vi.fn();
 vi.mock('@/lib/auth-server', () => ({
-  requireAdmin:          mockRequireAdmin,
-  createSupabaseService: vi.fn().mockReturnValue({ from: mockFrom }),
+  requireAdmin: mockRequireAdmin,
+  createSupabaseService: () => ({ rpc: mockRpc, from: mockFrom }),
 }));
 
-// ── Route import ───────────────────────────────────────────────────────────────
-const { GET } = await import('@/app/api/admin/stats/route');
+const { GET: statsGET } = await import('@/app/api/admin/stats/route');
+const { GET: usersGET } = await import('@/app/api/admin/users/route');
+const get = (path: string) => new NextRequest(`http://localhost${path}`);
 
-const ADMIN_USER = { id: 'admin-id', email: 'admin@test.com' };
-
-/**
- * Builds a Supabase-like query builder that supports both query styles used by
- * the stats route:
- *
- *   Count:  await sb.from('x').select('id', { count: 'exact', head: true })
- *           → { count: N, error: null }
- *
- *   Data:   await sb.from('x').select('…').order(…).limit(5)
- *           → { data: [...], error: null }
- *
- * We model this by making select() return a Thenable (direct-await = count) that
- * also exposes .order().limit() for the chained data path.
- */
-function makeFromBuilder(count: number | null, data: unknown[] = []) {
-  return {
-    select: vi.fn().mockReturnValue({
-      then: (
-        onFulfilled: (v: unknown) => unknown,
-        onRejected?: (e: unknown) => unknown,
-      ) => Promise.resolve({ count, error: null }).then(onFulfilled, onRejected),
-      order: vi.fn().mockReturnValue({
-        limit: vi.fn().mockResolvedValue({ data, error: null }),
-      }),
-    }),
-  };
+function rows(result: object) {
+  const chain: Record<string, unknown> = {};
+  for (const m of ['select', 'order']) chain[m] = vi.fn(() => chain);
+  chain.limit = vi.fn(async () => result);
+  chain.range = vi.fn(async () => result);
+  return chain;
 }
 
-// =============================================================================
-// GET /api/admin/stats
-// =============================================================================
+beforeEach(() => {
+  vi.clearAllMocks();
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  mockRequireAdmin.mockResolvedValue({ id: 'admin' });
+  mockRpc.mockResolvedValue({ data: { days: 30 }, error: null });
+  mockFrom.mockReturnValue(rows({ data: [], count: 0, error: null }));
+});
+
 describe('GET /api/admin/stats', () => {
-  beforeEach(() => {
-    mockRequireAdmin.mockReset();
-    mockFrom.mockReset();
-  });
-
-  it('returns 403 when caller is not an admin', async () => {
+  it('refuses non-admins before reading anything', async () => {
     mockRequireAdmin.mockResolvedValue(null);
-    const res  = await GET();
-    const body = await res.json();
-    expect(res.status).toBe(403);
-    expect(body.error).toBe('Forbidden');
+    expect((await statsGET(get('/api/admin/stats'))).status).toBe(403);
+    expect(mockRpc).not.toHaveBeenCalled();
+    expect(mockFrom).not.toHaveBeenCalled();
   });
 
-  it('returns 200 with counts and recentComments/recentUsers shape', async () => {
-    mockRequireAdmin.mockResolvedValue(ADMIN_USER);
-    mockFrom.mockImplementation(() => makeFromBuilder(5));
-
-    const res  = await GET();
-    const body = await res.json();
+  it.each([['7', 7], ['90', 90], ['99999', 30], ['abc', 30], ['', 30]])('period %s reads %i days', async (days, expected) => {
+    const res = await statsGET(get(`/api/admin/stats?days=${days}`));
     expect(res.status).toBe(200);
-    expect(body).toHaveProperty('counts');
-    expect(body).toHaveProperty('recentComments');
-    expect(body).toHaveProperty('recentUsers');
+    expect(mockRpc).toHaveBeenCalledWith('admin_site_stats', { p_days: expected });
   });
 
-  it('counts.users, counts.comments, counts.applications are non-negative', async () => {
-    mockRequireAdmin.mockResolvedValue(ADMIN_USER);
-    mockFrom.mockImplementation(() => makeFromBuilder(12));
+  it('returns 500 instead of zeros when the stats query fails', async () => {
+    mockRpc.mockResolvedValue({ data: null, error: { message: 'boom' } });
+    expect((await statsGET(get('/api/admin/stats'))).status).toBe(500);
+  });
+});
 
-    const res  = await GET();
-    const body = await res.json();
-    expect(res.status).toBe(200);
-    expect(body.counts.users).toBeGreaterThanOrEqual(0);
-    expect(body.counts.comments).toBeGreaterThanOrEqual(0);
-    expect(body.counts.applications).toBeGreaterThanOrEqual(0);
+describe('GET /api/admin/users', () => {
+  it('refuses non-admins', async () => {
+    mockRequireAdmin.mockResolvedValue(null);
+    expect((await usersGET(get('/api/admin/users'))).status).toBe(403);
+    expect(mockFrom).not.toHaveBeenCalled();
   });
 
-  it('falls back to 0 when Supabase returns null count', async () => {
-    mockRequireAdmin.mockResolvedValue(ADMIN_USER);
-    mockFrom.mockImplementation(() => makeFromBuilder(null));
-
-    const res  = await GET();
-    const body = await res.json();
-    expect(res.status).toBe(200);
-    expect(body.counts.users).toBe(0);
-    expect(body.counts.comments).toBe(0);
-    expect(body.counts.applications).toBe(0);
-  });
-
-  it('recentUsers is an array', async () => {
-    mockRequireAdmin.mockResolvedValue(ADMIN_USER);
-    const user = {
-      id: 'u1',
-      full_name: 'Alice',
-      email: 'alice@test.com',
-      role: 'user',
-      created_at: '2026-05-01T00:00:00Z',
-    };
-    mockFrom.mockImplementation(() => makeFromBuilder(1, [user]));
-
-    const res  = await GET();
-    const body = await res.json();
-    expect(res.status).toBe(200);
-    expect(Array.isArray(body.recentUsers)).toBe(true);
+  it.each([['1', 0], ['3', 100], ['-1', 0], ['x', 0]])('page %s starts at row %i', async (page, from) => {
+    const chain = rows({ data: [], count: 120, error: null });
+    mockFrom.mockReturnValue(chain);
+    const body = await (await usersGET(get(`/api/admin/users?page=${page}`))).json();
+    expect(chain.range).toHaveBeenCalledWith(from, from + 49);
+    expect(body.total).toBe(120);
   });
 });

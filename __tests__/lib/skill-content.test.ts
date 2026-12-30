@@ -1,11 +1,27 @@
 import { describe, it, expect } from 'vitest';
+import { SKILL_PATHS, getAllSkillIds } from '@/lib/skill-paths';
 import { SKILL_CONTENT } from '@/lib/skill-content';
 
 describe('SKILL_CONTENT', () => {
   const entries = Object.entries(SKILL_CONTENT);
 
-  it('has exactly 9 entries', () => {
-    expect(entries).toHaveLength(9);
+  it('covers every skill in the live curriculum, including shared lessons', () => {
+    expect(Object.keys(SKILL_CONTENT).sort()).toEqual([...new Set(SKILL_PATHS.flatMap(getAllSkillIds))].sort());
+  });
+
+  it('keeps an AI project in each final phase with matching practice topics', () => {
+    const projects = SKILL_PATHS.map(path => path.phases.at(-1)!.skills.find(skill => skill.id.startsWith('ai-'))!);
+    expect(new Set(projects.map(skill => skill.id)).size).toBe(SKILL_PATHS.length);
+    for (const skill of projects) {
+      expect(skill.project).toBeTruthy();
+      expect(SKILL_CONTENT[skill.id].topics.filter(topic => topic.format === 'interview')).toHaveLength(1);
+      expect(skill.topics).toEqual(SKILL_CONTENT[skill.id].topics.map(topic => topic.text));
+    }
+  });
+
+  it('awaits dynamic route parameters in the Next.js example', () => {
+    const examples = entries.flatMap(([, entry]) => entry.topics.map(topic => topic.example));
+    expect(examples.find(code => code.includes('function BlogPost'))).toContain('await params');
   });
 
   it('every entry has required top-level fields', () => {

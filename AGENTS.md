@@ -76,6 +76,9 @@ npm run check        # FULL gate: lockfile sync → npm audit (moderate+) → co
 - One breakpoint: `@media (max-width: 640px)`.
 - `<Link>` for internal routes, `<Image>` with width/height for images.
 - Every data-fetching client component has a skeleton and an explicit error state — no silent failures.
+- Keep company links beside the role link on interview cards. Never nest anchors.
+- Keep GitHot captions above native playback controls. Pause each video at 375px to verify the text stays visible.
+- Check the signed-out layout at 375px and 641px. Keep hidden form labels at 1px when stretching mobile inputs, and test opening the sign-in sheet before resolving cookie consent.
 - Static by default; `revalidate` for ISR; `force-dynamic` only for per-user DB pages.
 
 **Data**
@@ -83,6 +86,8 @@ npm run check        # FULL gate: lockfile sync → npm audit (moderate+) → co
 - Always `.limit(N)`, `.maybeSingle()` when a row may not exist, explicit `.select('cols')`.
 
 ## 6. Resolved anti-patterns — do not re-introduce
+
+For career features, document the target population, evidence, outcome and denominator. Use evidence published and collected from 2024 onwards, preferring the latest three years (see the [job outcomes audit](docs/audits/2026-12-21-job-outcomes.md)). Keep apply clicks separate from confirmed submissions and preserve later stages. Use the same task list, skill denominator and inbox source across views. Treat scores as practice feedback until validated against hiring outcomes.
 
 | Anti-pattern | Correct approach |
 |-------------|-----------------|
@@ -95,6 +100,9 @@ npm run check        # FULL gate: lockfile sync → npm audit (moderate+) → co
 | Hardcoded hex colours | Design tokens (`var(--vermilion)`) |
 | In-memory rate-limit `Map` | `checkRateLimit` from `lib/rate-limit-db.ts` |
 | Missing auth/CSP middleware | Extend `proxy.ts` |
+| Assuming a migration in `supabase/` is live, or reusing a number (`020_job_listings` and most of 021–030 were never applied to production) | Take the next free number (`ls supabase`), apply it, then confirm it shows in production `list_migrations` — `__tests__/scripts/migration-numbers.test.ts` guards this |
+| Relying on an own-row RLS policy to protect sensitive columns (it limits rows, not columns) | Revoke table-wide writes and grant clients only the columns they need (`041`); privileged `profiles` fields are written with the service role |
+| Keeping job rows alive just because their grace period hasn't ended | Rows no source re-listed get their apply link checked each run (`lib/jobs/liveness.ts`); only clear signals (404/410, id-dropping redirect, "no longer available" text) delete — blocks/timeouts are `unknown`, never `closed` |
 
 ## 7. Workflow
 

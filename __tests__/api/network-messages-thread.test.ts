@@ -35,6 +35,12 @@ vi.mock('@/lib/auth-server', () => ({
     auth: { getUser: mockGetUser },
     from: mockFrom,
   }),
+  createSupabaseService: vi.fn().mockReturnValue({
+    from: (table: string) => {
+      if (table === 'anonymous_profiles') return { select: mockProfileSelect };
+      throw new Error('Unexpected privileged access');
+    },
+  }),
   unauthorizedResponse: vi.fn().mockReturnValue(
     new Response(JSON.stringify({ error: 'Authentication required' }), { status: 401 }),
   ),

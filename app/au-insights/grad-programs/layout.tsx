@@ -1,9 +1,10 @@
-import type { Metadata } from 'next';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: 'Australian IT Graduate Programs — Gradland',
-  description: 'Track open/closed status for every major Australian tech graduate program — Atlassian, ANZ, CBA, Canva and more — with closing dates and eligibility.',
-};
+export const metadata = pageMetadata({
+  title: 'Australian IT Graduate Programs',
+  description: 'Employer pages for well-known Australian IT graduate programs, with application timing, work rights and source checks.',
+  path: '/au-insights/grad-programs',
+});
 
 export default function GradProgramsLayout({ children }: { children: React.ReactNode }) {
   return <>{children}</>;

@@ -1,40 +1,49 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import NotFoundWildlife from '@/components/NotFoundWildlife';
+
+export const metadata: Metadata = {
+  title: 'Page not found',
+  description: 'This page has moved or no longer exists. Browse Australian IT jobs or head back to the Gradland homepage.',
+};
+
+const TRACKS = [
+  { href: '/jobs', label: 'Job search', note: 'IT roles, with work rights listed' },
+  { href: '/au-insights', label: 'AU market', note: 'Salaries, visas and who is hiring' },
+  { href: '/resume-analyser', label: 'Resume analyser', note: 'Get feedback before you apply' },
+  { href: '/posts', label: 'Journal', note: 'Guides from the Gradland blog' },
+];
 
 export default function NotFound() {
   return (
-    <div style={{
-      maxWidth: '480px', margin: '0 auto',
-      padding: '6rem 1.5rem 4rem', textAlign: 'center',
-    }}>
-      <p style={{ fontSize: '4rem', marginBottom: '1rem' }}>🌿</p>
-      <h1 style={{
-        fontFamily: "'Lora', serif", fontSize: '2rem', fontWeight: 700,
-        color: 'var(--brown-dark)', marginBottom: '0.75rem',
-      }}>
-        Page not found
-      </h1>
-      <p style={{
-        fontSize: '0.95rem', color: 'var(--text-secondary)',
-        lineHeight: 1.7, marginBottom: '2rem',
-      }}>
-        The page you're looking for doesn't exist or has been moved.
-      </p>
-      <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-        <Link href="/" style={{
-          background: 'var(--terracotta)', color: 'white', textDecoration: 'none',
-          padding: '0.65rem 1.5rem', borderRadius: '10px',
-          fontSize: '0.92rem', fontWeight: 600,
-        }}>
-          Go home
-        </Link>
-        <Link href="/jobs" style={{
-          border: '1px solid var(--text-muted)', color: 'var(--text-primary)',
-          textDecoration: 'none', padding: '0.65rem 1.5rem', borderRadius: '10px',
-          fontSize: '0.92rem', fontWeight: 500,
-        }}>
-          Browse jobs
-        </Link>
-      </div>
+    <div className="not-found">
+      <section className="coast-hero">
+        <NotFoundWildlife />
+        <div className="home-width">
+          <div className="coast-copy">
+            <p className="not-found-status">404 · Page not found</p>
+            <h1>This page has <em>gone bush.</em></h1>
+            <p>An old link or a closed job ad, most likely. The jobs board is this way.</p>
+            <div className="coast-links">
+              <Link href="/jobs">Browse jobs <span aria-hidden="true">→</span></Link>
+              <Link href="/">Back to home</Link>
+            </div>
+          </div>
+        </div>
+      </section>
+      <nav className="not-found-tracks home-width" aria-labelledby="not-found-tracks-title">
+        <h2 id="not-found-tracks-title">Or pick another track</h2>
+        <ul>
+          {TRACKS.map(({ href, label, note }) => (
+            <li key={href}>
+              <Link href={href}>
+                <strong>{label}</strong>
+                <span>{note}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </div>
   );
 }

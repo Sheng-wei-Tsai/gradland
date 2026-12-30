@@ -8,6 +8,13 @@ import { SKILL_CONTENT, RichTopic } from '@/lib/skill-content';
 import {
   scheduleReview, clearReview, requestPermission, fireIfDue,
 } from '@/lib/review-notifications';
+import type { Incident } from '@/lib/learn/incidents';
+import IncidentLab from './IncidentLab';
+import Practice from './Practice';
+import Coach from './Coach';
+import { courseById } from '@/lib/learn/ai-path';
+import WorkedPractice from '../WorkedPractice';
+import type { Lab } from '@/lib/learn-labs';
 import MermaidDiagram from '@/components/MermaidDiagram';
 
 type Status = 'not_started' | 'learning' | 'needs_review' | 'mastered';
@@ -57,7 +64,7 @@ function saveDiagramCache(cache: Record<string, string>) {
   localStorage.setItem(DIAGRAM_KEY, JSON.stringify(cache));
 }
 
-export default function PathTracker({ path }: { path: SkillPath }) {
+export default function PathTracker({ path, project, milestones, cases }: { cases?: readonly Incident[]; path: SkillPath; project: React.ReactNode; milestones: Lab[] }) {
   const { user } = useAuth();
   const [progress,   setProgress]   = useState<Record<string, SkillProgress>>({});
   const [expanded,   setExpanded]   = useState<string | null>(null);
@@ -226,6 +233,29 @@ export default function PathTracker({ path }: { path: SkillPath }) {
   };
 
   const allSkills  = path.phases.flatMap(ph => ph.skills);
+  const decisions = allSkills.filter(skill => courseById.has(skill.id) || SKILL_CONTENT[skill.id]?.topics.some(t => t.id === 'worked-practice'));
+  const [solved, setSolved] = useState<string[]>([]);
+  const decisionKey = 'gradland:decisions:v1:' + path.id;
+  useEffect(() => {
+    try {
+      const ids = JSON.parse(localStorage.getItem(decisionKey) ?? '[]');
+      setSolved(Array.isArray(ids) ? [...new Set<string>(ids.filter(id => typeof id === 'string'))] : []);
+    } catch { setSolved([]); }
+  }, [decisionKey]);
+  function solve(id: string) {
+    if (solved.includes(id)) return;
+    const next = [...solved, id];
+    setSolved(next);
+    try { localStorage.setItem(decisionKey, JSON.stringify(next)); } catch { /* Session only */ }
+  }
+  function showDecision(id: string) {
+    setExpanded(id);
+    requestAnimationFrame(() => {
+      const lab = document.getElementById('practice-' + id);
+      lab?.focus({ preventScroll: true });
+      lab?.scrollIntoView?.({ block: 'start' });
+    });
+  }
   const total      = allSkills.length;
   const mastered   = allSkills.filter(s => getStatus(s.id) === 'mastered').length;
   const inProgress = allSkills.filter(s => ['learning', 'needs_review'].includes(getStatus(s.id))).length;
@@ -294,6 +324,39 @@ export default function PathTracker({ path }: { path: SkillPath }) {
         </div>
       )}
 
+      {path.id === 'junior-ai-engineer' && <div className="ai-intro">
+        <strong>Six weeks · One portfolio project</strong>
+        <p>Start with the first decision below. Try it before opening the solution. If you get stuck, ask for one clue at a time. You can practise signed out on this device.</p>
+        <Link href="/learn/ai-engineer">Open the interactive lab →</Link>
+      </div>}
+      {decisions.length > 0 && <div className="practice-menu">
+        <strong>Try a decision · {decisions.filter(s => solved.includes(s.id)).length}/{decisions.length} solved</strong>
+        {path.id === 'junior-ai-engineer' ? <div className="ai-map">
+          {path.phases.map((phase,i) => <section key={phase.id}>
+            <small>{phase.duration}</small><h3>{phase.title}</h3>
+            {phase.skills.map((skill,j) => <button key={skill.id} type="button" onClick={() => showDecision(skill.id)}>
+              <b>{solved.includes(skill.id) ? '✓' : 3*i+j+1}</b>{skill.name}
+            </button>)}
+          </section>)}
+        </div> : <div className="lesson-actions">
+          {decisions.map(skill => (
+            <button key={skill.id} type="button" onClick={() => showDecision(skill.id)}>
+              {solved.includes(skill.id) ? '✓ ' : ''}{skill.name} →
+            </button>
+          ))}
+        </div>}
+      </div>}
+      {cases && <nav className="case-links" aria-label="Advanced case studies">
+        <strong>Advanced practice · Investigate an incident</strong>
+        {cases.map((item,i) => <a key={item.title} href={'#case-'+i}
+          onClick={() => { const panel = document.getElementById('case-'+i); if (panel instanceof HTMLDetailsElement) {
+            panel.open = true;
+            panel.querySelector('summary')?.focus({preventScroll:true});
+          } }}>
+          0{i+1} · {item.title} →</a>)}
+      </nav>}
+      {project}
+
       {/* Auth nudge */}
       {!user && (
         <div style={{
@@ -308,7 +371,7 @@ export default function PathTracker({ path }: { path: SkillPath }) {
 
       {/* Phases */}
       {path.phases.map((phase, phaseIndex) => (
-        <section key={phase.id} style={{ marginBottom: '3.5rem' }}>
+        <section id={phase.id} className="learn-phase" key={phase.id} style={{ marginBottom: '3.5rem' }}>
 
           <div style={{
             display: 'flex', alignItems: 'baseline', gap: '0.75rem',
@@ -324,6 +387,9 @@ export default function PathTracker({ path }: { path: SkillPath }) {
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column' }}>
+            <Practice lab={milestones[phaseIndex]} />
+            {cases?.[phaseIndex] && <IncidentLab role={path.id.replace(/^junior-/, '')} phase={phaseIndex} id={'case-'+phaseIndex} item={cases[phaseIndex]} />}
+            <h3>Skill lessons</h3>
             {phase.skills.map((skill, i) => {
               const status  = getStatus(skill.id);
               const isOpen  = expanded === skill.id;
@@ -331,6 +397,8 @@ export default function PathTracker({ path }: { path: SkillPath }) {
               const isDone  = status === 'mastered';
               const isDue   = status === 'needs_review';
               const rich    = SKILL_CONTENT[skill.id];
+              const lesson = courseById.get(skill.id);
+              const nextDecision = decisions.find(s => s.id !== skill.id && !solved.includes(s.id));
 
               return (
                 <div key={skill.id} style={{
@@ -462,7 +530,7 @@ export default function PathTracker({ path }: { path: SkillPath }) {
                           marginBottom: '1.2rem',
                           borderLeft: '2px solid var(--parchment)', paddingLeft: '0.9rem',
                         }}>
-                          {skill.why}
+                          {lesson ? 'Work through the diagram, try the decision and compare it with the Python example.' : skill.why}
                         </p>
                       )}
 
@@ -550,13 +618,20 @@ export default function PathTracker({ path }: { path: SkillPath }) {
                                         fontSize: '0.82rem', color: 'var(--text-secondary)',
                                         lineHeight: 1.7, marginTop: '0.3rem', marginBottom: 0,
                                       }}>
-                                        {topic.detail}
+                                        {lesson && topic.id === 'trace' ? 'Explore each step, then choose a response.' : topic.detail}
                                       </p>
                                     </div>
                                   </div>
 
                                   {/* Code example */}
-                                  {topic.example && (
+                                  {lesson && topic.id === 'trace' ? (
+                                    <Coach lesson={lesson} onSolve={() => solve(skill.id)}
+                                      next={nextDecision ? () => showDecision(nextDecision.id) : undefined} />
+                                  ) : topic.example && topic.id === 'worked-practice' ? (
+                                    <WorkedPractice id={skill.id} example={topic.example}
+                                      onSolve={() => solve(skill.id)}
+                                      next={nextDecision ? () => showDecision(nextDecision.id) : undefined} />
+                                  ) : topic.example && (
                                     <div style={{ marginLeft: '1.65rem' }}>
                                       <pre style={{
                                         background: 'var(--brown-dark)',
@@ -568,7 +643,8 @@ export default function PathTracker({ path }: { path: SkillPath }) {
                                         overflowX: 'auto',
                                         fontFamily: "'Courier New', Courier, monospace",
                                         margin: 0,
-                                        whiteSpace: 'pre',
+                                        whiteSpace: lesson || topic.format === 'interview' ? 'pre-wrap' : 'pre',
+                                        overflowWrap: 'anywhere',
                                       }}>
                                         <code>{topic.example}</code>
                                       </pre>
@@ -614,7 +690,7 @@ export default function PathTracker({ path }: { path: SkillPath }) {
                       {/* Project */}
                       <div style={{ marginBottom: '1.4rem' }}>
                         <p style={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.4rem' }}>
-                          Project to build
+                          Optional practice
                         </p>
                         <p style={{
                           fontSize: '0.87rem', color: 'var(--brown-mid)', lineHeight: 1.65,
