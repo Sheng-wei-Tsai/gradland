@@ -194,6 +194,13 @@ describe('parseTopics — githot cards', () => {
       .toEqual(['widget · ⭐ 4K · JavaScript']);
   });
 
+  it('keeps hyphenated languages (review finding on #859: "Objective-C" was dropped)', () => {
+    expect(parseTopics(post('**2,289 stars** (total when posted) · Objective-C'), 'githot'))
+      .toEqual(['widget · ⭐ 2K · Objective-C']);
+    expect(parseTopics(post('**1,200 stars** (total when posted) · Objective-C++'), 'githot'))
+      .toEqual(['widget · ⭐ 1K · Objective-C++']);
+  });
+
   it('never takes the licence for the language', () => {
     expect(parseTopics(post('**3,000 stars** · created 5 days ago (≈600/day) · 40 forks · 2 contributors · MIT licence'), 'githot'))
       .toEqual(['widget · ⭐ 3K']);

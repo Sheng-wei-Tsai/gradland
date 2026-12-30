@@ -115,12 +115,12 @@ export function parseTopics(content: string, source: Post['source'], max = 5): s
         if (sm) { stars = `⭐ ${sm[1].replace(/,(\d{3})$/, 'K').replace(/,\d{3},(\d{3})$/, 'M')}`; break; }
       }
       // Language: the last " · " segment on the facts line that reads like a language name
-      // ("Rust", "C++", "Jupyter Notebook"), skipping topic tags, counts and the licence.
+      // ("Rust", "C++", "Objective-C", "Jupyter Notebook"), skipping topic tags, counts and the licence.
       let lang = '';
       for (let j = i + 1; j <= i + 4 && j < lines.length; j++) {
         if (!lines[j].includes(' · ')) continue;
         const segs = lines[j].split(' · ').slice(1).map(s => s.trim())
-          .filter(s => /^[A-Za-z][A-Za-z+#]*(?: [A-Za-z][A-Za-z+#]*)?$/.test(s) && !/licen[cs]e$/i.test(s));
+          .filter(s => /^[A-Za-z][A-Za-z+#]*(?:-[A-Za-z+#]+)*(?: [A-Za-z][A-Za-z+#]*(?:-[A-Za-z+#]+)*)?$/.test(s) && !/licen[cs]e$/i.test(s));
         if (segs.length) { lang = segs[segs.length - 1]; break; }
       }
       const meta = [stars, lang].filter(Boolean).join(' · ');
