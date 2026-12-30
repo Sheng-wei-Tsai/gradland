@@ -217,7 +217,14 @@ export function fenceFor(code: string): string {
  * fails the whole page (2026-12-17 returned HTTP 500 on "(<6 ms"). Escape them outside inline code.
  */
 export function mdxSafe(text: string): string {
-  return text.split(/(`[^`\n]*`)/).map((part, i) =>
-    i % 2 ? part : part.replace(/(?<!\\)[<{}]/g, c => ({ '<': '&lt;', '{': '&#123;', '}': '&#125;' })[c] as string),
-  ).join('');
+  const escape = (prose: string) =>
+    prose.replace(/(?<!\\)[<{}]/g, c => ({ '<': '&lt;', '{': '&#123;', '}': '&#125;' })[c] as string);
+  // Code spans open and close with the same number of backticks (`a`, ``a ` b``): copy those verbatim.
+  let out = '';
+  let last = 0;
+  for (const m of text.matchAll(/(`+)[^\n]*?(?<!`)\1(?!`)/g)) {
+    out += escape(text.slice(last, m.index)) + m[0];
+    last = m.index + m[0].length;
+  }
+  return out + escape(text.slice(last));
 }

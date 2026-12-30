@@ -155,6 +155,11 @@ describe('mdxSafe', () => {
     expect(mdxSafe('run `if (a < b) { go() }` then <3')).toBe('run `if (a < b) { go() }` then &lt;3');
   });
 
+  it('leaves double-backtick code spans untouched too (review finding on #859)', () => {
+    expect(mdxSafe('use ``a < b`` and `x` then <3')).toBe('use ``a < b`` and `x` then &lt;3');
+    expect(mdxSafe('``const { a } = b``')).toBe('``const { a } = b``');
+  });
+
   it('leaves characters the writer already escaped with a backslash alone', () => {
     expect(mdxSafe('fewer than \\<3 rivals')).toBe('fewer than \\<3 rivals');
   });
