@@ -4021,3 +4021,50 @@ The 2026-12-02 analyst ran against either an in-flight branch that never merged 
 > - 2026-11-28: `setRole`+`banUser` try/finally + `res.ok` guard at `app/admin/users/page.tsx:44-63` — now 32 days open.
 > - 2026-07-10 → 2026-07-04 (172-178 days): AI SDK + `/api/jobs` upstream timeout sweep at TODO lines 2826-2830, 2945-2947, 2982-2985 — single highest-value unfixed source batch, 20+ sites.
 > - 2026-06-24 (188 days): `account/delete` CSRF-ordering (`assertSameOrigin` after `getUser`).
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-30
+
+> Fresh scan — `npx tsc --noEmit` clean (exit 0), `npm audit --audit-level=moderate` clean (0 vulnerabilities). **Five full days without a source-touching commit** (last source commit is still `65e11ad feat(learn): add ten before-and-after experiments for five career tracks`, 2026-12-25); the only commit since yesterday's analyst is `13e5676 diagrams: 3 new diagrams 2026-12-30` — content-only (3 markdown files under `content/diagrams/`). Every open 2026-12-29 reminder re-verified unfixed in current source by direct line-read:
+>
+> - `app/dashboard/page.tsx:129` still reads `if (results.some(result => result.error)) throw new Error();` — unnamed throw.
+> - `app/apple-icon.tsx:3` still exports `runtime = 'edge'`.
+> - `app/api/interview/share-card/route.tsx:4` still exports `runtime = 'edge'`.
+> - `app/dashboard/page.tsx:209` and `components/Header.tsx:304` both still render redundant `alt="avatar"`.
+> - `app/api/learn/videos/route.ts:65` still reads `const pageToken = req.nextUrl.searchParams.get('pageToken') ?? undefined;` with no validator.
+> - `app/api/interview/share-card/route.tsx:10-12` still runs `Math.min(100, Math.max(0, parseInt(...)))` on three numeric query params with no NaN guard; public OG image can render literal `NaN%`.
+> - `app/api/contact/route.ts:67` still interpolates `name` (and `email`) into the `subject` with no `\r\n` strip.
+> - `app/api/log-error/route.ts:18` still calls `Sentry.captureMessage(message)` when `message` can be the empty string.
+> - `app/admin/users/page.tsx:44-54`/`:56-63` still has unguarded `setRole`+`banUser` optimistic updates with no `try/finally` + no `res.ok` guard on `setRole`.
+> - `__tests__/api/network-stories-id.test.ts` is still absent (the file genuinely does not exist on disk, confirmed by direct `ls`) — missing API coverage for PATCH + DELETE of `app/api/network/stories/[id]/route.ts`; now 4 days old.
+>
+> Verifications done today:
+> - `npx tsc --noEmit` with dummy env vars: exit 0.
+> - `npm audit --audit-level=moderate`: 0 vulnerabilities.
+> - Every Claude/OpenAI SDK route re-verified as guarded by `requireSubscription()` + `checkEndpointRateLimit()`; every mutating handler asserts `assertSameOrigin()` except `app/api/account/delete/route.ts` (CSRF-ordering outlier still tracked, 189 days).
+> - `.from()` without `.limit()` sweep: 18 grep hits (`comments/[id]`, `account/delete`, `stripe/{portal,checkout,webhook}`, `onboarding`, `auth/attribution`, `visa-tracker`, `learn/{video-meta,quiz,analyse}`, `log-error`, `admin/users/{[id],}`, `interview/questions`, `track`, `network/{profile,stories/[id]}`) all turn out to be insert/upsert/`maybeSingle()`/delete-by-id/counted queries — none are unbounded list reads. `alerts` route uses `.limit(100)`, `comments` route uses `.limit(500)`; both as previously verified. No new missing-limit findings.
+> - CSRF sweep: every `POST`/`PUT`/`PATCH`/`DELETE` export in `app/api` either calls `assertSameOrigin`, verifies `CRON_SECRET`, or runs `stripe.webhooks.constructEvent` on the raw body — no new unguarded mutators.
+> - `cookies()` usages are all `await`ed.
+> - No new raw `<img>` tags; no new `force-dynamic` regressions on page routes; no new hardcoded hex colours outside the documented OG/image-renderer exceptions (`app/opengraph-image.tsx`, `app/apple-icon.tsx`, `app/blog/[slug]/opengraph-image.tsx`, `app/layout.tsx:50-51` themeColor meta, `app/login/page.tsx:112` GitHub-brand `#24292e` on the OAuth button); the four fixed-dark terminal chrome hits in `app/learn/{ai-engineer,claude-lab}/{page,*Shell}.tsx` (`#07050f`/`#0f0b1a`) remain intentional and theme-immutable per prior rulings.
+> - `console.log` hits in `app/learn/claude-code/ClaudeCodeGuide.tsx:1645-1952` are inside template-literal code-example strings rendered to users, not live calls — same ruling as the 2026-12-24/26/27/28/29 scans.
+> - `.env.example` ↔ `process.env.*` drift check: clean (the `GITHUB_TOKEN` reference in `ClaudeCodeGuide.tsx:1900` is a code-sample string, not a real `process.env` read; same false-positive ruling as 2026-12-29).
+> - `dangerouslySetInnerHTML` usages: 4 sites, all JSON-LD script tags emitting server-serialised objects, safe.
+> - API-level Vitest coverage: 51 files, 58 routes, all mutating endpoints covered except `app/api/network/stories/[id]/route.ts` (tracked at TODO line 3875).
+>
+> **Backlog drift observation (fifth consecutive mention — no new task).** The two backlog-hygiene items at TODO lines 3367 and 3467 still cite stale line numbers for the 7 dead-pointer 2026-12-02 items. After today's ~45-line append the stale items drift again. Flagged by the daily analyst on 2026-12-26/27/28/29/30 without being applied. Not worth a sixth "update the pointer" task — the right next action remains to apply TODO line 3367 end-to-end (which also moots line 3467). Flagging only; no new item added.
+>
+> ### Tasks added to TODO.md
+> - None today. Every candidate finding collapsed on verification into an already-tracked item, a stylistic/documented exception, or a code-sample string.
+>
+> ### Reminders (every open 2026-12-29 item still unfixed today — zero source commits in 5 days)
+> - 2026-12-26: `__tests__/api/network-stories-id.test.ts` missing API coverage for PATCH + DELETE of `app/api/network/stories/[id]/route.ts` (TODO line 3875) — still unfixed, 4 days old.
+> - 2026-12-19: dashboard `throw new Error()` at `app/dashboard/page.tsx:129` — still unfixed.
+> - 2026-12-19: 2× `runtime = 'edge'` removals at `app/apple-icon.tsx:3` and `app/api/interview/share-card/route.tsx:4` — still unfixed.
+> - 2026-12-08: redundant `alt="avatar"` at `app/dashboard/page.tsx:209` + `components/Header.tsx:304` — still unfixed, 22 days old.
+> - 2026-12-06: `pageToken` validator on `app/api/learn/videos/route.ts:65` — still unfixed, 24 days old.
+> - 2026-11-30: share-card `parseInt` → NaN at `app/api/interview/share-card/route.tsx:10-12` — now 31 days open.
+> - 2026-11-29: contact-route subject CRLF at `app/api/contact/route.ts:67`; log-error empty-message at `app/api/log-error/route.ts:18` — both unfixed, 32 days old.
+> - 2026-11-28: `setRole`+`banUser` try/finally + `res.ok` guard at `app/admin/users/page.tsx:44-63` — now 33 days open.
+> - 2026-07-10 → 2026-07-04 (173-179 days): AI SDK + `/api/jobs` upstream timeout sweep at TODO lines 2826-2830, 2945-2947, 2982-2985 — single highest-value unfixed source batch, 20+ sites.
+> - 2026-06-24 (189 days): `account/delete` CSRF-ordering (`assertSameOrigin` after `getUser`).
