@@ -382,6 +382,54 @@ jobsandskills.gov.au 的連線有建立（proxy 回 `HTTP/1.1 200 Connection Est
 
 ---
 
+### 第二次審查（PR #859，`c1c5cb7`，2026-12-30）
+審查找到 2 個問題，都確認是真的。追查時又找到第 3 個同類問題：我前兩輪都只找特定的分隔符號，所以漏掉了。
+
+1. **2 個程式碼區塊關不起來，吞掉後面的 repo**（審查標為 BLOCKER）
+   - 05-10 第 107 行、05-29 第 154 行是「``` 5. …」：結尾的 ``` 後面還接著文字。依 CommonMark，這樣不算關閉，後面整段都被當成程式碼。
+   - 之前我只檢查每篇的 ``` 數量是不是偶數，這兩篇剛好是偶數，所以沒被抓到。
+   - 改成依 CommonMark 追蹤程式碼區塊何時打開、何時關閉：全部 121 篇只有這 2 處，已在 ``` 後換行。
+2. **用「. 」接起來的步驟**（審查沒提，自己找到）
+   - 例如「1. Install deps: `uv sync`. 2. Copy `.env.example`…」：整段被畫成 1 個列表項目。
+   - 前兩輪只找「,N.」，所以這 67 行（45 篇）沒被處理。
+   - 只在後面的編號依序是 2、3、4… 時才拆開；行內程式碼裡的內容不動。
+   - 67 行全拆，0 行略過；把拆開的行用空格接回去，69 個修改區塊（67 + 上面 2 處）都等於原文。
+   - 為了不再漏掉其他分隔符號，最後改成不限分隔符號，只找列表行裡出現「下一個編號 + .」的地方：全部 121 篇剩 0 處。
+3. **語言名稱有連字號時，卡片不顯示**（審查標為 NON_BLOCKING）
+   - 例如「Objective-C」。現在允許單字中間有連字號，並補了 Objective-C、Objective-C++ 的測試。
+   - 全部 600 張卡片在修改前後逐張比對：只有 1 張改變（12-17 hotd0g 多了 Objective-C），沒有誤判。597/600 張有語言。剩下 3 張不顯示是對的：04-28 原文就沒寫語言；12-25 是新格式，那兩段是 repo 名稱，不是語言。
+
+**本機網站實測**（同一個開發伺服器，內容修改前、後各請求一次）：
+
+| 項目 | 修改前 | 修改後 |
+|---|---|---|
+| 05-10 看得到的 repo 標題（h2） | 6（4 個被吞進 TS 程式碼區塊） | 10 |
+| 05-29 看得到的 repo 標題（h2） | 7（3 個被吞） | 10 |
+| 45 篇裡，步驟擠在同一項的列表項目 | 67 | 0 |
+| 45 篇裡，吞掉後面內容的程式碼區塊 | 2 | 0 |
+| 45 篇的列表項目總數 | 1,572 | 1,868 |
+
+- 全部 121 頁：HTTP 200、0 個 MDX 錯誤。
+- /githot 首頁的 hotd0g 卡片顯示「⭐ 2K · Objective-C」。
+
+**更正先前的說法**：前面說「剩下的『,N.』是 0 處」，這句話本身沒錯，但只涵蓋逗號。用「. 」串接的 67 行一直都在，到這一輪才處理掉。
+
+### 需要人工決定：漏洞利用與違反服務條款的項目（這次沒有刪）
+之前只列了 4 項，不完整。這次用關鍵字掃全部文章（exploit、CVE/PoC、jailbreak、MITM、bypass、大量註冊等），找到 105 個段落、54 個 repo。我逐一讀過摘要，自己判斷分成下面幾類：
+- **A. 濫用或繞過第三方服務、付費機制（建議刪除）**：
+  - cnlimiter/codex-manager（03-21）、dou-jiang/codex-console（03-26）、QLHazyCoder/codex-oauth-automation-extension（04-12 到 04-15）：大量註冊 OpenAI 帳號；
+  - ywnd1144/Gopay_plus_automatic（05-13 到 05-18）：0 元取得 ChatGPT Plus；
+  - crhywun/g1-acq（11-27、11-28）：改寫 Google One 的訂閱回應，換成較便宜地區的價格；
+  - Futureppo/fuck_baidunetdisk（12-04 到 12-06）：繞過百度網盤的下載限速；
+  - yynxxxxx/Codex-5.5-codex-instruct-5.5（06-29 到 07-04）：解除模型的內容限制；
+  - lynote-ai/humanize-text（05-24）：宣稱能繞過 Turnitin 和 GPTZero。網站的主要讀者是學生，這項的風險特別高。
+- **B. 可以直接用在未修補系統上的漏洞利用程式（建議刪除，或只保留防禦角度的寫法）**：
+  - opa334/darksword-kexploit、Nightmare-Eclipse/RedSun、V4bel/dirtyfrag、Nightmare-Eclipse/YellowKey、DepthFirstDisclosures/Nginx-Rift、MSNightmare/RoguePlanet、aquace/CVE-2026-41940-PoC、bikini/exploitarium、elder-plinius/T3MP3ST。
+  - theori-io/copy-fail 的文章寫的是怎麼修補，偏防禦。
+- **C. 翻牆與 DPI 規避（隱私用途正當，但合法性依國家不同）**：patterniha/SNI-Spoofing、denuitt1/mhr-cfw、x4gKing/X4G、CluvexStudio/Aether、MatinSenPai/Aether-GUI。
+- **D. 定位偽造與其他灰色地帶**：Yu9191/wloc、mekos2772/ios-location-spoofer、ZiZc3/VI-Patch（需要破解過的 PS5）、Avaneesh-Inamdar/Stream-Tube-Desktop（不經瀏覽器看 YouTube，跳過廣告）、SirilLM/siri-llm（在自己裝置上攔截 Siri）。
+- 其餘 26 個是關鍵字誤判，例如 cloudflare/security-audit-skill、vercel-labs/deepsec、perplexityai/bumblebee 都是防禦工具，不需要處理。
+
 ## 修復 7：履歷分析器（可解釋、有依據）
 
 ### 原本的問題
