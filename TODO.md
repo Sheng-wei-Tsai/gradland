@@ -4068,3 +4068,45 @@ The 2026-12-02 analyst ran against either an in-flight branch that never merged 
 > - 2026-11-28: `setRole`+`banUser` try/finally + `res.ok` guard at `app/admin/users/page.tsx:44-63` — now 33 days open.
 > - 2026-07-10 → 2026-07-04 (173-179 days): AI SDK + `/api/jobs` upstream timeout sweep at TODO lines 2826-2830, 2945-2947, 2982-2985 — single highest-value unfixed source batch, 20+ sites.
 > - 2026-06-24 (189 days): `account/delete` CSRF-ordering (`assertSameOrigin` after `getUser`).
+
+---
+
+## 🛡 Daily Analyst Findings — 2026-12-31
+
+> Fresh scan — `npx tsc --noEmit` clean (exit 0), **but `npm audit --audit-level=moderate` NEWLY DIRTY: 5 vulnerabilities (4 moderate + 1 high) vs. yesterday's 0**. The deploy gate (`.github/workflows/deploy.yml` "Audit dependencies" step + `scripts/check-lockfile-sync.sh` → `npm audit --audit-level=moderate` in `"check"` script in `package.json`) now blocks any push to `main`. Six days without a source-touching commit (last source commit `80465a2 feat(learn): add ten before-and-after experiments…`, 2026-12-25); only commit since yesterday's analyst is `38b8ddc post: …` (content-only, one markdown file under `content/posts/`).
+>
+> **New: npm audit regression (5 vulnerabilities, 4 moderate + 1 high).** Direct trace via `npm ls`:
+> - `glob@14.0.6` (overridden from `>=14.0.2`) pulled by `@sentry/bundler-plugins@10.78.0` → `@sentry/nextjs@10.78.0`. Four moderate advisories cover the range `9.2.0 - 15.0.13` (GHSA-c2rc-mfgr-7g6v, GHSA-hp5p-9wvv-f553, GHSA-ph72-6qx5-m2gq, GHSA-w4g8-mp59-hhc3). The existing `"glob": ">=14.0.2"` override satisfies the constraint but resolves inside the vulnerable band. npm registry shows glob 15.0.14+ is published; bumping the override to `">=15.0.14"` picks a patched version. **Small fix — single-line override bump + `npm install`. Added as a task below.**
+> - `js-yaml@3.15.2` pulled by `gray-matter@4.0.3`. One high advisory GHSA-2xrw-5p2q-h55j ("Uncontrolled Resource Consumption") covers the range `3.0.0 - 3.15.2` — i.e. **all of js-yaml 3.x**, no patched 3.x exists. The simple-looking "add `js-yaml: >=4.1.0` to overrides" fix would break gray-matter at build time: `node_modules/gray-matter/lib/engines.js:16` reads `yaml.safeLoad.bind(yaml)`, and `safeLoad` was removed in js-yaml 4.0 (renamed to `load`). Replacing/patching gray-matter is a design decision (unmaintained since 2018; alternatives include `front-matter`, a `patch-package` shim, or passing a custom YAML engine via gray-matter's `engines` option). Practical exploitability on Gradland is low — the only js-yaml caller is `lib/posts.ts` reading trusted `content/*.md` frontmatter at build time, never runtime user input — but the audit still blocks deploy. **Not a small Sonnet task; flagged in the GitHub issue for owner review, not added to TODO.md.**
+>
+> Verifications done today:
+> - `npx tsc --noEmit` with dummy env vars: exit 0.
+> - `npm audit --audit-level=moderate`: **5 vulnerabilities (4 moderate glob, 1 high js-yaml)**. `npm ls glob` → `glob@14.0.6 overridden` via @sentry/bundler-plugins; `npm ls js-yaml` → `js-yaml@3.15.2` via gray-matter@4.0.3.
+> - `.env.example` ↔ `process.env.*` drift check: clean (the `GITHUB_TOKEN` reference in `ClaudeCodeGuide.tsx:1900` is a code-sample string, not a real `process.env` read; same false-positive ruling as 2026-12-29/30).
+> - Every Claude/OpenAI SDK route re-verified as guarded by `requireSubscription()` + `checkEndpointRateLimit()`; every mutating handler asserts `assertSameOrigin()` except `app/api/account/delete/route.ts` (CSRF-ordering outlier still tracked, 190 days).
+> - `.from()` without `.limit()` sweep: 18 grep hits all turn out to be insert/upsert/`maybeSingle()`/delete-by-id/counted queries — none are unbounded list reads. `alerts` route uses `.limit(100)`, `comments` route uses `.limit(500)`; both as previously verified. No new missing-limit findings.
+> - CSRF sweep: every `POST`/`PUT`/`PATCH`/`DELETE` export in `app/api` either calls `assertSameOrigin`, verifies `CRON_SECRET`, or runs `stripe.webhooks.constructEvent` on the raw body — no new unguarded mutators.
+> - `cookies()` usages are all `await`ed.
+> - No new raw `<img>` tags; no new `force-dynamic` regressions on page routes; no new hardcoded hex colours outside the documented OG/image-renderer exceptions (`app/opengraph-image.tsx`, `app/apple-icon.tsx`, `app/blog/[slug]/opengraph-image.tsx`, `app/layout.tsx` themeColor meta, `app/login/page.tsx:112` GitHub-brand `#24292e` on the OAuth button); the fixed-dark terminal chrome hits in `app/learn/{ai-engineer,claude-lab}/` remain intentional and theme-immutable per prior rulings.
+> - `console.log` hits in `app/learn/claude-code/ClaudeCodeGuide.tsx:1645-1952` are inside template-literal code-example strings rendered to users, not live calls — re-verified by reading line 1645 context (`'Review this function for type safety issues:\n\n' + code` immediately preceding).
+> - `dangerouslySetInnerHTML` usages: 4 sites, all JSON-LD script tags emitting server-serialised objects, safe.
+> - API-level Vitest coverage: all mutating endpoints covered except `app/api/network/stories/[id]/route.ts` — the test file `__tests__/api/network-stories-id.test.ts` genuinely absent (confirmed by direct `ls`), tracked at TODO line 3875, now 5 days old.
+> - Every open 2026-12-30 reminder re-verified unfixed in current source by direct line-read (dashboard `throw new Error()`, 2× `runtime = 'edge'`, redundant `alt="avatar"`, `pageToken` validator, share-card NaN, contact CRLF, log-error empty-message, admin users optimistic-update guards).
+>
+> **Backlog drift observation (sixth consecutive mention — no new task).** The two backlog-hygiene items at TODO lines 3367 and 3467 still cite stale line numbers for the 7 dead-pointer 2026-12-02 items. After today's ~50-line append the stale items drift again. Flagged by the daily analyst on 2026-12-26/27/28/29/30/31 without being applied. Not worth a seventh "update the pointer" task — the right next action remains to apply TODO line 3367 end-to-end (which also moots line 3467). Flagging only; no new item added.
+
+### Tasks added to TODO.md
+
+- [ ] [security] Unblock the deploy gate — bump the `"glob"` override in `package.json` from `">=14.0.2"` to `">=15.0.14"` (current resolves `glob@14.0.6` which is inside the vulnerable band `9.2.0 - 15.0.13` per GHSA-c2rc-mfgr-7g6v + 3 sibling advisories), then run `npm install` to regenerate `package-lock.json`, then verify `npm audit --audit-level=moderate` drops from 5 vulnerabilities to 1 (the remaining js-yaml high advisory needs a separate design decision — see 2026-12-31 analyst section). Rationale: the deploy workflow (`.github/workflows/deploy.yml` "Audit dependencies" step + the `"check"` script in `package.json` used by `.git/hooks/pre-push`) runs `npm audit --audit-level=moderate` and currently exits non-zero, blocking every push to `main`. Files: `package.json`, `package-lock.json`. [security]
+
+### Reminders (every open 2026-12-30 item still unfixed today — zero source commits in 6 days)
+- 2026-12-26: `__tests__/api/network-stories-id.test.ts` missing API coverage for PATCH + DELETE of `app/api/network/stories/[id]/route.ts` (TODO line 3875) — still unfixed, 5 days old.
+- 2026-12-19: dashboard `throw new Error()` at `app/dashboard/page.tsx:129` — still unfixed.
+- 2026-12-19: 2× `runtime = 'edge'` removals at `app/apple-icon.tsx:3` and `app/api/interview/share-card/route.tsx:4` — still unfixed.
+- 2026-12-08: redundant `alt="avatar"` at `app/dashboard/page.tsx:209` + `components/Header.tsx:304` — still unfixed, 23 days old.
+- 2026-12-06: `pageToken` validator on `app/api/learn/videos/route.ts:65` — still unfixed, 25 days old.
+- 2026-11-30: share-card `parseInt` → NaN at `app/api/interview/share-card/route.tsx:10-12` — now 32 days open.
+- 2026-11-29: contact-route subject CRLF at `app/api/contact/route.ts:67`; log-error empty-message at `app/api/log-error/route.ts:18` — both unfixed, 33 days old.
+- 2026-11-28: `setRole`+`banUser` try/finally + `res.ok` guard at `app/admin/users/page.tsx:44-63` — now 34 days open.
+- 2026-07-10 → 2026-07-04 (174-180 days): AI SDK + `/api/jobs` upstream timeout sweep at TODO lines 2826-2830, 2945-2947, 2982-2985 — single highest-value unfixed source batch, 20+ sites.
+- 2026-06-24 (190 days): `account/delete` CSRF-ordering (`assertSameOrigin` after `getUser`).
