@@ -201,6 +201,11 @@ describe('parseTopics — githot cards', () => {
       .toEqual(['widget · ⭐ 1K · Objective-C++']);
   });
 
+  it('does not read a weekly-format subtitle as a language (review finding on #859)', () => {
+    expect(parseTopics(post('**5,000 stars** · Code Search'), 'githot')).toEqual(['widget · ⭐ 5K']);
+    expect(parseTopics(post('**28,782 stars** · Planning with Files'), 'githot')).toEqual(['widget · ⭐ 28K']);
+  });
+
   it('never takes the licence for the language', () => {
     expect(parseTopics(post('**3,000 stars** · created 5 days ago (≈600/day) · 40 forks · 2 contributors · MIT licence'), 'githot'))
       .toEqual(['widget · ⭐ 3K']);

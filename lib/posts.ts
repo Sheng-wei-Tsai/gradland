@@ -119,6 +119,9 @@ export function parseTopics(content: string, source: Post['source'], max = 5): s
       let lang = '';
       for (let j = i + 1; j <= i + 4 && j < lines.length; j++) {
         if (!lines[j].includes(' · ')) continue;
+        // Only daily facts lines name a language. The weekly format puts a subtitle there instead
+        // ("**28,782 stars** · Planning with Files"), so a short subtitle must not pass as one.
+        if (!/\(total when posted\)|\bforks\b/.test(lines[j])) break;
         const segs = lines[j].split(' · ').slice(1).map(s => s.trim())
           .filter(s => /^[A-Za-z][A-Za-z+#]*(?:-[A-Za-z+#]+)*(?: [A-Za-z][A-Za-z+#]*(?:-[A-Za-z+#]+)*)?$/.test(s) && !/licen[cs]e$/i.test(s));
         if (segs.length) { lang = segs[segs.length - 1]; break; }
