@@ -5,6 +5,7 @@ import TamaScreen from './TamaScreen';
 import { TamaState, AnimState, SPECIES_NAME, STAGE_LABEL } from './types';
 import { GameDrawState } from './sprites';
 import { TamaAudio } from './sounds';
+import { isImeKey } from '@/lib/ime';
 
 /* ── Dracula-ish 90s terminal palette ──────────────────────────────────────── */
 const C = {
@@ -179,6 +180,7 @@ export default function TamaDevice({
       onCleanToilet, onDiscipline, onAnswerCall, onPet, onGameResult, onToggleMute]);
 
   const onKey = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (isImeKey(e)) return;
     if (e.key==='Enter') { run(inp); setInp(''); }
     else if (e.key==='ArrowUp')   { e.preventDefault(); setHIdx(i=>{const n=Math.min(i+1,hist.length-1); if(hist[n]) setInp(hist[n]); return n;}); }
     else if (e.key==='ArrowDown') { e.preventDefault(); setHIdx(i=>{const n=Math.max(i-1,-1); setInp(n===-1?'':hist[n]??''); return n;}); }

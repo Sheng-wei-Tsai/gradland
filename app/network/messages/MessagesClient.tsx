@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
+import { isImeKey } from '@/lib/ime';
 
 interface Conversation {
   partnerId: string;
@@ -351,7 +352,7 @@ export default function MessagesClient({ myProfileId, initialPartnerId }: Props)
                     maxLength={500}
                     rows={2}
                     onKeyDown={e => {
-                      if (e.key === 'Enter' && !e.shiftKey) {
+                      if (e.key === 'Enter' && !e.shiftKey && !isImeKey(e)) {
                         e.preventDefault();
                         handleSend();
                       }
