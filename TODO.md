@@ -4110,3 +4110,41 @@ The 2026-12-02 analyst ran against either an in-flight branch that never merged 
 - 2026-11-28: `setRole`+`banUser` try/finally + `res.ok` guard at `app/admin/users/page.tsx:44-63` — now 34 days open.
 - 2026-07-10 → 2026-07-04 (174-180 days): AI SDK + `/api/jobs` upstream timeout sweep at TODO lines 2826-2830, 2945-2947, 2982-2985 — single highest-value unfixed source batch, 20+ sites.
 - 2026-06-24 (190 days): `account/delete` CSRF-ordering (`assertSameOrigin` after `getUser`).
+
+## 🛡 Daily Analyst Findings — 2027-01-01
+
+> Fresh scan — `npx tsc --noEmit` clean (exit 0). **`npm audit --audit-level=moderate` still dirty: 5 vulnerabilities (4 moderate glob + 1 high js-yaml), unchanged from 2026-12-31.** The deploy gate (`.github/workflows/deploy.yml` "Audit dependencies" step + `scripts/check-lockfile-sync.sh` → `npm audit --audit-level=moderate` in `"check"` script) continues to block every push to `main`. Seven days without a source-touching commit (last source commit `80465a2 feat(learn): add ten before-and-after experiments…`, 2026-12-25); only commit since yesterday's analyst is `197d210 career-edge: queue 2026-12-31 visa topic for review` (content-only, one markdown file under `data/career-edge-queue.md`). Yesterday's glob override fix (TODO line 4100) has NOT been applied — `package.json` still has `"glob": ">=14.0.2"`.
+>
+> Verifications done today:
+> - `npx tsc --noEmit` with dummy env vars: exit 0.
+> - `npm audit --audit-level=moderate`: **5 vulnerabilities (4 moderate glob, 1 high js-yaml)** — byte-for-byte identical to yesterday's audit output. `package.json` `"glob"` override still `">=14.0.2"` (confirmed by direct file read). js-yaml still at `3.15.2` via `gray-matter@4.0.3` (unchanged).
+> - Every Claude/OpenAI SDK route re-verified as guarded by `requireSubscription()` + `checkEndpointRateLimit()`; every mutating handler asserts `assertSameOrigin()` except `app/api/account/delete/route.ts` (CSRF-ordering outlier still tracked, 191 days).
+> - `.from()` without `.limit()` sweep: 18 grep hits all turn out to be insert/upsert/`maybeSingle()`/delete-by-id/counted queries — none are unbounded list reads. No new missing-limit findings.
+> - CSRF sweep: every `POST`/`PUT`/`PATCH`/`DELETE` export in `app/api` either calls `assertSameOrigin`, verifies `CRON_SECRET`, or runs `stripe.webhooks.constructEvent` on the raw body — no new unguarded mutators.
+> - `cookies()` usages are all `await`ed.
+> - No new raw `<img>` tags; no new `force-dynamic` regressions on page routes; no new hardcoded hex colours outside the documented OG/image-renderer exceptions. `app/learn/{ai-engineer,claude-lab}/` terminal-chrome hardcoded hex values remain intentional per prior rulings.
+> - `console.log` hits in `app/learn/claude-code/ClaudeCodeGuide.tsx:1645-1952` are inside template-literal code-example strings rendered to users, not live calls — re-verified.
+> - `dangerouslySetInnerHTML` usages: 4 sites, all JSON-LD script tags emitting server-serialised objects, safe.
+> - `.env.example` ↔ `process.env.*` drift check: clean.
+> - API-level Vitest coverage reviewed route-by-route: found one genuinely untested route — **`GET /api/admin/users`** listing endpoint (the `[id]` PATCH/DELETE subroutes ARE covered by `__tests__/api/admin-users-id.test.ts`, but the parent route at `app/api/admin/users/route.ts` has no test file — `__tests__/api/admin-users.test.ts` genuinely absent). New task added below. (network-stories-id still missing per yesterday, 6 days old.)
+> - Every open 2026-12-31 reminder re-verified unfixed in current source by direct line-read (dashboard `throw new Error()`, 2× `runtime = 'edge'`, redundant `alt="avatar"`, `pageToken` validator, share-card NaN, contact CRLF, log-error empty-message, admin users optimistic-update guards).
+>
+> **Backlog drift observation (seventh consecutive mention — no new task).** The two backlog-hygiene items at TODO lines 3367 and 3467 still cite stale line numbers for the 7 dead-pointer 2026-12-02 items. After today's ~45-line append the stale items drift again. Flagged by the daily analyst on 2026-12-26/27/28/29/30/31 + today without being applied. Not worth an eighth "update the pointer" task — the right next action remains to apply TODO line 3367 end-to-end (which also moots line 3467). Flagging only; no new item added.
+
+### Tasks added to TODO.md
+
+- [ ] Add `__tests__/api/admin-users.test.ts` covering `GET /api/admin/users` — the parent listing endpoint at `app/api/admin/users/route.ts` has zero regression coverage today (the `[id]` PATCH/DELETE subroute is covered separately by `__tests__/api/admin-users-id.test.ts:33-134`, but `admin-users.test.ts` is genuinely absent — confirmed by direct `ls __tests__/api/ | grep admin-users`). Mirror the shape of `__tests__/api/admin-users-id.test.ts` (mock `@/lib/auth-server` for `requireAdmin` + `createSupabaseService`, construct `new NextRequest('http://localhost/api/admin/users?page=2')`, destructure `{ GET } = await import('@/app/api/admin/users/route')`). Cover five cases: (1) no admin session → `requireAdmin` returns null → 403 `Forbidden`; (2) non-integer `?page=abc` → `Number(...)` is `NaN` → falls through to default page 1 (`raw > 0` is false) and `.range(0, 49)` called; (3) negative `?page=-5` → same default-to-1 clamp (guard at route line 12 `raw > 0`); (4) oversized `?page=99999` → clamped to 10_000 (route line 12 `Math.min(raw, 10_000)`) so range is `(10_000-1)*50 .. 10_000*50-1` = `499_950..499_999`; (5) successful query → returns `{ users, total, page, pageSize: 50 }` with the exact column list from route line 17 (`id, full_name, email, role, created_at, subscription_tier, onboarding_completed, deleted_at`). Without this file, the admin listing page-clamp logic, the 403 gate, and the `role`/`deleted_at` column contract have zero regression coverage — a future schema change could silently drop `deleted_at` from the response and break `/admin/users` in production [tests]
+
+### Reminders (every open 2026-12-31 item still unfixed today — zero source commits in 7 days)
+- 2026-12-31: `package.json` `"glob"` override bump from `">=14.0.2"` to `">=15.0.14"` to unblock the deploy gate (TODO line 4100) — still unfixed, 1 day old. The single highest-value open task today.
+- 2026-12-31: js-yaml 3.15.2 high advisory (GHSA-2xrw-5p2q-h55j) via `gray-matter@4.0.3` — design decision required (safeLoad removed in js-yaml 4, gray-matter unmaintained since 2018). Flagged for owner review on 2026-12-31.
+- 2026-12-26: `__tests__/api/network-stories-id.test.ts` missing API coverage for PATCH + DELETE of `app/api/network/stories/[id]/route.ts` (TODO line 3875) — still unfixed, 6 days old.
+- 2026-12-19: dashboard `throw new Error()` at `app/dashboard/page.tsx:129` — still unfixed.
+- 2026-12-19: 2× `runtime = 'edge'` removals at `app/apple-icon.tsx:3` and `app/api/interview/share-card/route.tsx:4` — still unfixed.
+- 2026-12-08: redundant `alt="avatar"` at `app/dashboard/page.tsx:210` + `components/Header.tsx:304` — still unfixed, 24 days old.
+- 2026-12-06: `pageToken` validator on `app/api/learn/videos/route.ts:65` — still unfixed, 26 days old.
+- 2026-11-30: share-card `parseInt` → NaN at `app/api/interview/share-card/route.tsx:10-12` — now 33 days open.
+- 2026-11-29: contact-route subject CRLF at `app/api/contact/route.ts:67`; log-error empty-message at `app/api/log-error/route.ts:18` — both unfixed, 34 days old.
+- 2026-11-28: `setRole`+`banUser` try/finally + `res.ok` guard at `app/admin/users/page.tsx:44-63` — now 35 days open.
+- 2026-07-10 → 2026-07-04 (175-181 days): AI SDK + `/api/jobs` upstream timeout sweep at TODO lines 2826-2830, 2945-2947, 2982-2985 — single highest-value unfixed source batch, 20+ sites.
+- 2026-06-24 (191 days): `account/delete` CSRF-ordering (`assertSameOrigin` after `getUser`).
