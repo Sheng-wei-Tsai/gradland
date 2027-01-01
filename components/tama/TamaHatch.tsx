@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { isImeKey } from '@/lib/ime';
 
 interface Props {
   onDone: (name: string) => void;
@@ -109,7 +110,7 @@ export default function TamaHatch({ onDone }: Props) {
         maxLength={12}
         autoFocus
         onChange={e => setName(e.target.value)}
-        onKeyDown={e => e.key === 'Enter' && name.trim() && onDone(name.trim())}
+        onKeyDown={e => e.key === 'Enter' && !isImeKey(e) && name.trim() && onDone(name.trim())}
         placeholder="e.g. Quokky"
         style={{
           border:       '2px solid var(--ink)',

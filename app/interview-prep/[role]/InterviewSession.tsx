@@ -6,6 +6,7 @@ import UpgradeCTA from '@/components/UpgradeCTA';
 import { supabase } from '@/lib/supabase';
 import { InterviewRole, getLevelFromXp, STAGE_XP_VALUES } from '@/lib/interview-roles';
 import { formatSuperRate } from '@/lib/au-facts';
+import { isImeKey } from '@/lib/ime';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -1037,7 +1038,7 @@ export default function InterviewSession({ role }: { role: InterviewRole }) {
 
           <div style={{ padding: '0.75rem', borderTop: '1px solid var(--parchment)', display: 'flex', gap: '0.5rem' }}>
             <input type="text" value={chatInput} onChange={e => setChatInput(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendChatMessage(); } }}
+              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !isImeKey(e)) { e.preventDefault(); sendChatMessage(); } }}
               placeholder="Ask Alex…"
               aria-label="Ask Alex (AI interview coach)"
               style={{ flex: 1, padding: '0.5rem 0.75rem', borderRadius: '99px', border: '1.5px solid var(--parchment)', background: 'var(--cream)', color: 'var(--ink)', fontSize: '0.83rem', fontFamily: 'inherit' }}
