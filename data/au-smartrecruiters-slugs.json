@@ -1,10 +1,54 @@
 [
-  {"slug":"canva","company":"Canva"},
-  {"slug":"CarSales","company":"carsales.com.au"},
-  {"slug":"SEEK","company":"SEEK"},
-  {"slug":"Nearmap","company":"Nearmap"},
-  {"slug":"NEXTDC","company":"NEXTDC"},
-  {"slug":"Versent","company":"Versent"},
-  {"slug":"ServiceNow","company":"ServiceNow"},
-  {"slug":"Siteminder","company":"SiteMinder"}
+  {
+    "slug": "canva",
+    "company": "Canva"
+  },
+  {
+    "slug": "CarSales",
+    "company": "carsales.com.au"
+  },
+  {
+    "slug": "judobank",
+    "company": "Judo Bank"
+  },
+  {
+    "slug": "LendiGroup1",
+    "company": "Lendi"
+  },
+  {
+    "slug": "Nearmap",
+    "company": "Nearmap"
+  },
+  {
+    "slug": "NEXTDC",
+    "company": "NEXTDC"
+  },
+  {
+    "slug": "qwilr",
+    "company": "Qwilr"
+  },
+  {
+    "slug": "SEEK",
+    "company": "SEEK"
+  },
+  {
+    "slug": "ServiceNow",
+    "company": "ServiceNow"
+  },
+  {
+    "slug": "Siteminder",
+    "company": "SiteMinder"
+  },
+  {
+    "slug": "Versent",
+    "company": "Versent"
+  },
+  {
+    "slug": "vervoe",
+    "company": "Vervoe"
+  },
+  {
+    "slug": "wise",
+    "company": "Wise"
+  }
 ]
