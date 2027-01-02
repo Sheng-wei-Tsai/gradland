@@ -10,6 +10,7 @@ Name: ${resume.name}
 Title: ${resume.title}
 Summary: ${resume.summary}
 Skills: ${Object.values(resume.skills).flat().join(', ')}
+Experience: ${[...resume.experience, ...resume.otherExperience].map(j => `${j.role}, ${j.org} (${j.period}): ${j.highlights.join(' ')}`).join(' | ')}
 Projects: ${resume.projects.map(p => `${p.name}: ${p.description} (${p.tech.join(', ')})`).join(' | ')}
 Education: ${resume.education.map(e => `${e.degree} from ${e.institution}`).join(', ')}
 `.trim();
