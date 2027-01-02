@@ -96,6 +96,17 @@ const projects: Project[] = [
     tech: ['Python', 'FastAPI', 'PostgreSQL', 'SQLite', 'AWS (Lambda, S3, EventBridge, CloudFormation, Budgets)', 'Docker', 'pytest', 'Playwright'],
   },
   {
+    name:        'AI Quota Hub',
+    url:         'https://github.com/Sheng-wei-Tsai/ai-quota-hub',
+    period:      'Jan 2027',
+    description: 'Native macOS menu bar app',
+    highlights: [
+      "Shows Codex and Claude Code usage and reset times in the Mac menu bar, next to live CPU, GPU and memory load. It works from the tools' own logs on the Mac and saves usage numbers, never prompts.",
+      'Runs in 20 languages, including right-to-left Arabic, with tests that catch a missing translation. A separate Python dashboard compares what each AI subscription costs with the price of the same usage through an API.',
+    ],
+    tech: ['Swift', 'SwiftUI', 'IOKit', 'XCTest', 'Python', 'SQLite'],
+  },
+  {
     name:        'OzExplore',
     url:         'https://github.com/Sheng-wei-Tsai/ozexplore',
     period:      'Dec 2026',
@@ -164,8 +175,8 @@ export const resume = {
   summary: 'Full-stack and backend software engineer in Brisbane with a QUT Master of Information Technology (Computer Science), looking for a graduate or junior role. I build and run two live systems, a careers platform and a data service on AWS, and I have worked part time as a freelance web developer since December 2024. I write code with AI coding agents and check their work with automated tests, continuous integration (CI) and evaluations. Before software I spent three years as a motorcycle mechanic, diagnosing mechanical and electrical faults.',
 
   skills: {
-    'Languages':        ['TypeScript', 'JavaScript', 'Python', 'Go', 'SQL', 'Rust', 'Lua'],
-    'Frontend':         ['React', 'Next.js (App Router)', 'Tailwind CSS', 'Three.js', 'Tauri v2', 'Progressive web apps (PWA)'],
+    'Languages':        ['TypeScript', 'JavaScript', 'Python', 'Go', 'SQL', 'Swift', 'Rust', 'Lua'],
+    'Frontend':         ['React', 'Next.js (App Router)', 'Tailwind CSS', 'Three.js', 'SwiftUI', 'Tauri v2', 'Progressive web apps (PWA)'],
     'Backend and data': ['Node.js', 'FastAPI', 'REST APIs', 'PostgreSQL', 'PostGIS', 'Supabase (authentication, row-level security)', 'SQLite', 'Stripe'],
     'Cloud and DevOps': ['AWS (Lambda, S3, EventBridge, CloudFormation)', 'Docker', 'Git', 'GitHub Actions (CI/CD)', 'Vercel', 'Sentry', 'CodeQL'],
     'Testing and AI':   ['Vitest', 'pytest', 'Playwright', 'LLM APIs (Claude, OpenAI, Gemini, Ollama)', 'LLM evaluations', 'AI coding agents (Claude Code, GitHub Copilot)', 'Model Context Protocol (MCP)'],
