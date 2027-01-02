@@ -32,7 +32,7 @@ export default function ContactPage() {
   return (
     <div style={containerStyle}>
       <SectionIntro title="Get in touch" scene="wattle">
-        Gradland is run as a sole trader in Sydney, Australia. Email is the fastest way to reach us.
+        Gradland is run as a sole trader in Brisbane, Australia. Email is the fastest way to reach us.
       </SectionIntro>
 
       <h2 style={h2Style}>Email</h2>

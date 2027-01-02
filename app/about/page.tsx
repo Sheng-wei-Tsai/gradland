@@ -60,7 +60,7 @@ export default function AboutPage() {
           color: 'var(--text-secondary)', fontSize: '1.05rem',
           lineHeight: 1.8, maxWidth: '50ch',
         }}>
-          I graduated with a Master of Computer Science from QUT in 2024 and have been building
+          I graduated with a Master of Information Technology (Computer Science) from QUT in 2025 and have been building
           real-world products ever since — from AI-powered tools to mobile apps.
         </p>
       </section>

@@ -52,7 +52,7 @@ const otherExperience: Job[] = [
     role:   'Hospitality and Catering (Part-Time)',
     org:    'Compass Group and Brisbane venues',
     period: 'Jun 2023 – Oct 2025',
-    highlights: ['Worked school catering events for 200+ guests with Compass Group (Clayfield College) and barista shifts across Brisbane, while studying full time.'],
+    highlights: ['Worked school catering events for 200+ guests with Compass Group (Clayfield College) and barista shifts across Brisbane, mostly while studying full time.'],
   },
   {
     role:   'Motorcycle Mechanic',
@@ -64,7 +64,7 @@ const otherExperience: Job[] = [
     role:   'Alternative Military Service (Fire Department)',
     org:    'Taiwan',
     period: '2018 – 2019',
-    highlights: ["One year of national service supporting a fire department's daily operations and emergency readiness."],
+    highlights: ["National service supporting a fire department's daily operations and emergency readiness."],
   },
 ];
 
@@ -124,7 +124,7 @@ const education: Education[] = [
     degree:      'Master of Information Technology (Computer Science)',
     institution: 'Queensland University of Technology (QUT)',
     location:    'Brisbane, QLD',
-    period:      '2023 – 2026',
+    period:      '2023 – 2025',
   },
   {
     degree:      'Master of Engineering, Civil Engineering',
