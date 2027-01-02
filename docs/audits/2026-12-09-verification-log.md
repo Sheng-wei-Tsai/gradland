@@ -321,6 +321,115 @@ jobsandskills.gov.au 的連線有建立（proxy 回 `HTTP/1.1 200 Connection Est
 
 ---
 
+## 修復 8（續）：PR #829 合併後的審查發現與舊文章格式（2026-12-18）
+
+### 合併前新增的 6 篇舊格式文章
+- 舊產生器在 PR 開著的期間繼續每天發文：12-09、12-13～12-17，共 6 篇、60 個項目。
+- 用同一支清理程式處理：
+  - 刪掉 58 段「How I could use this」、58 段「Why it's trending」和 9 段 Henry／Gradland 段落。
+  - 星數改標成「(total when posted)」。
+  - 移除 2 個不相關項目：larp（遊戲模擬器）、huami1314/Facet。Facet 是因為說明裡有「jailbreak」被擋。原文其實是「不需要 jailbreak」，算是規則誤判；但它的內容是用私有 API 改 iOS 系統介面，跟找工作無關，所以維持移除。
+- 清理後這 6 篇的 Henry／Gradland、「stars this week」、「Why it's trending」都是 0。
+
+### 舊產生器留下的格式錯誤（全部 117 篇）
+1. **「How to use it」步驟被逗號串成一行**：例如「…touching code.,2. Install…」。
+   - 第一輪拆了 406 處（112 篇）。逐處檢查：新的幾行用「,」接回去，等於原本那一行。406 處全部符合，沒有其他改動。
+   - **更正**：第一輪只檢查以「1.」開頭的行，所以原本寫的「0 處被略過」不正確。從第 2 步之後才黏在一起的行（例如「…automatically,3. …」）根本沒有被檢查到。#859 的自動審查找到 16 處（15 篇），第二輪改成檢查任何「N.」開頭的行，同樣要求編號連續，拆掉這 16 處。
+   - 第二輪也逐處確認能原樣接回去（16/16）。之後全文掃描：程式碼區塊外剩下的「,N.」是 0 處。
+2. **程式碼區塊的 ``` 跟文字黏在同一行**：例如「```,5. Star…」「…:,```bash」。這會讓程式碼區塊關不起來，後面整段都變成程式碼。
+   - 119 行（50 篇）拆開。
+   - 每一行都能原樣接回去；修完後每篇的 ``` 都成對（0 篇奇數）。
+3. **MDX 編譯失敗，頁面直接 HTTP 500**：
+   - 7 頁壞掉。12-17 在 main 上就是 500，原因是「(<6 ms」被 MDX 當成 JSX 標籤；它在被清掉的「Why it's trending」段落裡，所以清理後就好了。
+   - 另外 6 頁（06-13、06-22、07-08、07-16、12-03、12-13）的原因：
+     - 文字中有沒關的 `<input>`、`<shaderMaterial>`、`<text>`；
+     - 有 `<!--`；
+     - 有 JavaScript 的 `{ … }`。
+   - 處理方式：只對內文（不含程式碼區塊和行內程式碼）跳脫 `<`、`{`、`}`。已經用反斜線跳脫的（例如 `\<3`）不動。共 14 行（8 篇）。
+   - 用本機網站逐頁請求全部 117 頁：**117 頁都是 HTTP 200、0 個 MDX 錯誤**。
+   - 瀏覽器確認跳脫後顯示的是原字：「<canvas>」「{ Agent }」「<3」都正確，沒有出現「&lt;」。
+4. **刪掉 3 句推測熱門原因的句子**：
+   - 04-05 的「went viral purely on meme momentum…」；
+   - 05-08 的「trending because the embargo broke…」；
+   - 12-05 的「1,095 stars this week because…」。
+
+### 審查（auto-review）提出的程式問題，都已修正並補測試
+1. **語言名稱有空格時，卡片上不顯示**：例如「Jupyter Notebook」。
+   - 改成從事實行的「 · 」分段中，取最後一個像語言名稱的段落（排除授權、數字、主題標籤）。
+   - 卡片有語言標籤的數量從 389 增加到 583（共 585 張）。
+2. **README 的程式碼裡有 ``` 時會提早關掉程式碼區塊、fork 的 PR 拿不到 Claude token、AI 文字寫入前沒跳脫**：
+   - 原本加了 `fenceFor`、`mdxSafe` 和預覽的 `--no-llm`。
+   - 合併 main（12-30）時發現，main 的 `6ee9a05` 已經把 `scripts/run-githot.ts` 改成「只找候選 repo、不發文」（每週兩個 repo 的試行版，文章改由人工測過、錄影後再發）。舊的自動寫文流程不存在了，這三項也就沒有程式會呼叫。
+   - 所以這次合併採用 main 版的 `run-githot.ts`、`githot-select.ts` 和 `githot-preview.yml`，不保留這三項（避免留下沒用到的程式碼）。舊文章已經修好的內容不受影響。
+   - main 新增的 4 篇（12-18、12-20、12-21、12-25）一樣掃過：串在一起的步驟 0 處、``` 都成對、可能讓 MDX 壞掉的字元 0 處、Henry／Gradland／推測熱門原因 0 處。
+
+### 驗證
+- 單元測試 1,255 個全過（95 個測試檔）。
+- 合併 main 後：本機網站逐頁請求全部 121 頁（117 篇 + main 新增 4 篇），**121 頁都是 HTTP 200、0 個 MDX 錯誤**。
+- 瀏覽器（Chromium，本機網站）在 main 和修改後各跑一次：
+
+  | 頁面 | main 上 | 修改後 |
+  |---|---|---|
+  | 12-09 | 「.,N.」12 處；Henry 等 57 處 | 0 處；0 處 |
+  | 12-17 | HTTP 500 | HTTP 200 |
+  | 06-12 | 有 1 個程式碼區塊吞掉後面的步驟；列表項 1 個 | 0 個；列表項 14 個 |
+  | /githot 首頁卡片 | 有語言 314、只有星數 154 | 有語言 467、只有星數 1 |
+
+### 還需要人工決定的
+- **05-14**：YellowKey（BitLocker 漏洞 PoC）、Gopay_plus_automatic（自動申請 ChatGPT Plus 試用）。
+- **05-08**：dirtyfrag（尚未修補的 Linux 提權漏洞）。
+- **12-05**：繞過百度網盤限速的 MITM 代理。
+
+---
+
+### 第二次審查（PR #859，`c1c5cb7`，2026-12-30）
+審查找到 2 個問題，都確認是真的。追查時又找到第 3 個同類問題：我前兩輪都只找特定的分隔符號，所以漏掉了。
+
+1. **2 個程式碼區塊關不起來，吞掉後面的 repo**（審查標為 BLOCKER）
+   - 05-10 第 107 行、05-29 第 154 行是「``` 5. …」：結尾的 ``` 後面還接著文字。依 CommonMark，這樣不算關閉，後面整段都被當成程式碼。
+   - 之前我只檢查每篇的 ``` 數量是不是偶數，這兩篇剛好是偶數，所以沒被抓到。
+   - 改成依 CommonMark 追蹤程式碼區塊何時打開、何時關閉：全部 121 篇只有這 2 處，已在 ``` 後換行。
+2. **用「. 」接起來的步驟**（審查沒提，自己找到）
+   - 例如「1. Install deps: `uv sync`. 2. Copy `.env.example`…」：整段被畫成 1 個列表項目。
+   - 前兩輪只找「,N.」，所以這 67 行（45 篇）沒被處理。
+   - 只在後面的編號依序是 2、3、4… 時才拆開；行內程式碼裡的內容不動。
+   - 67 行全拆，0 行略過；把拆開的行用空格接回去，69 個修改區塊（67 + 上面 2 處）都等於原文。
+   - 為了不再漏掉其他分隔符號，最後改成不限分隔符號，只找列表行裡出現「下一個編號 + .」的地方：全部 121 篇剩 0 處。
+3. **語言名稱有連字號時，卡片不顯示**（審查標為 NON_BLOCKING）
+   - 例如「Objective-C」。現在允許單字中間有連字號，並補了 Objective-C、Objective-C++ 的測試。
+   - 全部 600 張卡片在修改前後逐張比對：只有 1 張改變（12-17 hotd0g 多了 Objective-C），沒有誤判。597/600 張有語言。剩下 3 張不顯示是對的：04-28 原文就沒寫語言；12-25 是新格式，那兩段是 repo 名稱，不是語言。
+
+**本機網站實測**（同一個開發伺服器，內容修改前、後各請求一次）：
+
+| 項目 | 修改前 | 修改後 |
+|---|---|---|
+| 05-10 看得到的 repo 標題（h2） | 6（4 個被吞進 TS 程式碼區塊） | 10 |
+| 05-29 看得到的 repo 標題（h2） | 7（3 個被吞） | 10 |
+| 45 篇裡，步驟擠在同一項的列表項目 | 67 | 0 |
+| 45 篇裡，吞掉後面內容的程式碼區塊 | 2 | 0 |
+| 45 篇的列表項目總數 | 1,572 | 1,868 |
+
+- 全部 121 頁：HTTP 200、0 個 MDX 錯誤。
+- /githot 首頁的 hotd0g 卡片顯示「⭐ 2K · Objective-C」。
+
+**更正先前的說法**：前面說「剩下的『,N.』是 0 處」，這句話本身沒錯，但只涵蓋逗號。用「. 」串接的 67 行一直都在，到這一輪才處理掉。
+
+### 需要人工決定：漏洞利用與違反服務條款的項目（這次沒有刪）
+之前只列了 4 項，不完整。這次用關鍵字掃全部文章（exploit、CVE/PoC、jailbreak、MITM、bypass、大量註冊等），找到 105 個段落、54 個 repo。我逐一讀過摘要，自己判斷分成下面幾類：
+- **A. 濫用或繞過第三方服務、付費機制（建議刪除）**：
+  - cnlimiter/codex-manager（03-21）、dou-jiang/codex-console（03-26）、QLHazyCoder/codex-oauth-automation-extension（04-12 到 04-15）：大量註冊 OpenAI 帳號；
+  - ywnd1144/Gopay_plus_automatic（05-13 到 05-18）：0 元取得 ChatGPT Plus；
+  - crhywun/g1-acq（11-27、11-28）：改寫 Google One 的訂閱回應，換成較便宜地區的價格；
+  - Futureppo/fuck_baidunetdisk（12-04 到 12-06）：繞過百度網盤的下載限速；
+  - yynxxxxx/Codex-5.5-codex-instruct-5.5（06-29 到 07-04）：解除模型的內容限制；
+  - lynote-ai/humanize-text（05-24）：宣稱能繞過 Turnitin 和 GPTZero。網站的主要讀者是學生，這項的風險特別高。
+- **B. 可以直接用在未修補系統上的漏洞利用程式（建議刪除，或只保留防禦角度的寫法）**：
+  - opa334/darksword-kexploit、Nightmare-Eclipse/RedSun、V4bel/dirtyfrag、Nightmare-Eclipse/YellowKey、DepthFirstDisclosures/Nginx-Rift、MSNightmare/RoguePlanet、aquace/CVE-2026-41940-PoC、bikini/exploitarium、elder-plinius/T3MP3ST。
+  - theori-io/copy-fail 的文章寫的是怎麼修補，偏防禦。
+- **C. 翻牆與 DPI 規避（隱私用途正當，但合法性依國家不同）**：patterniha/SNI-Spoofing、denuitt1/mhr-cfw、x4gKing/X4G、CluvexStudio/Aether、MatinSenPai/Aether-GUI。
+- **D. 定位偽造與其他灰色地帶**：Yu9191/wloc、mekos2772/ios-location-spoofer、ZiZc3/VI-Patch（需要破解過的 PS5）、Avaneesh-Inamdar/Stream-Tube-Desktop（不經瀏覽器看 YouTube，跳過廣告）、SirilLM/siri-llm（在自己裝置上攔截 Siri）。
+- 其餘 26 個是關鍵字誤判，例如 cloudflare/security-audit-skill、vercel-labs/deepsec、perplexityai/bumblebee 都是防禦工具，不需要處理。
+
 ## 修復 7：履歷分析器（可解釋、有依據）
 
 ### 原本的問題
