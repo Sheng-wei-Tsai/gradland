@@ -57,7 +57,7 @@ export default function ContactPage() {
       <h2 style={h2Style}>Other channels</h2>
       <ul>
         <li>GitHub: <a href="https://github.com/Sheng-wei-Tsai" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--terracotta)', textDecoration: 'underline' }}>@Sheng-wei-Tsai</a></li>
-        <li>LinkedIn: <a href="https://www.linkedin.com/in/sheng-wei-tsai/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--terracotta)', textDecoration: 'underline' }}>Sheng-Wei Tsai</a></li>
+        <li>LinkedIn: <a href="https://www.linkedin.com/in/henry-tsai-dev" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--terracotta)', textDecoration: 'underline' }}>Sheng-Wei Tsai</a></li>
       </ul>
 
       <h2 style={h2Style}>Postal address</h2>
