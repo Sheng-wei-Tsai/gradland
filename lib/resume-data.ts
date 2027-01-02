@@ -117,6 +117,16 @@ const projects: Project[] = [
     ],
     tech: ['Rust', 'Tauri v2', 'React', 'TypeScript', 'SQLite (FTS5)', 'Model Context Protocol (MCP)', 'Gemini API', 'Ollama'],
   },
+  {
+    name:        'OreFox-Explo',
+    period:      '2025',
+    description: 'QUT industry capstone (IFN711) for OreFox, team of five',
+    highlights: [
+      'Responsible for the frontend (HTMX) and UX/UI design of a web and mobile app that maps Queensland mining and exploration permits. Designed it for phones first and refined it over the project.',
+      'Represented the team in client meetings with OreFox, clarifying requirements and feedback with both a technical co-founder and a non-technical project manager.',
+    ],
+    tech: ['Django', 'HTMX', 'Leaflet', 'Tailwind CSS'],
+  },
 ];
 
 const education: Education[] = [
