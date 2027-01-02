@@ -5,7 +5,7 @@ export const resume = {
   location:   'Brisbane, QLD, Australia',
   email:      'henrytsaiqut@gmail.com',
   phone:      '0449 937 959',
-  linkedin:   'linkedin.com/in/henry-tsai-973438294',
+  linkedin:   'linkedin.com/in/henry-tsai-dev',
   github:     'github.com/Sheng-wei-Tsai',
   portfolio:  'gradland.au',
   visa:       'Full Australian work rights (485 Temporary Graduate Visa)',

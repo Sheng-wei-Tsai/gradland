@@ -188,7 +188,7 @@ export default function AboutPage() {
               style={outlineBtn}>
               GitHub
             </a>
-            <a href="https://www.linkedin.com/in/henry-tsai-973438294" target="_blank" rel="noopener noreferrer"
+            <a href="https://www.linkedin.com/in/henry-tsai-dev" target="_blank" rel="noopener noreferrer"
               style={outlineBtn}>
               LinkedIn
             </a>
