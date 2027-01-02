@@ -38,6 +38,43 @@ interface ResumeMatchResult {
   suggestions: string[];
 }
 
+type Job = (typeof resume.experience)[number];
+
+function Jobs({ title, jobs }: { title: string; jobs: Job[] }) {
+  return (
+    <section>
+      <h2 style={{ fontFamily: "'Lora', serif", fontSize: '1rem', fontWeight: 700, color: 'var(--terracotta)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '1rem', borderBottom: '2px solid var(--parchment)', paddingBottom: '0.4rem' }}>
+        {title}
+      </h2>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.4rem' }}>
+        {jobs.map(job => (
+          <div key={job.role}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '0.3rem', marginBottom: '0.3rem' }}>
+              <h3 style={{ fontFamily: "'Lora', serif", fontSize: '0.97rem', fontWeight: 600, color: 'var(--ink)', margin: 0 }}>
+                {job.role}
+              </h3>
+              <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{job.period}</span>
+            </div>
+            <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', margin: '0 0 0.5rem', lineHeight: 1.6 }}>
+              {job.org}
+            </p>
+            <ul style={{ margin: '0 0 0.6rem', paddingLeft: '1.2rem', display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+              {job.highlights.map(h => (
+                <li key={h} style={{ fontSize: '0.85rem', color: 'var(--text-secondary)', lineHeight: 1.6, overflowWrap: 'anywhere' }}>{h}</li>
+              ))}
+            </ul>
+            {job.tech && (
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem' }}>
+                {job.tech.map(x => <Tag key={x}>{x}</Tag>)}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 // ── Job Match Widget ───────────────────────────────────────────
 function JobMatchWidget() {
   const [jd,       setJd]       = useState('');
@@ -201,7 +238,7 @@ export default function ResumePage() {
             padding: '2.5rem 2.5rem 2rem',
             color: 'white',
           }}>
-            <h1 style={{ fontFamily: "'Lora', serif", fontSize: '2.2rem', fontWeight: 700, margin: 0, marginBottom: '0.3rem' }}>
+            <h1 style={{ fontFamily: "'Lora', serif", fontSize: '2.2rem', fontWeight: 700, color: 'white', margin: 0, marginBottom: '0.3rem' }}>
               {resume.name}
             </h1>
             <p style={{ fontSize: '0.85rem', opacity: 0.7, margin: 0, marginBottom: '0.1rem' }}>
@@ -214,7 +251,6 @@ export default function ResumePage() {
             {/* Contact row */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.6rem 1.5rem', fontSize: '0.85rem', opacity: 0.9 }}>
               <span>📍 {resume.location}</span>
-              <span>📞 {resume.phone}</span>
               <a href={`mailto:${resume.email}`} style={{ color: 'white', textDecoration: 'none' }}>✉️ {resume.email}</a>
               <a href={`https://${resume.linkedin}`} target="_blank" rel="noopener noreferrer" style={{ color: 'rgba(255,255,255,0.75)', textDecoration: 'none' }}>
                 LinkedIn ↗
@@ -255,6 +291,8 @@ export default function ResumePage() {
               </p>
             </section>
 
+            <Jobs title="Work Experience" jobs={resume.experience} />
+
             {/* Skills */}
             <section>
               <h2 style={{ fontFamily: "'Lora', serif", fontSize: '1rem', fontWeight: 700, color: 'var(--terracotta)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.8rem', borderBottom: '2px solid var(--parchment)', paddingBottom: '0.4rem' }}>
@@ -287,7 +325,7 @@ export default function ResumePage() {
                         <h3 style={{ fontFamily: "'Lora', serif", fontSize: '0.97rem', fontWeight: 600, color: 'var(--ink)', margin: 0 }}>
                           {project.name}
                         </h3>
-                        <ExternalLink href={project.url}>GitHub ↗</ExternalLink>
+                        {project.url && <ExternalLink href={project.url}>GitHub ↗</ExternalLink>}
                         {project.demo && <ExternalLink href={project.demo}>Live ↗</ExternalLink>}
                       </div>
                       <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{project.period}</span>
@@ -308,13 +346,15 @@ export default function ResumePage() {
               </div>
             </section>
 
+            <Jobs title="Other Work Experience" jobs={resume.otherExperience} />
+
             {/* Education */}
             <section>
               <h2 style={{ fontFamily: "'Lora', serif", fontSize: '1rem', fontWeight: 700, color: 'var(--terracotta)', textTransform: 'uppercase', letterSpacing: '0.08em', marginBottom: '0.8rem', borderBottom: '2px solid var(--parchment)', paddingBottom: '0.4rem' }}>
                 Education
               </h2>
               {resume.education.map(edu => (
-                <div key={edu.degree}>
+                <div key={edu.degree} style={{ marginBottom: '0.9rem' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.3rem' }}>
                     <div>
                       <h3 style={{ fontFamily: "'Lora', serif", fontSize: '0.97rem', fontWeight: 600, color: 'var(--ink)', margin: 0 }}>
@@ -323,7 +363,7 @@ export default function ResumePage() {
                       <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', margin: '0.2rem 0' }}>
                         {edu.institution} · {edu.location}
                       </p>
-                      <p style={{ fontSize: '0.83rem', color: 'var(--text-muted)', margin: 0 }}>{edu.notes}</p>
+                      {edu.notes && <p style={{ fontSize: '0.83rem', color: 'var(--text-muted)', margin: 0 }}>{edu.notes}</p>}
                     </div>
                     <span style={{ fontSize: '0.82rem', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{edu.period}</span>
                   </div>

@@ -30,8 +30,8 @@ describe('resume-data', () => {
     }
   });
 
-  it('has at least 5 projects', () => {
-    expect(resume.projects.length).toBeGreaterThanOrEqual(5);
+  it('has at least 4 projects', () => {
+    expect(resume.projects.length).toBeGreaterThanOrEqual(4);
   });
 
   it('every project has required non-empty fields', () => {
@@ -64,6 +64,13 @@ describe('resume-data', () => {
       expect(typeof edu.period).toBe('string');
       expect(edu.period.length).toBeGreaterThan(0);
     }
+  });
+
+  it('lists the freelance work and keeps private details off the public page', () => {
+    expect(resume.experience.some(j => j.role.startsWith('Freelance Web Developer'))).toBe(true);
+    const text = JSON.stringify(resume);
+    expect(text).not.toMatch(/(\+61|\b0)\s?4\d{2}\s?\d{3}\s?\d{3}/);
+    expect(text).not.toMatch(/work rights until/i);
   });
 
   it('languages is a non-empty string array', () => {
