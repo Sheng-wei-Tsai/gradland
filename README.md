@@ -1,20 +1,18 @@
 # Gradland
 
-> **The career platform for international IT graduates entering the Australian job market.**
+Gradland helps international IT graduates find work in Australia. You can check a resume, practise for interviews, search Australian IT jobs and keep track of a 482 visa application in one place.
 
-Built with Next.js 16 App Router, Supabase PostgreSQL + RLS, Anthropic Claude, OpenAI GPT-4.1, and Google Gemini 2.5 Flash. Deployed on Vercel.
+I build and run it on my own, using AI coding agents. It runs on Next.js 16 and Supabase, with models from Anthropic, OpenAI and Google, and is deployed on Vercel.
 
-🌐 **Live:** [gradland.au](https://gradland.au)  
-🎬 **36s Computer-in-Use Demo Video:** [`docs/demo/gradland-demo.mp4`](docs/demo/gradland-demo.mp4)  
-📖 **Engineering Case Study (Real Problems & How I Solved Them):** [`docs/ENGINEERING_CASE_STUDY.md`](docs/ENGINEERING_CASE_STUDY.md)
+**[Visit gradland.au](https://gradland.au)** · [Watch the 36-second demo](docs/demo/gradland-demo.mp4) · [Read the engineering case study](docs/ENGINEERING_CASE_STUDY.md)
 
-[![Gradland Australian Editorial UI Preview](docs/demo/gradland-poster.png)](https://gradland.au)
+[![Gradland home page](docs/demo/gradland-poster.png)](https://gradland.au)
 
 ---
 
 ## What it does
 
-Gradland is **not** a blog with tools bolted on. The primary product is a suite of AI-powered career tools designed specifically for international students and 482/485/PR visa applicants in Australian tech roles.
+The tools are for international students, and for 482, 485 and permanent residency applicants in Australian tech roles. The articles and news bring people to the site, but the tools are the main product.
 
 ### Career Tools
 
@@ -33,7 +31,7 @@ Gradland is **not** a blog with tools bolted on. The primary product is a suite 
 | **Career Help Network** | Anonymous profiles and messages between job seekers |
 | **Onboarding Flow** | 4-question first-login modal (role, visa status, experience, job stage) |
 
-### Content (SEO moat)
+### Articles and news
 
 | Content | Description |
 |---------|-------------|
@@ -45,21 +43,11 @@ Gradland is **not** a blog with tools bolted on. The primary product is a suite 
 
 ---
 
-## Design System — Modern Australian Editorial
+## Design
 
-Refined, clean editorial visual language inspired by Australian landscapes and modern AU tech craftsmanship:
+The colours come from the Australian coast: sandstone and eucalyptus in light mode, navy and teal in dark mode. Headings use Lora and the interface uses Space Grotesk. Your choice of theme is saved in the browser.
 
-| Mode | Palette | Feel |
-|------|---------|------|
-| **Light** | Sunlit Sandstone & Eucalyptus — `#faf8f4` sandstone canvas, `#102421` eucalyptus ink, `#0f766e` eucalyptus teal, `#c2552d` Outback ochre, `#c68b18` wattle gold | Crisp, calm, airy editorial SaaS |
-| **Dark** | Southern Cross Tasman Night — `#0a131a` coastal navy, `#f1f5f4` surf-white ink, `#2dd4bf` luminous eucalyptus, `#e57a52` warm Uluru terracotta | Clean coastal twilight contrast |
-
-- Subtle hairline borders (`1px solid var(--parchment)`) and soft layered elevation (`var(--panel-shadow)`)
-- Typography: `Lora` serif for editorial headings · `Space Grotesk` for clean UI
-- Semantic CSS custom properties throughout — zero Tailwind, zero CSS Modules
-- Minimalist Australian Sun ↔ Southern Cross crescent theme toggle persisted to `localStorage`
-
-Full design system & engineering tradeoffs documented in [`docs/ENGINEERING_CASE_STUDY.md`](./docs/ENGINEERING_CASE_STUDY.md) and [`DESIGN.md`](./DESIGN.md).
+Styles are CSS custom properties, with no Tailwind or CSS Modules. [`DESIGN.md`](./DESIGN.md) has the full palette, type scale and component patterns.
 
 ---
 
@@ -283,6 +271,6 @@ Page views go to a `page_views` table in Supabase with RLS, only after the visit
 
 ## Contributing / Agent Instructions
 
-See [`AGENTS.md`](./AGENTS.md) for the full development protocol — stack rules, security requirements, styling conventions, database patterns, commit format, and the mandatory commit/push confirmation workflow.
+[`AGENTS.md`](./AGENTS.md) has the rules for working in this repo: stack, security, styling, database changes, commit format and when to ask before a push.
 
-See [`DESIGN.md`](./DESIGN.md) for the complete design system — colour tokens, typography, spacing, component patterns, motion guidelines, and accessibility standards.
+[`DESIGN.md`](./DESIGN.md) has the design system, including motion and accessibility.
